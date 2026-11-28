@@ -236,6 +236,26 @@
   opacity: 0.6;
 }
 
+/* Vòng khung trơn khi chưa chọn: gradient thật của backend làm vành, lỗ tròn trắng ở giữa. */
+.profile-frame__ring {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 999px;
+  background-position: center;
+  background-size: cover;
+}
+
+.profile-frame__ring::after {
+  position: absolute;
+  inset: 5px;
+  border-radius: 999px;
+  background: #fff;
+  content: '';
+}
+
 .profile-frame__name {
   color: var(--color-ink);
   font-size: 11.5px;

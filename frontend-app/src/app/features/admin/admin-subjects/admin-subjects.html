@@ -1,18 +1,27 @@
-<header class="page-head">
-  <h1 class="page-title">Danh mục môn học</h1>
-  <p class="page-subtitle">
-    Mỗi tài liệu thuộc đúng một môn; không xoá được môn còn tài liệu.
-  </p>
+<header class="subjects-head">
+  <div class="min-w-0">
+    <h1 class="page-title">Danh mục môn học</h1>
+    <p class="page-subtitle">
+      Mỗi tài liệu thuộc đúng một môn; không xoá được môn còn tài liệu.
+    </p>
+  </div>
+
+  <button #addButton type="button" class="btn-primary subjects-add" (click)="openForm()">
+    <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+      <path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+    </svg>
+    Thêm môn học
+  </button>
 </header>
 
 @if (success()) {
-  <div class="alert alert-success mt-6" role="status">
+  <div class="alert alert-success subjects-alert" role="status">
     <p>{{ success() }}</p>
   </div>
 }
 
 @if (errors().length > 0) {
-  <div class="alert alert-error mt-6" role="alert">
+  <div class="alert alert-error subjects-alert" role="alert">
     @for (error of errors(); track error) {
       <p>{{ error }}</p>
     }
@@ -20,212 +29,234 @@
 }
 
 @if (loading()) {
-  <div class="mt-8" aria-busy="true">
-    <div class="flex items-center justify-between border-b-2 border-line pb-2.5">
-      <div class="h-3 w-14 animate-pulse rounded bg-mist"></div>
-      <div class="h-3 w-24 animate-pulse rounded bg-foam"></div>
-    </div>
-    <div class="grid grid-cols-1 gap-x-10 xl:grid-cols-2">
-      @for (placeholder of [1, 2, 3, 4]; track placeholder) {
-        <div class="flex min-h-[154px] flex-col justify-between border-b border-line-soft py-5">
-          <div class="flex items-start justify-between">
-            <div class="h-7 w-24 rounded bg-mist"></div>
-            <div class="h-6 w-8 rounded bg-foam"></div>
-          </div>
-          <div class="mt-5 h-4 w-2/3 rounded bg-foam"></div>
-        </div>
-      }
-    </div>
+  <div class="subjects-grid subjects-alert" aria-busy="true">
+    @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
+      <div class="subject-card subject-card--skeleton animate-pulse">
+        <div class="h-6 w-24 rounded bg-mist"></div>
+        <div class="mt-3 h-3.5 w-2/3 rounded bg-foam"></div>
+        <div class="mt-6 h-3 w-1/3 rounded bg-foam"></div>
+      </div>
+    }
   </div>
 } @else {
-  <section class="mt-8" aria-label="Danh mục môn học">
-    <div class="flex items-center justify-between border-b-2 border-ink pb-2.5">
-      <p class="font-mono text-[11px] font-medium tracking-[0.04em] text-ink">
-        {{ subjects().length }} môn
-      </p>
-      <p class="text-[11px] text-muted">
-        {{ countLabel(totalDocuments()) }} tài liệu
+  <div class="subjects-meta">
+    <p><strong>{{ subjects().length }}</strong> môn trong danh mục</p>
+    <p><strong>{{ countLabel(totalDocuments()) }}</strong> tài liệu đang dùng</p>
+  </div>
+
+  @if (subjects().length === 0) {
+    <div class="subjects-empty">
+      <p class="text-sm font-medium text-ink-soft">Danh mục đang trống</p>
+      <p class="mt-1 text-sm text-muted">
+        Thêm môn đầu tiên để sinh viên chọn khi đăng tài liệu.
       </p>
     </div>
-
-    <div class="grid grid-cols-1 gap-x-10 xl:grid-cols-2">
-      @if (subjects().length === 0) {
-        <div class="flex min-h-[154px] flex-col justify-between border-b border-line-soft py-5">
-          <p class="font-mono text-[1.65rem] font-medium leading-none text-mist">—</p>
-          <div class="mt-5">
-            <p class="text-sm font-medium text-ink">Danh mục đang trống</p>
-            <p class="mt-1 max-w-[36ch] text-xs leading-relaxed text-muted">
-              Thêm môn đầu tiên để sinh viên chọn khi đăng tài liệu.
-            </p>
-          </div>
-        </div>
-      }
-
-      @for (subject of subjects(); track subject.id) {
-        <article class="group flex min-h-[154px] flex-col border-b border-line-soft py-5">
-          <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0">
-              <h2
-                class="font-mono text-[1.65rem] font-semibold leading-none tracking-[-0.035em] text-ink transition-colors group-hover:text-tide"
-              >
-                {{ subject.code }}
-              </h2>
-              <p class="mt-2 max-w-[34ch] text-sm leading-snug text-ink-soft">
-                {{ subject.name }}
-              </p>
-            </div>
-            <div class="shrink-0 text-right">
-              <p class="font-mono text-[1.3rem] font-medium leading-none tabular-nums text-ink">
-                {{ countLabel(subject.documentCount) }}
-              </p>
-              <p class="mt-1 text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
-                tài liệu
-              </p>
-            </div>
+  } @else {
+    <div class="subjects-grid">
+      @for (subject of pagedSubjects(); track subject.id; let index = $index) {
+        <article class="subject-card" [style.animation-delay.ms]="index * 30">
+          <div class="subject-card__top">
+            <h2 class="subject-card__code">{{ subject.code }}</h2>
+            <span class="subject-card__count">
+              <strong>{{ countLabel(subject.documentCount) }}</strong>
+              <span>tài liệu</span>
+            </span>
           </div>
 
-          <div class="mt-auto flex items-center justify-between gap-3 pt-5">
-            <p class="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted">
-              <span
-                class="h-1.5 w-1.5 rounded-full"
-                [class.bg-marine]="subject.documentCount > 0"
-                [class.bg-mist]="subject.documentCount === 0"
-                aria-hidden="true"
-              ></span>
+          <p class="subject-card__name">{{ subject.name }}</p>
+
+          <footer class="subject-card__foot">
+            <span class="subject-card__state" [class.is-empty]="subject.documentCount === 0">
+              <span class="subject-card__dot" aria-hidden="true"></span>
               {{ subject.documentCount > 0 ? 'Đang lưu hành' : 'Chưa có tài liệu' }}
-            </p>
+            </span>
+
             @if (subject.documentCount === 0) {
               <button
                 type="button"
-                class="text-[11px] font-medium text-danger transition hover:text-danger/80"
+                class="subject-card__delete transition hover:opacity-75"
                 (click)="askDelete(subject)"
               >
                 Xoá môn
               </button>
             }
-          </div>
+          </footer>
         </article>
       }
-
-      @if (showForm()) {
-        <div class="flex min-h-[154px] flex-col border-b border-line-soft py-5">
-          <form [formGroup]="form" (ngSubmit)="create()" novalidate aria-label="Thêm môn học">
-            <div class="flex items-center justify-between gap-3">
-              <p class="text-sm font-medium text-ink">Môn mới</p>
-              <button
-                type="button"
-                class="text-xs font-medium text-muted transition hover:text-ink"
-                (click)="toggleForm()"
-              >
-                Đóng
-              </button>
-            </div>
-
-            <div class="mt-3 space-y-2.5">
-              <div>
-                <label class="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted" for="code">
-                  Mã môn
-                </label>
-                <input
-                  #codeInput
-                  id="code"
-                  class="field-input py-2 font-mono uppercase tracking-[0.04em]"
-                  type="text"
-                  formControlName="code"
-                  placeholder="INT2204"
-                  maxlength="20"
-                  [attr.aria-invalid]="showError('code')"
-                />
-                @if (showError('code')) {
-                  <p class="field-error">Mã môn 2–20 ký tự, chỉ gồm chữ và số.</p>
-                }
-              </div>
-
-              <div>
-                <label class="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-muted" for="name">
-                  Tên môn
-                </label>
-                <input
-                  id="name"
-                  class="field-input py-2"
-                  type="text"
-                  formControlName="name"
-                  placeholder="Lập trình hướng đối tượng"
-                  maxlength="120"
-                  [attr.aria-invalid]="showError('name')"
-                />
-                @if (showError('name')) {
-                  <p class="field-error">Tên môn phải có ít nhất 3 ký tự.</p>
-                }
-              </div>
-            </div>
-
-            <button class="btn-primary mt-3 w-full" type="submit" [disabled]="saving()">
-              {{ saving() ? 'Đang thêm...' : 'Thêm vào danh mục' }}
-            </button>
-          </form>
-        </div>
-      } @else {
-        <button
-          #addSlot
-          type="button"
-          class="group flex min-h-[154px] w-full flex-col justify-between border-b border-line-soft py-5 text-left"
-          (click)="toggleForm()"
-        >
-          <span
-            class="flex h-8 w-8 items-center justify-center rounded-full border border-line text-[18px] font-normal leading-none text-muted transition group-hover:border-ink group-hover:bg-ink group-hover:text-white"
-            aria-hidden="true"
-          >
-            +
-          </span>
-          <span class="mt-5">
-            <span class="block text-sm font-medium text-ink">Thêm môn học</span>
-            <span class="mt-1 block max-w-[28ch] text-xs leading-relaxed text-muted">
-              Mở một mục mới trong danh mục.
-            </span>
-          </span>
-        </button>
-      }
     </div>
-  </section>
+
+    <nav class="subjects-pager" aria-label="Phân trang môn học">
+      <p class="subjects-pager__summary">{{ rangeLabel() }}</p>
+
+      <div class="subjects-pager__controls">
+        <span class="subjects-pager__page">Trang {{ page() }} / {{ totalPages() }}</span>
+
+        @if (totalPages() > 1) {
+          <button
+            type="button"
+            class="subjects-page-btn"
+            [disabled]="page() <= 1"
+            aria-label="Trang trước"
+            (click)="goToPage(page() - 1)"
+          >
+            ‹
+          </button>
+
+          @for (item of pages(); track item) {
+            <button
+              type="button"
+              class="subjects-page-btn"
+              [class.is-active]="item === page()"
+              [attr.aria-current]="item === page() ? 'page' : null"
+              (click)="goToPage(item)"
+            >
+              {{ item }}
+            </button>
+          }
+
+          <button
+            type="button"
+            class="subjects-page-btn"
+            [disabled]="page() >= totalPages()"
+            aria-label="Trang sau"
+            (click)="goToPage(page() + 1)"
+          >
+            ›
+          </button>
+        }
+      </div>
+    </nav>
+  }
+}
+
+<!-- Hộp thoại thêm môn -->
+@if (formOpen()) {
+  <div class="subjects-backdrop" (click)="closeForm()">
+    <div
+      class="subjects-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-subject-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="subjects-dialog__head">
+        <div>
+          <h2 id="add-subject-title" class="text-lg font-semibold text-ink">Thêm môn học</h2>
+          <p class="mt-1 text-xs text-muted">
+            Mã môn được viết hoa và dùng làm tiền tố khi sinh viên chọn môn.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="subjects-dialog__close hover:bg-foam hover:text-ink-soft"
+          aria-label="Đóng hộp thoại thêm môn"
+          (click)="closeForm()"
+        >
+          <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+            <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="create()" novalidate class="subjects-form">
+        <div>
+          <label class="field-label" for="code">Mã môn</label>
+          <input
+            #codeInput
+            id="code"
+            class="field-input font-mono uppercase tracking-[0.04em]"
+            type="text"
+            formControlName="code"
+            placeholder="INT2204"
+            maxlength="20"
+            autocomplete="off"
+            [attr.aria-invalid]="showError('code')"
+          />
+          @if (showError('code')) {
+            <p class="field-error">Mã môn 2–20 ký tự, chỉ gồm chữ và số.</p>
+          }
+        </div>
+
+        <div>
+          <label class="field-label" for="name">Tên môn</label>
+          <input
+            id="name"
+            class="field-input"
+            type="text"
+            formControlName="name"
+            placeholder="Lập trình hướng đối tượng"
+            maxlength="120"
+            autocomplete="off"
+            [attr.aria-invalid]="showError('name')"
+          />
+          @if (showError('name')) {
+            <p class="field-error">Tên môn phải có ít nhất 3 ký tự.</p>
+          }
+        </div>
+
+        <footer class="subjects-dialog__foot">
+          <button type="button" class="btn-secondary w-auto" [disabled]="saving()" (click)="closeForm()">
+            Huỷ
+          </button>
+          <button class="btn-primary w-auto" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Đang thêm…' : 'Thêm vào danh mục' }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
 }
 
 @if (deleteTarget(); as target) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4">
-    <div class="w-full max-w-md overflow-hidden rounded-xl border border-line bg-white shadow-xl" role="dialog" aria-modal="true">
-      <div class="border-b border-line-soft px-6 py-4">
-        <h2 class="text-lg font-semibold">Xoá môn <span class="font-mono">{{ target.code }}</span>?</h2>
-        <p class="mt-1 text-sm text-muted">{{ target.name }}</p>
-      </div>
-
-      <div class="px-6 py-5">
-        <p class="text-sm leading-relaxed text-ink-soft">
-          Môn “{{ target.name }}” sẽ bị xoá vĩnh viễn khỏi cơ sở dữ liệu. Chỉ xoá được khi môn không còn tài liệu nào.
-        </p>
-
-        @if (deleteError()) {
-          <p class="mt-3 text-sm text-danger" role="alert">{{ deleteError() }}</p>
-        }
-      </div>
-
-      <div class="flex flex-wrap justify-end gap-3 border-t border-line-soft bg-wash px-6 py-4">
+  <div class="subjects-backdrop" (click)="cancelDelete()">
+    <div
+      class="subjects-dialog subjects-dialog--danger"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-subject-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="subjects-dialog__head">
+        <div>
+          <h2 id="delete-subject-title" class="text-lg font-semibold text-ink">
+            Xoá môn {{ target.code }}?
+          </h2>
+          <p class="mt-1 text-xs text-muted">{{ target.name }}</p>
+        </div>
         <button
           type="button"
-          class="btn-secondary w-auto"
-          [disabled]="deleting()"
+          class="subjects-dialog__close hover:bg-foam hover:text-ink-soft"
+          aria-label="Đóng hộp thoại xoá môn"
           (click)="cancelDelete()"
         >
+          <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+            <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <p class="subjects-dialog__body">
+        Môn “{{ target.name }}” sẽ bị xoá vĩnh viễn khỏi cơ sở dữ liệu. Chỉ xoá được khi môn không
+        còn tài liệu nào.
+      </p>
+
+      @if (deleteError()) {
+        <p class="mx-5 mb-3 text-sm text-danger" role="alert">{{ deleteError() }}</p>
+      }
+
+      <footer class="subjects-dialog__foot">
+        <button type="button" class="btn-secondary w-auto" [disabled]="deleting()" (click)="cancelDelete()">
           Huỷ
         </button>
         <button
           type="button"
-          class="w-auto rounded-full bg-danger px-4 py-2 text-sm font-semibold text-white transition hover:bg-danger/85 disabled:opacity-60"
+          class="subjects-dialog__danger"
           [disabled]="deleting()"
           (click)="confirmDelete(target)"
         >
-          {{ deleting() ? 'Đang xoá...' : 'Xoá môn học' }}
+          {{ deleting() ? 'Đang xoá…' : 'Xoá môn học' }}
         </button>
-      </div>
+      </footer>
     </div>
   </div>
 }

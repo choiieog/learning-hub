@@ -4,10 +4,12 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   DocumentFile,
   DocumentStatus,
@@ -19,7 +21,7 @@ import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { DOCUMENT_STATUS_LABEL } from '../../../core/utils/document-status.util';
 import { fileExtension, formatFileSize, initials } from '../../../core/utils/format.util';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 6;
 const MIN_REJECT_REASON = 10;
 
 type StatusTab = { value: DocumentStatus; label: string };
@@ -34,12 +36,13 @@ type StatusTab = { value: DocumentStatus; label: string };
 @Component({
   selector: 'app-admin-document-approval',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   templateUrl: './admin-document-approval.html',
   styleUrl: './admin-document-approval.css',
 })
 export class AdminDocumentApproval implements OnInit {
   private readonly adminApi = inject(AdminService);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly minRejectReason = MIN_REJECT_REASON;
@@ -66,7 +69,39 @@ export class AdminDocumentApproval implements OnInit {
   protected readonly rejectReason = signal('');
   protected readonly rejectError = signal('');
 
+  protected readonly rangeLabel = computed(() => {
+    const meta = this.meta();
+
+    if (meta.total === 0) {
+      return '0 tài liệu';
+    }
+
+    const from = (meta.page - 1) * meta.limit + 1;
+    const to = Math.min(meta.page * meta.limit, meta.total);
+
+    return `${from}–${to} trong ${meta.total} tài liệu`;
+  });
+
+  /** Tối đa 5 số trang quanh trang hiện tại, giống phân trang thư viện. */
+  protected readonly pages = computed(() => {
+    const { page, totalPages } = this.meta();
+    const start = Math.max(1, Math.min(page - 2, totalPages - 4));
+    const end = Math.min(totalPages, start + 4);
+
+    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+  });
+  /** Tài liệu cần mở sẵn khi đến từ dashboard (`?documentId=...`). */
+  private readonly pendingSelectId = signal<string | null>(null);
+
   ngOnInit(): void {
+    // Link từ Tổng quan: mở tab đã duyệt và chọn đúng tài liệu vừa bấm.
+    const params = this.route.snapshot.queryParamMap;
+    const status = params.get('status');
+    if (status === 'APPROVED' || status === 'PENDING') {
+      this.status.set(status);
+    }
+
+    this.pendingSelectId.set(params.get('documentId'));
     this.fetch(1);
   }
 
@@ -97,9 +132,9 @@ export class AdminDocumentApproval implements OnInit {
     return formatFileSize(file.size);
   }
 
-  /** Trang đọc nội dung tệp ở tab mới — dùng route riêng trong console quản trị. */
-  protected viewerHref(file: DocumentFile): string {
-    return `/admin/viewer?src=${encodeURIComponent(file.url)}&name=${encodeURIComponent(file.name)}`;
+  /** Trang đọc nội dung tệp trong console quản trị (mở cùng tab). */
+  protected viewerParams(file: DocumentFile): Record<string, string> {
+    return { src: file.url, name: file.name };
   }
 
   protected authorInitials(fullName: string): string {
@@ -197,6 +232,34 @@ export class AdminDocumentApproval implements OnInit {
       });
   }
 
+  /** Tìm tài liệu được yêu cầu ở các trang sau, dừng khi thấy hoặc hết trang. */
+  private locateDocument(documentId: string, page: number): void {
+    this.adminApi
+      .documents({ status: this.status(), page, limit: PAGE_SIZE })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          const found = result.items.find((item) => item.id === documentId);
+
+          if (found) {
+            this.items.set(result.items);
+            this.meta.set(result.meta);
+            this.selected.set(found);
+            this.pendingSelectId.set(null);
+            return;
+          }
+
+          if (page < result.meta.totalPages) {
+            this.locateDocument(documentId, page + 1);
+            return;
+          }
+
+          this.pendingSelectId.set(null);
+        },
+        error: () => this.pendingSelectId.set(null),
+      });
+  }
+
   private fetch(page: number): void {
     this.loading.set(true);
     this.errors.set([]);
@@ -209,6 +272,25 @@ export class AdminDocumentApproval implements OnInit {
           this.items.set(result.items);
           this.meta.set(result.meta);
           this.loading.set(false);
+
+          const wantedId = this.pendingSelectId();
+          if (wantedId) {
+            const wanted = result.items.find((item) => item.id === wantedId);
+
+            if (wanted) {
+              this.selected.set(wanted);
+              this.pendingSelectId.set(null);
+              return;
+            }
+
+            // Tài liệu nằm ở trang khác (mặc định sắp theo ngày tạo) → tìm tiếp.
+            if (result.meta.totalPages > 1) {
+              this.locateDocument(wantedId, 2);
+              return;
+            }
+
+            this.pendingSelectId.set(null);
+          }
 
           const current = this.selected();
           const stillVisible = current && result.items.some((item) => item.id === current.id);

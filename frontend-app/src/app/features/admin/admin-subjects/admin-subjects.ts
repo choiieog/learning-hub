@@ -15,6 +15,9 @@ import { AdminSubjectSummary } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 
+/** Danh mục môn ít khi dài, nhưng vẫn chia trang để mục lục không kéo dài vô tận. */
+const PAGE_SIZE = 9;
+
 /**
  * Danh mục môn học (admin).
  *
@@ -43,9 +46,38 @@ export class AdminSubjects implements OnInit {
   protected readonly totalDocuments = computed(() =>
     this.subjects().reduce((total, subject) => total + subject.documentCount, 0),
   );
-  protected readonly showForm = signal(false);
+  protected readonly formOpen = signal(false);
+  protected readonly page = signal(1);
+
+  protected readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.subjects().length / PAGE_SIZE)),
+  );
+  protected readonly pagedSubjects = computed(() => {
+    const start = (this.page() - 1) * PAGE_SIZE;
+    return this.subjects().slice(start, start + PAGE_SIZE);
+  });
+  protected readonly pages = computed(() => {
+    const total = this.totalPages();
+    const start = Math.max(1, Math.min(this.page() - 2, total - 4));
+    const end = Math.min(total, start + 4);
+
+    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+  });
+  protected readonly rangeLabel = computed(() => {
+    const total = this.subjects().length;
+
+    if (total === 0) {
+      return '0 môn';
+    }
+
+    const from = (this.page() - 1) * PAGE_SIZE + 1;
+    const to = Math.min(this.page() * PAGE_SIZE, total);
+
+    return `${from}–${to} trong ${total} môn`;
+  });
+
   private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
-  private readonly addSlot = viewChild<ElementRef<HTMLButtonElement>>('addSlot');
+  private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   protected readonly deleteTarget = signal<AdminSubjectSummary | null>(null);
   protected readonly deleting = signal(false);
   protected readonly deleteError = signal<string | null>(null);
@@ -64,19 +96,31 @@ export class AdminSubjects implements OnInit {
     return field.touched && field.invalid;
   }
 
-  protected toggleForm(): void {
-    const open = !this.showForm();
-    this.showForm.set(open);
+  protected goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages() || page === this.page()) {
+      return;
+    }
+
+    this.page.set(page);
+  }
+
+  protected openForm(): void {
+    this.formOpen.set(true);
     this.errors.set([]);
     this.success.set(null);
 
-    setTimeout(() => {
-      if (open) {
-        this.codeInput()?.nativeElement.focus();
-      } else {
-        this.addSlot()?.nativeElement.focus();
-      }
-    });
+    setTimeout(() => this.codeInput()?.nativeElement.focus());
+  }
+
+  protected closeForm(): void {
+    if (this.saving()) {
+      return;
+    }
+
+    this.formOpen.set(false);
+    this.form.reset({ code: '', name: '' });
+
+    setTimeout(() => this.addButton()?.nativeElement.focus());
   }
 
   protected countLabel(value: number): string {
@@ -103,7 +147,8 @@ export class AdminSubjects implements OnInit {
           this.saving.set(false);
           this.success.set(`Đã thêm môn ${subject.code} — ${subject.name}.`);
           this.form.reset({ code: '', name: '' });
-          this.showForm.set(false);
+          this.formOpen.set(false);
+          this.page.set(1);
           this.fetch();
         },
         error: (error: unknown) => {
@@ -139,6 +184,7 @@ export class AdminSubjects implements OnInit {
           this.deleting.set(false);
           this.deleteTarget.set(null);
           this.success.set(`Đã xoá môn ${target.code} khỏi cơ sở dữ liệu.`);
+          this.page.update((page) => Math.min(page, this.totalPages()));
           this.fetch();
         },
         error: (error: unknown) => {
@@ -157,6 +203,7 @@ export class AdminSubjects implements OnInit {
       .subscribe({
         next: (subjects) => {
           this.subjects.set(subjects);
+          this.page.update((page) => Math.min(page, this.totalPages()));
           this.loading.set(false);
         },
         error: (error: unknown) => {

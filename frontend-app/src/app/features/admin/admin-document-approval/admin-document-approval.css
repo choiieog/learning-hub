@@ -1,1 +1,386 @@
-/* Tailwind-first component; add component-scoped styles below when needed. */
+/* Trang duyệt bài dùng chung nhịp chuyển động với tổng quan: đầu trang vào trước,
+   danh sách sau, panel xem trước vào cuối; danh sách dài thì cuộn trong cột. */
+.approval-head {
+  animation: approval-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 20ms backwards;
+}
+
+.approval-toolbar {
+  animation: approval-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 70ms backwards;
+}
+
+.approval-toolbar__note {
+  color: var(--color-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.approval-alert {
+  margin-top: 20px;
+  animation: approval-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
+}
+
+.approval-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.approval-column {
+  min-width: 0;
+}
+
+.approval-list {
+  display: grid;
+  gap: 10px;
+}
+
+.approval-card {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: #fff;
+  padding: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    box-shadow 200ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: approval-card-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.approval-card:hover {
+  border-color: var(--color-mist);
+  box-shadow: 0 10px 24px -18px rgb(24 66 76 / 45%);
+  transform: translateY(-1px);
+}
+
+.approval-card.is-active {
+  border-color: var(--color-marine);
+  box-shadow: 0 0 0 3px rgb(200 220 222 / 55%);
+  background: linear-gradient(180deg, #fff, var(--color-wash));
+}
+
+.approval-card__subject {
+  margin-top: 8px;
+  color: var(--color-tide);
+  font-size: 11.5px;
+}
+
+.approval-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  color: var(--color-muted);
+  font-size: 11.5px;
+}
+
+.approval-card__avatar {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-foam);
+  color: var(--color-muted);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.approval-file-chip {
+  border-radius: 5px;
+  background: var(--color-foam);
+  padding: 2px 6px;
+  color: var(--color-ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Phân trang cùng pattern thư viện: khoảng đang xem + "Trang X / Y" + nút số. */
+.approval-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--color-line-soft);
+  padding-top: 14px;
+  animation: approval-rise 440ms cubic-bezier(0.22, 1, 0.36, 1) 180ms backwards;
+}
+
+.approval-pager__summary,
+.approval-pager__page {
+  color: var(--color-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.approval-pager__controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.approval-pager__page {
+  margin-right: 7px;
+}
+
+.approval-page-btn {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--color-ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.approval-page-btn:hover:not(:disabled) {
+  border-color: var(--color-mist);
+  background: var(--color-wash);
+  color: var(--color-ink);
+}
+
+.approval-page-btn.is-active {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
+  font-weight: 600;
+}
+
+.approval-page-btn:disabled {
+  cursor: not-allowed;
+  border-color: var(--color-line-soft);
+  color: var(--color-mist);
+}
+
+.approval-detail {
+  min-width: 0;
+}
+
+.approval-preview {
+  padding: 20px;
+  animation: approval-rise 460ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+}
+
+.approval-preview__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.approval-preview__description {
+  margin-top: 12px;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.approval-file-list {
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+}
+
+.approval-file-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.approval-file-list > li + li {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.approval-file-list__badge {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--color-foam);
+  color: var(--color-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.approval-file-list__name {
+  display: block;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.approval-file-list__name:hover {
+  color: var(--color-tide);
+  text-decoration: underline;
+}
+
+.approval-file-list__action {
+  flex: none;
+}
+
+.approval-preview__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  border-top: 1px solid var(--color-line-soft);
+  padding-top: 16px;
+}
+
+.approval-empty {
+  border: 1px dashed var(--color-line);
+  border-radius: 14px;
+  background: #fff;
+  padding: 44px 32px;
+  text-align: center;
+  animation: approval-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms backwards;
+}
+
+.approval-empty--detail {
+  animation-delay: 120ms;
+}
+
+.approval-skeleton {
+  padding: 16px;
+}
+
+.approval-grid--loading .approval-list {
+  animation: approval-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms backwards;
+}
+
+.approval-backdrop {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(15 40 46 / 55%);
+  padding: 16px;
+  animation: approval-fade 180ms ease both;
+}
+
+.approval-dialog {
+  width: 100%;
+  max-width: 520px;
+  border-radius: 16px;
+  background: #fff;
+  padding: 24px;
+  box-shadow: 0 30px 60px -28px rgb(15 40 46 / 55%);
+  animation: approval-dialog-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes approval-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes approval-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes approval-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes approval-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Trang không dài theo số tài liệu: danh sách cuộn trong cột, panel xem trước đứng yên. */
+@media (min-width: 1200px) {
+  .approval-list {
+    max-height: calc(100vh - 320px);
+    min-height: 300px;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-color: var(--color-mist) transparent;
+    scrollbar-width: thin;
+  }
+
+  .approval-detail {
+    position: sticky;
+    top: 4px;
+  }
+}
+
+@media (max-width: 1199px) {
+  .approval-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .approval-head,
+  .approval-toolbar,
+  .approval-alert,
+  .approval-card,
+  .approval-pager,
+  .approval-preview,
+  .approval-empty,
+  .approval-grid--loading .approval-list,
+  .approval-backdrop,
+  .approval-dialog {
+    animation: none;
+  }
+
+  .approval-card,
+  .approval-page-btn {
+    transition: none;
+  }
+}

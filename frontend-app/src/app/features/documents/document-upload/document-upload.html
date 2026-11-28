@@ -35,25 +35,70 @@
       </div>
 
       <div class="mt-4">
-        <label class="mb-1.5 block text-sm font-medium text-ink-soft" for="subject">
+        <span class="mb-1.5 block text-sm font-medium text-ink-soft" id="subject-label">
           Môn học <span class="text-danger">*</span>
-        </label>
-        <select
-          id="subject"
-          class="field-input"
-          (change)="selectedSubjectId.set(readValue($event))"
-        >
-          <option value="" [selected]="selectedSubjectId() === ''">— Chọn môn học —</option>
-          @for (subject of subjects(); track subject.id) {
-            <option
-              [value]="subject.id"
-              [selected]="subject.id === selectedSubjectId()"
-              [attr.data-code]="subject.code"
+        </span>
+
+        <!-- Menu tự vẽ thay `<select>`: bỏ viền vuông và màu xanh mặc định của trình duyệt. -->
+        <div class="subject">
+          <button
+            type="button"
+            class="subject-trigger"
+            [class.is-open]="subjectsOpen()"
+            [class.is-empty]="!selectedSubject()"
+            aria-haspopup="listbox"
+            [attr.aria-expanded]="subjectsOpen()"
+            aria-labelledby="subject-label"
+            (click)="toggleSubjects(); $event.stopPropagation()"
+            (keydown.escape)="closeSubjects()"
+            (keydown.arrowdown.prevent)="openSubjects()"
+          >
+            @if (selectedSubject(); as subject) {
+              <span class="subject-trigger__code">{{ subject.code }}</span>
+              <span class="subject-trigger__name">{{ subject.name }}</span>
+            } @else {
+              <span class="subject-trigger__placeholder">— Chọn môn học —</span>
+            }
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              class="subject-trigger__chevron"
+              [class.is-open]="subjectsOpen()"
+              aria-hidden="true"
             >
-              {{ subject.code }} · {{ subject.name }}
-            </option>
+              <path d="m6 8.5 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          @if (subjectsOpen()) {
+            <div
+              class="subject-menu"
+              role="listbox"
+              aria-labelledby="subject-label"
+              (click)="$event.stopPropagation()"
+            >
+              @for (subject of subjects(); track subject.id) {
+                <button
+                  type="button"
+                  role="option"
+                  class="subject-option"
+                  [class.is-selected]="subject.id === selectedSubjectId()"
+                  [attr.aria-selected]="subject.id === selectedSubjectId()"
+                  (click)="selectSubject(subject.id)"
+                >
+                  <span class="subject-option__code">{{ subject.code }}</span>
+                  <span class="subject-option__name">{{ subject.name }}</span>
+                  @if (subject.id === selectedSubjectId()) {
+                    <svg viewBox="0 0 20 20" fill="none" class="subject-option__check" aria-hidden="true">
+                      <path d="m5 10.5 3.4 3.4L15 6.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  }
+                </button>
+              }
+            </div>
           }
-        </select>
+        </div>
+
         @if (subjectsError()) {
           <p class="mt-1 text-xs text-danger">{{ subjectsError() }}</p>
         }

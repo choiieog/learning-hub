@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   OnInit,
   computed,
   inject,
@@ -56,6 +57,11 @@ export class DocumentUpload implements OnInit {
   protected readonly title = signal('');
   protected readonly description = signal('');
   protected readonly selectedSubjectId = signal('');
+  /** Menu môn học tự vẽ: `<select>` gốc bị trình duyệt tô xanh và bo vuông, không theo theme. */
+  protected readonly subjectsOpen = signal(false);
+  protected readonly selectedSubject = computed(
+    () => this.subjects().find((subject) => subject.id === this.selectedSubjectId()) ?? null,
+  );
   protected readonly files = signal<File[]>([]);
   /** File đã upload xong — giữ lại để lần gửi sau chỉ tải các file còn thiếu. */
   private readonly uploaded = signal<{ file: File; stored: StoredFile }[]>([]);
@@ -80,6 +86,35 @@ export class DocumentUpload implements OnInit {
         next: (subjects) => this.subjects.set(subjects),
         error: (error: unknown) => this.subjectsError.set(getApiErrorMessages(error)[0] ?? ''),
       });
+  }
+
+  protected toggleSubjects(): void {
+    if (this.subjects().length === 0) {
+      return;
+    }
+
+    this.subjectsOpen.update((open) => !open);
+  }
+
+  protected openSubjects(): void {
+    if (this.subjects().length > 0) {
+      this.subjectsOpen.set(true);
+    }
+  }
+
+  protected closeSubjects(): void {
+    this.subjectsOpen.set(false);
+  }
+
+  protected selectSubject(subjectId: string): void {
+    this.selectedSubjectId.set(subjectId);
+    this.subjectsOpen.set(false);
+  }
+
+  /** Bấm ra ngoài thì đóng menu; click bên trong đã tự `stopPropagation`. */
+  @HostListener('document:click')
+  protected onDocumentClick(): void {
+    this.closeSubjects();
   }
 
   protected readValue(event: Event): string {

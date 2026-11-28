@@ -382,7 +382,7 @@ export class UsersService {
   }> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
-      select: { level: true, avatarFrameId: true },
+      select: { level: true, role: true, avatarFrameId: true },
     });
 
     if (!user) {
@@ -392,22 +392,23 @@ export class UsersService {
     await this.ensureAvatarFrames();
 
     return {
+      // Admin mở sẵn mọi khung để kiểm tra/trang trí tài khoản quản trị.
       items: AVATAR_FRAMES.map((frame) => ({
         ...frame,
-        unlocked: user.level >= frame.minLevel,
+        unlocked: user.role === 'ADMIN' || user.level >= frame.minLevel,
       })),
       currentFrameId: user.avatarFrameId,
     };
   }
 
-  /** Chọn khung avatar (null = bỏ khung); chặn khung chưa đủ cấp. */
+  /** Chọn khung avatar (null = bỏ khung); chặn khung chưa đủ cấp, trừ admin. */
   async setAvatarFrame(
     userId: string,
     frameId: string | null,
   ): Promise<SelfProfile> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
-      select: { id: true, level: true },
+      select: { id: true, level: true, role: true },
     });
 
     if (!user) {
@@ -423,7 +424,7 @@ export class UsersService {
       throw new BadRequestException('Khung avatar không tồn tại');
     }
 
-    if (user.level < frame.minLevel) {
+    if (user.role !== 'ADMIN' && user.level < frame.minLevel) {
       throw new ForbiddenException(
         `Khung “${frame.name}” mở ở cấp ${frame.minLevel} — bạn đang ở cấp ${user.level}.`,
       );

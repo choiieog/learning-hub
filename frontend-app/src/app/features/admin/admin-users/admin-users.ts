@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -8,7 +16,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { initials } from '../../../core/utils/format.util';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 8;
 
 const STATUS_LABEL: Record<string, string> = {
   ACTIVE: 'Hoạt động',
@@ -46,6 +54,28 @@ export class AdminUsers implements OnInit {
   protected readonly selected = signal<AdminUserDetail | null>(null);
   protected readonly warning = signal(false);
   protected readonly warnError = signal<string | null>(null);
+
+  protected readonly rangeLabel = computed(() => {
+    const meta = this.meta();
+
+    if (meta.total === 0) {
+      return '0 tài khoản';
+    }
+
+    const from = (meta.page - 1) * meta.limit + 1;
+    const to = Math.min(meta.page * meta.limit, meta.total);
+
+    return `${from}–${to} trong ${meta.total} tài khoản`;
+  });
+
+  /** Tối đa 5 số trang quanh trang hiện tại, giống các trang khác. */
+  protected readonly pages = computed(() => {
+    const { page, totalPages } = this.meta();
+    const start = Math.max(1, Math.min(page - 2, totalPages - 4));
+    const end = Math.min(totalPages, start + 4);
+
+    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+  });
 
   protected readonly filters = this.fb.nonNullable.group({
     keyword: [''],

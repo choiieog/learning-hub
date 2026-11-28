@@ -1,23 +1,32 @@
-<header class="page-head">
+<header class="users-head">
   <h1 class="page-title">Quản lý tài khoản</h1>
   <p class="page-subtitle">
     Tìm kiếm, xem lịch sử cảnh báo và gửi cảnh báo cho sinh viên vi phạm.
   </p>
 </header>
 
-<!-- Query deck: một dải tìm kiếm liền mạch, không phải form 5 cột. -->
-<form
-  class="mt-6 overflow-hidden border-y border-line bg-white"
-  [formGroup]="filters"
-  (ngSubmit)="applyFilters()"
-  novalidate
->
-  <div class="flex flex-wrap items-center gap-4 px-5 py-4">
-    <div class="relative min-w-0 flex-1">
+@if (success()) {
+  <div class="alert alert-success users-alert" role="status">
+    <p>{{ success() }}</p>
+  </div>
+}
+
+@if (errors().length > 0) {
+  <div class="alert alert-error users-alert" role="alert">
+    @for (error of errors(); track error) {
+      <p>{{ error }}</p>
+    }
+  </div>
+}
+
+<!-- Bộ lọc: ô tìm gọn bên trái, các nhóm pill bên dưới. -->
+<form class="users-tools" [formGroup]="filters" (ngSubmit)="applyFilters()" novalidate>
+  <div class="users-tools__row">
+    <div class="users-search">
       <svg
         viewBox="0 0 20 20"
         fill="currentColor"
-        class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+        class="users-search__icon"
         aria-hidden="true"
       >
         <path
@@ -28,37 +37,28 @@
       </svg>
       <input
         id="keyword"
-        class="w-full rounded-full border border-line bg-wash py-3 pl-11 pr-24 text-sm text-ink transition placeholder:text-muted focus:border-marine focus:bg-white focus:outline-none focus:ring-2 focus:ring-marine/20"
+        class="users-search__input"
         type="search"
         formControlName="keyword"
-        placeholder="Tìm theo email, họ tên hoặc mã sinh viên"
+        placeholder="Tìm theo email, họ tên hoặc mã SV"
         aria-label="Tìm tài khoản"
       />
-      <button
-        class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:bg-tide-deep"
-        type="submit"
-      >
-        Tìm
-      </button>
+      <button class="users-search__submit" type="submit">Tìm</button>
     </div>
-    <div class="flex shrink-0 items-center gap-3">
-      <p class="text-xs font-medium text-muted">{{ meta().total }} tài khoản</p>
+
+    <div class="users-tools__meta">
+      <p>{{ meta().total }} tài khoản</p>
       @if (hasActiveFilters()) {
-        <span class="h-3 w-px bg-line" aria-hidden="true"></span>
-        <button
-          type="button"
-          class="text-xs font-medium text-muted underline decoration-line underline-offset-4 transition hover:text-ink"
-          (click)="clearFilters()"
-        >
+        <button type="button" class="users-tools__clear" (click)="clearFilters()">
           Xoá bộ lọc
         </button>
       }
     </div>
   </div>
 
-  <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-t border-line-soft px-5 py-3.5">
-    <div class="flex flex-col gap-1.5" role="group" aria-label="Vai trò">
-      <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Vai trò</span>
+  <div class="users-tools__filters">
+    <div class="users-filter-group" role="group" aria-label="Vai trò">
+      <span class="users-filter-group__label">Vai trò</span>
       <div class="filter-pills">
         @for (option of roleOptions; track option.value) {
           <button
@@ -73,8 +73,8 @@
       </div>
     </div>
 
-    <div class="flex flex-col gap-1.5" role="group" aria-label="Trạng thái">
-      <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Trạng thái</span>
+    <div class="users-filter-group" role="group" aria-label="Trạng thái">
+      <span class="users-filter-group__label">Trạng thái</span>
       <div class="filter-pills">
         @for (option of statusOptions; track option.value) {
           <button
@@ -89,8 +89,8 @@
       </div>
     </div>
 
-    <div class="flex flex-col gap-1.5">
-      <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Lọc nhanh</span>
+    <div class="users-filter-group">
+      <span class="users-filter-group__label">Lọc nhanh</span>
       <button
         type="button"
         class="filter-pill filter-pill--dense filter-pill--warning"
@@ -104,40 +104,25 @@
         Chỉ tài khoản bị cảnh báo
       </button>
     </div>
-
   </div>
 </form>
 
-@if (success()) {
-  <div class="alert alert-success mt-5" role="status">
-    <p>{{ success() }}</p>
-  </div>
-}
-
-@if (errors().length > 0) {
-  <div class="alert alert-error mt-5" role="alert">
-    @for (error of errors(); track error) {
-      <p>{{ error }}</p>
-    }
-  </div>
-}
-
-<div class="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(370px,0.9fr)]">
+<div class="users-grid">
   <!-- Danh sách tài khoản -->
-  <section class="overflow-hidden panel">
-    <div class="flex items-center justify-between gap-3 border-b border-line-soft px-4 py-3">
-      <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Tài khoản</p>
-      <p class="text-[11px] text-muted">Hồ sơ đang mở</p>
-    </div>
+  <section class="users-list panel">
+    <header class="users-list__head">
+      <p class="users-list__title">Tài khoản</p>
+      <p class="users-list__hint">Hồ sơ đang mở</p>
+    </header>
 
     @if (loading()) {
-      <div class="space-y-2 p-3" aria-busy="true">
+      <div class="users-list__skeleton" aria-busy="true">
         @for (placeholder of [1, 2, 3, 4, 5]; track placeholder) {
-          <div class="h-[72px] animate-pulse rounded-lg bg-foam"></div>
+          <div class="h-[72px] animate-pulse rounded-xl bg-foam"></div>
         }
       </div>
     } @else if (items().length === 0) {
-      <div class="px-5 py-14 text-center">
+      <div class="px-5 py-12 text-center">
         <p class="text-sm font-medium text-ink-soft">Không tìm thấy tài khoản nào khớp bộ lọc.</p>
         @if (hasActiveFilters()) {
           <button
@@ -150,20 +135,18 @@
         }
       </div>
     } @else {
-      <ul class="divide-y divide-line-soft">
-        @for (user of items(); track user.id) {
+      <ul class="users-list__items">
+        @for (user of items(); track user.id; let index = $index) {
           <li>
             <button
               type="button"
-              class="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash"
-              [class.bg-foam]="selected()?.id === user.id"
+              class="users-item"
+              [class.is-active]="selected()?.id === user.id"
+              [style.animation-delay.ms]="index * 25"
               [attr.aria-pressed]="selected()?.id === user.id"
               (click)="selectUser(user.id)"
             >
-              <span
-                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mist text-sm font-semibold text-tide-deep"
-                aria-hidden="true"
-              >
+              <span class="users-item__avatar" aria-hidden="true">
                 {{ userInitials(user.fullName) }}
               </span>
 
@@ -182,20 +165,14 @@
                   }
                 </span>
                 <span class="mt-0.5 block truncate text-xs text-muted">{{ user.email }}</span>
-                <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-muted">
+                <span class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-muted">
                   <span>{{ user.documentCount }} tài liệu</span>
                   <span [class.text-warning]="user.warningCount > 0">{{ user.warningCount }} cảnh báo</span>
                   <span>Tham gia {{ user.createdAt | date: 'dd/MM/yyyy' }}</span>
                 </span>
               </span>
 
-              <svg
-                viewBox="0 0 20 20"
-                fill="none"
-                class="h-4 w-4 shrink-0 text-mist transition group-hover:text-muted"
-                [class.text-tide]="selected()?.id === user.id"
-                aria-hidden="true"
-              >
+              <svg viewBox="0 0 20 20" fill="none" class="users-item__chevron" aria-hidden="true">
                 <path d="m8 5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
@@ -203,34 +180,52 @@
         }
       </ul>
 
-      <div class="flex items-center justify-between gap-3 border-t border-line-soft px-4 py-3 text-sm">
-        <p class="text-xs text-muted">
-          Trang {{ meta().page }}/{{ meta().totalPages || 1 }}
-        </p>
-        <div class="flex gap-2">
-          <button
-            type="button"
-            class="btn-secondary w-auto"
-            [disabled]="meta().page <= 1"
-            (click)="goToPage(meta().page - 1)"
-          >
-            Trước
-          </button>
-          <button
-            type="button"
-            class="btn-secondary w-auto"
-            [disabled]="meta().page >= meta().totalPages"
-            (click)="goToPage(meta().page + 1)"
-          >
-            Sau
-          </button>
+      <nav class="users-pager" aria-label="Phân trang tài khoản">
+        <p class="users-pager__summary">{{ rangeLabel() }}</p>
+
+        <div class="users-pager__controls">
+          <span class="users-pager__page">Trang {{ meta().page }} / {{ meta().totalPages || 1 }}</span>
+
+          @if (meta().totalPages > 1) {
+            <button
+              type="button"
+              class="users-page-btn"
+              [disabled]="meta().page <= 1"
+              aria-label="Trang trước"
+              (click)="goToPage(meta().page - 1)"
+            >
+              ‹
+            </button>
+
+            @for (page of pages(); track page) {
+              <button
+                type="button"
+                class="users-page-btn"
+                [class.is-active]="page === meta().page"
+                [attr.aria-current]="page === meta().page ? 'page' : null"
+                (click)="goToPage(page)"
+              >
+                {{ page }}
+              </button>
+            }
+
+            <button
+              type="button"
+              class="users-page-btn"
+              [disabled]="meta().page >= meta().totalPages"
+              aria-label="Trang sau"
+              (click)="goToPage(meta().page + 1)"
+            >
+              ›
+            </button>
+          }
         </div>
-      </div>
+      </nav>
     }
   </section>
 
   <!-- Chi tiết + cảnh báo -->
-  <section class="panel self-start p-5 xl:sticky xl:top-[100px]">
+  <section class="users-detail panel">
     @if (loadingDetail()) {
       <div class="space-y-3" aria-busy="true">
         <div class="h-12 w-12 animate-pulse rounded-full bg-mist"></div>
@@ -241,11 +236,10 @@
     } @else if (selected(); as user) {
       <div class="flex items-start gap-3">
         <span
-          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-foam text-base font-semibold text-tide-deep"
+          class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-foam text-base font-semibold text-tide-deep"
           aria-hidden="true"
+          >{{ userInitials(user.fullName) }}</span
         >
-          {{ userInitials(user.fullName) }}
-        </span>
         <div class="min-w-0">
           <h2 class="truncate text-base font-semibold text-ink">{{ user.fullName }}</h2>
           <p class="mt-0.5 truncate text-sm text-muted">{{ user.email }}</p>
@@ -260,24 +254,24 @@
         </div>
       </div>
 
-      <dl class="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-y border-line-soft py-4">
+      <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3.5 border-y border-line-soft py-4">
         <div>
           <dt class="text-[11px] text-muted">Tài liệu</dt>
-          <dd class="mt-0.5 text-sm font-semibold text-ink">{{ user.documentCount }}</dd>
+          <dd class="mt-0.5 text-[13px] font-semibold text-ink">{{ user.documentCount }}</dd>
         </div>
         <div>
           <dt class="text-[11px] text-muted">Cảnh báo</dt>
-          <dd class="mt-0.5 text-sm font-semibold text-ink">{{ user.warningCount }}/3</dd>
+          <dd class="mt-0.5 text-[13px] font-semibold text-ink">{{ user.warningCount }}/3</dd>
         </div>
         <div>
           <dt class="text-[11px] text-muted">Email xác thực</dt>
-          <dd class="mt-0.5 text-sm font-semibold text-ink">
+          <dd class="mt-0.5 text-[13px] font-semibold text-ink">
             {{ user.emailVerifiedAt ? 'Đã xác thực' : 'Chưa xác thực' }}
           </dd>
         </div>
         <div>
           <dt class="text-[11px] text-muted">Tham gia</dt>
-          <dd class="mt-0.5 text-sm font-semibold text-ink">
+          <dd class="mt-0.5 text-[13px] font-semibold text-ink">
             {{ user.createdAt | date: 'dd/MM/yyyy' }}
           </dd>
         </div>
@@ -290,13 +284,13 @@
         </div>
 
         @if (user.warnings.length === 0) {
-          <p class="mt-3 rounded-lg bg-wash px-3 py-3 text-sm text-muted">
+          <p class="mt-3 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
             Chưa có cảnh báo nào. Tài khoản đang ở trạng thái tốt.
           </p>
         } @else {
-          <ul class="mt-3 space-y-2">
+          <ul class="users-warnings">
             @for (warning of user.warnings; track warning.id) {
-              <li class="rounded-lg border border-danger-line bg-danger-soft px-3 py-2.5">
+              <li>
                 <p class="text-sm leading-relaxed text-danger">{{ warning.reason }}</p>
                 <p class="mt-1 text-[11px] text-danger/80">
                   {{ warning.admin.fullName }} · {{ warning.createdAt | date: 'dd/MM/yyyy HH:mm' }}
@@ -308,11 +302,11 @@
       </div>
 
       @if (user.status === 'BANNED') {
-        <p class="mt-4 rounded-lg bg-foam px-3 py-2.5 text-sm text-ink-soft">
+        <p class="mt-4 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
           Tài khoản đã bị khoá — không gửi cảnh báo thêm được.
         </p>
       } @else {
-        <form class="mt-5 border-t border-line-soft pt-4" [formGroup]="warnForm" (ngSubmit)="warn(user)" novalidate>
+        <form class="users-warn" [formGroup]="warnForm" (ngSubmit)="warn(user)" novalidate>
           <label class="field-label" for="reason">Ghi cảnh báo</label>
           <textarea
             id="reason"

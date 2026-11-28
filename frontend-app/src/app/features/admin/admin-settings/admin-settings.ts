@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
@@ -30,6 +30,10 @@ export class AdminSettings implements OnInit {
   protected readonly currentEnabled = signal<boolean | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({ uploadsEnabled: [true] });
+  /** Giá trị đang chọn trong form, để dòng mô tả cạnh công tắc đổi ngay khi bật/tắt. */
+  protected readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
 
   ngOnInit(): void {
     this.adminApi

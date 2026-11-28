@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AppNotification } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
@@ -31,6 +31,9 @@ export class AdminBroadcast {
   protected readonly errors = signal<string[]>([]);
   protected readonly sentItems = signal<AppNotification[]>([]);
   protected readonly loadingSent = signal(true);
+  /** Thông báo đang chờ xác nhận thu hồi (thay cho `confirm()` mặc định của trình duyệt). */
+  protected readonly revokeTarget = signal<AppNotification | null>(null);
+  protected readonly revoking = signal(false);
 
   constructor() {
     this.loadSent();
@@ -51,21 +54,36 @@ export class AdminBroadcast {
       });
   }
 
-  /** Thu hồi thông báo chung: xoá hẳn nên cần xác nhận trước. */
-  protected revoke(item: AppNotification): void {
-    if (!confirm(`Thu hồi “${item.title}” khỏi chuông của mọi sinh viên?`)) {
+  /** Thu hồi thông báo chung: xoá hẳn nên mở hộp thoại xác nhận trước. */
+  protected askRevoke(item: AppNotification): void {
+    this.revokeTarget.set(item);
+  }
+
+  protected cancelRevoke(): void {
+    if (this.revoking()) {
       return;
     }
 
+    this.revokeTarget.set(null);
+  }
+
+  protected confirmRevoke(item: AppNotification): void {
+    this.revoking.set(true);
     this.errors.set([]);
 
     this.adminApi
       .removeBroadcastNotification(item.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () =>
-          this.sentItems.update((list) => list.filter((sent) => sent.id !== item.id)),
-        error: (error: unknown) => this.errors.set(getApiErrorMessages(error)),
+        next: () => {
+          this.revoking.set(false);
+          this.revokeTarget.set(null);
+          this.sentItems.update((list) => list.filter((sent) => sent.id !== item.id));
+        },
+        error: (error: unknown) => {
+          this.revoking.set(false);
+          this.errors.set(getApiErrorMessages(error));
+        },
       });
   }
 
@@ -74,8 +92,20 @@ export class AdminBroadcast {
     message: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000)]],
   });
 
-  protected readonly titleLength = computed(() => this.form.controls.title.value.length);
-  protected readonly messageLength = computed(() => this.form.controls.message.value.length);
+  /** Theo dõi giá trị form để bộ đếm ký tự và bản xem trước cập nhật ngay khi gõ. */
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  protected readonly titleLength = computed(() => (this.formValue().title ?? '').length);
+  protected readonly messageLength = computed(() => (this.formValue().message ?? '').length);
+  protected readonly previewTitle = computed(
+    () => (this.formValue().title ?? '').trim() || 'Tiêu đề thông báo',
+  );
+  protected readonly previewMessage = computed(
+    () =>
+      (this.formValue().message ?? '').trim() || 'Nội dung thông báo sẽ hiện ở đây khi bạn nhập.',
+  );
 
   protected showError(control: 'title' | 'message'): boolean {
     const field = this.form.controls[control];

@@ -1,4 +1,4 @@
-<header class="page-head">
+<header class="broadcast-head">
   <h1 class="page-title">Thông báo hàng loạt</h1>
   <p class="page-subtitle">
     Gửi một thông báo chung tới tất cả sinh viên — hiện trong chuông và trang thông báo.
@@ -6,104 +6,154 @@
 </header>
 
 @if (sent()) {
-  <div class="alert alert-success mt-6" role="status">
+  <div class="alert alert-success broadcast-alert" role="status">
     <p class="font-medium">Đã gửi thông báo</p>
     <p class="mt-1">“{{ sent() }}” đã xuất hiện trong thông báo của mọi sinh viên.</p>
   </div>
 }
 
 @if (errors().length > 0) {
-  <div class="alert alert-error mt-6" role="alert">
+  <div class="alert alert-error broadcast-alert" role="alert">
     @for (error of errors(); track error) {
       <p>{{ error }}</p>
     }
   </div>
 }
 
-<form
-  class="mt-6 max-w-3xl panel p-6"
-  [formGroup]="form"
-  (ngSubmit)="submit()"
-  novalidate
->
-  <div class="field">
-    <label class="field-label" for="title">Tiêu đề</label>
-    <input
-      id="title"
-      class="field-input"
-      type="text"
-      formControlName="title"
-      maxlength="120"
-      placeholder="VD: Bảo trì hệ thống tối nay"
-      [attr.aria-invalid]="showError('title')"
-    />
-    <p class="mt-1 text-right text-xs text-muted">
-      {{ titleLength() }}/120 ký tự
-    </p>
-    @if (showError('title')) {
-      <p class="field-error">Tiêu đề 5–120 ký tự.</p>
+<div class="broadcast-grid">
+  <form class="broadcast-composer panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <header class="broadcast-composer__head">
+      <p class="broadcast-eyebrow">Soạn thông báo</p>
+      <h2 class="mt-1 text-base font-semibold text-ink">Nội dung gửi tới mọi sinh viên</h2>
+      <p class="mt-1 text-xs text-muted">
+        Thông báo gửi đi không sửa được — kiểm tra kỹ trước khi gửi.
+      </p>
+    </header>
+
+    <div class="broadcast-field">
+      <label class="field-label" for="title">Tiêu đề</label>
+      <input
+        id="title"
+        class="field-input"
+        type="text"
+        formControlName="title"
+        maxlength="120"
+        placeholder="VD: Bảo trì hệ thống tối nay"
+        [attr.aria-invalid]="showError('title')"
+      />
+      <p class="broadcast-counter">{{ titleLength() }}/120 ký tự</p>
+      @if (showError('title')) {
+        <p class="field-error">Tiêu đề 5–120 ký tự.</p>
+      }
+    </div>
+
+    <div class="broadcast-field">
+      <label class="field-label" for="message">Nội dung</label>
+      <textarea
+        id="message"
+        class="field-input min-h-32 resize-y"
+        rows="6"
+        formControlName="message"
+        maxlength="1000"
+        placeholder="VD: Hệ thống bảo trì từ 22:00 đến 23:00 ngày 10/11. Trong thời gian này bạn không đăng nhập được."
+        [attr.aria-invalid]="showError('message')"
+      ></textarea>
+      <p class="broadcast-counter">{{ messageLength() }}/1000 ký tự</p>
+      @if (showError('message')) {
+        <p class="field-error">Nội dung 10–1000 ký tự.</p>
+      }
+    </div>
+
+    <div class="broadcast-note">
+      Thông báo gửi đi không sửa được. Chỉ dùng cho thông tin chung, không dùng để nhắc riêng một
+      tài khoản (dùng “Quản lý tài khoản” → gửi cảnh báo). Gửi nhầm thì thu hồi ở danh sách bên dưới.
+    </div>
+
+    <footer class="broadcast-composer__foot">
+      <p class="broadcast-composer__foot-note">Hiện cho tất cả sinh viên đang hoạt động.</p>
+      <button class="btn-primary w-auto" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Đang gửi...' : 'Gửi tới tất cả sinh viên' }}
+      </button>
+    </footer>
+  </form>
+
+  <aside class="broadcast-aside">
+    <section class="broadcast-preview panel">
+      <header class="flex items-center justify-between gap-3">
+        <p class="broadcast-eyebrow">Xem trước</p>
+        <span class="broadcast-preview__chip">Trong chuông</span>
+      </header>
+
+      <div class="broadcast-bell">
+        <span class="broadcast-bell__icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" class="h-[17px] w-[17px]">
+            <path
+              d="M10 3.2a4.6 4.6 0 0 0-4.6 4.6v3.1L4 13.4h12l-1.4-2.5V7.8A4.6 4.6 0 0 0 10 3.2Z"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+            <path d="M8.4 15.6a1.8 1.8 0 0 0 3.2 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <p class="broadcast-bell__title">{{ previewTitle() }}</p>
+          <p class="broadcast-bell__message">{{ previewMessage() }}</p>
+          <p class="broadcast-bell__time">Vừa xong · gửi bởi quản trị viên</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="broadcast-tips panel">
+      <p class="broadcast-eyebrow">Trước khi gửi</p>
+      <ul class="broadcast-tips__list">
+        <li>Tiêu đề ngắn, nêu việc và thời điểm (bảo trì, hạn nộp, thay đổi lịch).</li>
+        <li>Nội dung đủ để sinh viên hiểu mà không cần hỏi lại.</li>
+        <li>Nhắc riêng một tài khoản thì dùng cảnh báo trong “Quản lý tài khoản”.</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<section class="broadcast-sent">
+  <header class="broadcast-sent__head">
+    <div>
+      <h2 class="text-base font-semibold text-ink">Đã gửi gần đây</h2>
+      <p class="mt-1 text-xs text-muted">
+        Thu hồi thông báo gửi nhầm — tin biến mất khỏi chuông của mọi sinh viên.
+      </p>
+    </div>
+    @if (sentItems().length > 0) {
+      <span class="broadcast-preview__chip">{{ sentItems().length }} thông báo</span>
     }
-  </div>
-
-  <div class="field">
-    <label class="field-label" for="message">Nội dung</label>
-    <textarea
-      id="message"
-      class="field-input min-h-32"
-      rows="6"
-      formControlName="message"
-      maxlength="1000"
-      placeholder="VD: Hệ thống bảo trì từ 22:00 đến 23:00 ngày 10/11. Trong thời gian này bạn không đăng nhập được."
-      [attr.aria-invalid]="showError('message')"
-    ></textarea>
-    <p class="mt-1 text-right text-xs text-muted">
-      {{ messageLength() }}/1000 ký tự
-    </p>
-    @if (showError('message')) {
-      <p class="field-error">Nội dung 10–1000 ký tự.</p>
-    }
-  </div>
-
-  <div class="mt-2 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
-    Thông báo gửi đi không sửa được. Chỉ dùng cho thông tin chung, không dùng để nhắc riêng một
-    tài khoản (dùng “Quản lý tài khoản” → gửi cảnh báo). Gửi nhầm thì thu hồi ở danh sách bên dưới.
-  </div>
-
-  <button class="btn-primary mt-6" type="submit" [disabled]="submitting()">
-    {{ submitting() ? 'Đang gửi...' : 'Gửi tới tất cả sinh viên' }}
-  </button>
-</form>
-
-<section class="mt-10 max-w-3xl">
-  <h2 class="text-lg font-semibold tracking-tight">Đã gửi gần đây</h2>
-  <p class="mt-1 text-sm text-muted">
-    Thu hồi thông báo gửi nhầm — tin biến mất khỏi chuông của mọi sinh viên.
-  </p>
+  </header>
 
   @if (loadingSent()) {
-    <p class="mt-4 text-sm text-muted" aria-busy="true">Đang tải...</p>
+    <div class="broadcast-sent__skeleton" aria-busy="true">
+      @for (placeholder of [1, 2]; track placeholder) {
+        <div class="h-16 animate-pulse rounded-xl bg-foam"></div>
+      }
+    </div>
   } @else if (sentItems().length === 0) {
-    <p
-      class="mt-4 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-muted"
-    >
-      Chưa gửi thông báo chung nào.
-    </p>
+    <p class="broadcast-empty">Chưa gửi thông báo chung nào.</p>
   } @else {
-    <ul class="mt-4 divide-y divide-line-soft panel">
-      @for (item of sentItems(); track item.id) {
-        <li class="flex items-start gap-3 px-4 py-3">
+    <ul class="broadcast-sent__list">
+      @for (item of sentItems(); track item.id; let index = $index) {
+        <li class="broadcast-sent__item" [style.animation-delay.ms]="index * 30">
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-semibold text-ink">{{ item.title }}</p>
-            <p class="mt-1 text-sm text-ink-soft">{{ item.message }}</p>
-            <p class="mt-1 text-xs text-muted">
-              {{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p class="text-sm font-semibold text-ink">{{ item.title }}</p>
+              <p class="text-[11px] text-muted">{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+            </div>
+            <p class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-ink-soft">
+              {{ item.message }}
             </p>
           </div>
           <button
             type="button"
-            class="shrink-0 self-center rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-muted transition hover:border-danger-line hover:text-danger"
+            class="broadcast-sent__revoke"
             [attr.aria-label]="'Thu hồi thông báo: ' + item.title"
-            (click)="revoke(item)"
+            (click)="askRevoke(item)"
           >
             Thu hồi
           </button>
@@ -112,3 +162,45 @@
     </ul>
   }
 </section>
+
+@if (revokeTarget(); as target) {
+  <div class="broadcast-backdrop" (click)="cancelRevoke()">
+    <div
+      class="broadcast-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="revoke-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="broadcast-dialog__head">
+        <h2 id="revoke-title" class="text-lg font-semibold text-ink">Thu hồi thông báo?</h2>
+        <button type="button" class="broadcast-dialog__close hover:bg-foam" aria-label="Đóng" (click)="cancelRevoke()">
+          <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+            <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="broadcast-dialog__body">
+        <p class="text-sm font-medium text-ink">“{{ target.title }}”</p>
+        <p class="mt-2 text-[13px] leading-relaxed text-ink-soft">
+          Tin sẽ biến mất khỏi chuông và trang thông báo của mọi sinh viên. Không thể hoàn tác.
+        </p>
+      </div>
+
+      <footer class="broadcast-dialog__foot">
+        <button type="button" class="btn-secondary w-auto" [disabled]="revoking()" (click)="cancelRevoke()">
+          Huỷ
+        </button>
+        <button
+          type="button"
+          class="broadcast-dialog__danger"
+          [disabled]="revoking()"
+          (click)="confirmRevoke(target)"
+        >
+          {{ revoking() ? 'Đang thu hồi…' : 'Thu hồi thông báo' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

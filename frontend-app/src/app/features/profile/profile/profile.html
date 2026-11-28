@@ -240,12 +240,21 @@
               [attr.title]="frame.unlocked ? frame.name : 'Mở ở cấp ' + frame.minLevel"
               (click)="selectFrame(frame.id)"
             >
-              <app-avatar
-                [avatarUrl]="user()?.avatarUrl ?? null"
-                [frameUrl]="frame.assetUrl"
-                [name]="user()?.fullName ?? ''"
-                [size]="40"
-              />
+              <!-- Khung đang dùng mới ghép với avatar; các khung khác chỉ hiện vòng khung. -->
+              @if (currentFrameId() === frame.id) {
+                <app-avatar
+                  [avatarUrl]="user()?.avatarUrl ?? null"
+                  [name]="user()?.fullName ?? ''"
+                  [frameUrl]="frame.assetUrl"
+                  [size]="40"
+                />
+              } @else {
+                <span
+                  class="profile-frame__ring"
+                  [style.background-image]="frame.assetUrl"
+                  aria-hidden="true"
+                ></span>
+              }
               <span class="profile-frame__name">{{ frame.name }}</span>
               <span class="profile-frame__meta">
                 @if (!frame.unlocked) {

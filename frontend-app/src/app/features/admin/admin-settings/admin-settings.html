@@ -1,4 +1,4 @@
-<header class="page-head">
+<header class="settings-head">
   <h1 class="page-title">Cấu hình hệ thống</h1>
   <p class="page-subtitle">
     Áp dụng ngay cho toàn bộ sinh viên, không cần khởi động lại backend.
@@ -6,13 +6,13 @@
 </header>
 
 @if (success()) {
-  <div class="alert alert-success mt-6" role="status">
+  <div class="alert alert-success settings-alert" role="status">
     <p>{{ success() }}</p>
   </div>
 }
 
 @if (errors().length > 0) {
-  <div class="alert alert-error mt-6" role="alert">
+  <div class="alert alert-error settings-alert" role="alert">
     @for (error of errors(); track error) {
       <p>{{ error }}</p>
     }
@@ -20,49 +20,96 @@
 }
 
 @if (loading()) {
-  <div class="mt-6 max-w-2xl animate-pulse panel p-6">
-    <div class="h-4 w-1/3 rounded bg-mist"></div>
-    <div class="mt-4 h-5 w-2/3 rounded bg-foam"></div>
-    <div class="mt-4 h-9 w-32 rounded bg-foam"></div>
+  <div class="settings-grid settings-alert" aria-busy="true">
+    <div class="settings-card panel animate-pulse">
+      <div class="h-4 w-1/3 rounded bg-mist"></div>
+      <div class="mt-4 h-16 rounded-xl bg-foam"></div>
+      <div class="mt-4 h-9 w-32 rounded-full bg-foam"></div>
+    </div>
+    <div class="settings-card panel animate-pulse">
+      <div class="h-4 w-1/2 rounded bg-mist"></div>
+      <div class="mt-4 h-24 rounded-xl bg-foam"></div>
+    </div>
   </div>
 } @else {
-  <form
-    class="mt-6 max-w-2xl panel p-6"
-    [formGroup]="form"
-    (ngSubmit)="save()"
-  >
-    <h2 class="text-base font-semibold">Đăng tài liệu</h2>
-    <p class="mt-1 text-sm text-muted">
-      Tắt để tạm khoá: sinh viên không tạo được bài mới. Bài đã đăng vẫn hiển thị bình
-      thường và bật lại là đăng được ngay.
-    </p>
-
-    <label
-      class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-line px-4 py-3"
-      for="uploadsEnabled"
-    >
-      <input
-        id="uploadsEnabled"
-        type="checkbox"
-        class="mt-0.5 h-4 w-4 rounded border-line text-tide focus:ring-tide"
-        formControlName="uploadsEnabled"
-      />
-      <span>
-        <span class="block text-sm font-medium text-ink">
-          Cho phép sinh viên đăng tài liệu
+  <div class="settings-grid">
+    <form class="settings-card settings-form panel" [formGroup]="form" (ngSubmit)="save()">
+      <header class="settings-card__head">
+        <div>
+          <p class="settings-eyebrow">Đăng tài liệu</p>
+          <h2 class="mt-1 text-base font-semibold text-ink">Quyền đăng bài của sinh viên</h2>
+        </div>
+        <span
+          class="settings-status"
+          [class.is-off]="currentEnabled() === false"
+          [class.is-pending]="currentEnabled() === null"
+        >
+          <span class="settings-status__dot" aria-hidden="true"></span>
+          {{ currentLabel() }}
         </span>
-        <span class="block text-sm text-muted">
-          Bỏ chọn = tạm khoá đăng bài trên toàn hệ thống.
+      </header>
+
+      <p class="settings-card__desc">
+        Tắt để tạm khoá: sinh viên không tạo được bài mới. Bài đã đăng vẫn hiển thị bình thường
+        và bật lại là đăng được ngay.
+      </p>
+
+      <label class="settings-row" for="uploadsEnabled">
+        <span class="min-w-0">
+          <span class="settings-row__title">Cho phép sinh viên đăng tài liệu</span>
+          <span class="settings-row__desc">
+            {{ formValue().uploadsEnabled ? 'Sinh viên đang đăng bài được.' : 'Đang tạm khoá đăng bài trên toàn hệ thống.' }}
+          </span>
         </span>
-      </span>
-    </label>
 
-    <p class="mt-3 text-sm text-ink-soft">
-      Đang áp dụng: <strong>{{ currentLabel() }}</strong>
-    </p>
+        <span class="settings-switch">
+          <input
+            id="uploadsEnabled"
+            type="checkbox"
+            class="settings-switch__input sr-only"
+            formControlName="uploadsEnabled"
+          />
+          <span class="settings-switch__track" aria-hidden="true">
+            <span class="settings-switch__knob"></span>
+          </span>
+        </span>
+      </label>
 
-    <button class="btn-primary mt-5 w-auto" type="submit" [disabled]="saving()">
-      {{ saving() ? 'Đang lưu...' : 'Lưu cấu hình' }}
-    </button>
-  </form>
+      <footer class="settings-card__foot">
+        <p class="settings-card__note">
+          Lưu là áp dụng ngay. Bài đã duyệt không bị ảnh hưởng.
+        </p>
+        <button class="btn-primary w-auto" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Đang lưu...' : 'Lưu cấu hình' }}
+        </button>
+      </footer>
+    </form>
+
+    <aside class="settings-aside">
+      <section class="settings-card settings-impact panel">
+        <p class="settings-eyebrow">Khi tạm khoá</p>
+        <ul class="settings-impact__list">
+          <li>Sinh viên không mở được form đăng bài mới — backend trả lỗi kèm lời nhắn.</li>
+          <li>Tài liệu đã duyệt vẫn hiện trong thư viện và trang chi tiết bình thường.</li>
+          <li>Tài liệu đang chờ duyệt vẫn được admin xử lý như cũ.</li>
+        </ul>
+      </section>
+
+      <section class="settings-card settings-tip panel">
+        <span class="settings-tip__icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" class="h-[17px] w-[17px]">
+            <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10 6.6v4.2M10 13.4v.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div>
+          <p class="text-sm font-semibold text-ink">Dùng khi cần dọn hàng chờ</p>
+          <p class="mt-1 text-xs leading-relaxed text-muted">
+            Khoá tạm thời giúp admin xử lý hết bài tồn đọng trước khi mở lại. Nhớ bật lại sau khi
+            xong.
+          </p>
+        </div>
+      </section>
+    </aside>
+  </div>
 }

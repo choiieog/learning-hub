@@ -111,7 +111,12 @@
                 <span class="dash-rank__index">{{ $index + 1 }}</span>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-baseline justify-between gap-3">
-                    <a routerLink="/admin/documents" class="dash-rank__title">{{ item.title }}</a>
+                    <a
+                      routerLink="/admin/documents"
+                      [queryParams]="{ status: 'APPROVED', documentId: item.id }"
+                      class="dash-rank__title"
+                      >{{ item.title }}</a
+                    >
                     <span class="dash-rank__count">{{ item.viewCount }}</span>
                   </div>
                   <p class="dash-rank__meta">
