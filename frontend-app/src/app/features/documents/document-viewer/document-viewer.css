@@ -23,10 +23,401 @@
   }
 }
 
+/* Bảng màu lấy theo token của site (--color-*), có giá trị dự phòng cùng tông xanh teal. */
+:host {
+  --v-ink: var(--color-ink, #17313a);
+  --v-tide: var(--color-tide, #1f7a80);
+  --v-muted: var(--color-muted, #61757d);
+  --v-line: var(--color-line, #dce7ea);
+  --v-wash: var(--color-wash, #f5f9fa);
+  --v-surface: #ffffff;
+  --v-stage: #e8f0f2;
+  --v-soft: color-mix(in srgb, var(--v-tide) 11%, white);
+  --v-deep-a: #1b3840;
+  --v-deep-b: #24505a;
+  --v-shadow: 0 14px 30px -18px rgba(23, 49, 58, 0.45);
+}
+
+/* ---------- thanh công cụ ---------- */
+.viewer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewer-spacer {
+  flex: 1 1 0;
+}
+
+.viewer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--v-line);
+  border-radius: 999px;
+  background: var(--v-surface);
+  color: var(--v-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.viewer-btn:hover {
+  border-color: color-mix(in srgb, var(--v-tide) 45%, var(--v-line));
+  color: var(--v-tide);
+}
+
+.viewer-btn:active {
+  transform: scale(0.96);
+}
+
+.viewer-btn:focus-visible,
+.viewer-page-input:focus-visible,
+.pdf-thumb:focus-visible {
+  outline: 2px solid var(--v-tide);
+  outline-offset: 2px;
+}
+
+.viewer-btn.is-active {
+  background: linear-gradient(135deg, var(--v-deep-a), var(--v-deep-b));
+  border-color: transparent;
+  color: #fff;
+}
+
+.viewer-btn-text {
+  padding: 0 14px;
+}
+
+.viewer-btn-flat {
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.viewer-btn-flat:hover {
+  background: var(--v-soft);
+}
+
+.viewer-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.viewer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 3px;
+  border: 1px solid var(--v-line);
+  border-radius: 999px;
+  background: var(--v-surface);
+  color: var(--v-muted);
+  font-size: 13px;
+}
+
+.viewer-page-input {
+  width: 42px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--v-soft);
+  color: var(--v-ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+.viewer-page-sep {
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-zoom {
+  min-width: 52px;
+  text-align: center;
+  color: var(--v-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- khung đọc ---------- */
+.viewer-shell {
+  position: relative;
+  display: flex;
+  height: 80vh;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--v-line);
+  border-radius: 20px;
+  background: var(--v-stage);
+}
+
+.viewer-shell.is-fullscreen {
+  height: 100vh;
+  border-radius: 0;
+  border: 0;
+}
+
+.viewer-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 188px;
+  border-right: 1px solid var(--v-line);
+  background: color-mix(in srgb, var(--v-surface) 88%, transparent);
+  transition:
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    border-color 200ms ease;
+}
+
+.viewer-side.is-closed {
+  width: 0;
+  opacity: 0;
+  border-color: transparent;
+  pointer-events: none;
+}
+
+.viewer-side-title {
+  margin: 16px 18px 10px;
+  color: var(--v-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.viewer-thumbs {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 14px 16px;
+}
+
+.viewer-scroll {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+.viewer-host {
+  width: max-content;
+  min-width: 100%;
+}
+
+.viewer-busy {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--v-stage) 78%, transparent);
+  backdrop-filter: blur(3px);
+  color: var(--v-muted);
+  font-size: 14px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.viewer-spin {
+  width: 38px;
+  height: 38px;
+  border: 4px solid var(--v-soft);
+  border-top-color: var(--v-tide);
+  border-radius: 50%;
+  animation: viewer-spin 800ms linear infinite;
+}
+
+@keyframes viewer-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- phần tử tạo bằng DOM (cần ::ng-deep vì không có thuộc tính encapsulation) ---------- */
+:host ::ng-deep .viewer-host[data-kind='pdf'] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+}
+
+:host ::ng-deep .pdf-page {
+  flex: none;
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(100deg, #fff 30%, #eef5f6 50%, #fff 70%) 0 0 / 220% 100%;
+  box-shadow: var(--v-shadow);
+  animation: viewer-shimmer 1.4s linear infinite;
+}
+
+:host ::ng-deep .pdf-page.is-ready {
+  background: #fff;
+  animation: none;
+}
+
+@keyframes viewer-shimmer {
+  to {
+    background-position: -220% 0;
+  }
+}
+
+:host ::ng-deep .pdf-page canvas {
+  display: block;
+}
+
+:host ::ng-deep .pdf-thumb {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--v-muted);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+:host ::ng-deep .pdf-thumb:hover {
+  background: var(--v-soft);
+}
+
+/* Chỉ nhắm vào con TRỰC TIẾP: ảnh thu nhỏ DOCX/PPTX chứa bản sao của cả trang, trong đó có rất nhiều
+   <span>/<canvas> của tài liệu; nếu chọn mọi phần tử con cháu thì kiểu của số trang sẽ đè lên chữ
+   của tài liệu và làm chữ xếp chồng thành từng cột. */
+:host ::ng-deep .pdf-thumb > canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 3px 10px -4px rgba(23, 49, 58, 0.4);
+}
+
+:host ::ng-deep .pdf-thumb > span {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+:host ::ng-deep .pdf-thumb.is-current {
+  background: var(--v-soft);
+  box-shadow: inset 0 0 0 2px var(--v-tide);
+  color: var(--v-tide);
+}
+
+/* Ảnh thu nhỏ của DOCX/PPTX là bản sao thu nhỏ bằng CSS của trang, đặt trong khung này. */
+:host ::ng-deep .pdf-thumb .thumb-box {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 3px 10px -4px rgba(23, 49, 58, 0.4);
+  /* Nút cha căn giữa/đổi màu/đổi cỡ chữ; bản sao trang phải giữ nguyên như khi đọc. */
+  color: #000;
+  font-size: 16px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: normal;
+  text-align: left;
+  white-space: normal;
+}
+
+/* DOCX: bỏ nền xám mặc định của docx-preview để hợp tông, vẫn giữ nguyên bố cục trang. */
+:host ::ng-deep .docx-host .docx-wrapper {
+  width: max-content;
+  min-width: 100%;
+  padding: 24px;
+  background: transparent;
+}
+
+:host ::ng-deep .docx-host .docx-wrapper > section.docx {
+  margin-bottom: 16px;
+  border-radius: 6px;
+  box-shadow: var(--v-shadow);
+}
+
+/* PPTX: các slide xếp dọc, căn giữa, bo góc nhẹ. */
+:host ::ng-deep .viewer-host[data-kind='pptx'] {
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+}
+
+:host ::ng-deep .pptx-host {
+  flex: none;
+}
+
+/* Khung bao của pptx-preview không được cắt/cuộn riêng: slide cuộn cùng khung đọc. */
+:host ::ng-deep .pptx-host .pptx-preview-wrapper {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+
+:host ::ng-deep .pptx-host .pptx-preview-slide-wrapper {
+  margin: 0 auto 16px !important;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--v-shadow);
+}
+
+:host ::ng-deep .pdf-thumb .pptx-preview-slide-wrapper {
+  margin: 0 !important;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 899px) {
+  .viewer-side {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 6;
+    box-shadow: var(--v-shadow);
+    background: var(--v-surface);
+  }
+
+  .viewer-btn-text {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .viewer-head,
   .viewer-toolbar,
-  .viewer-stage {
+  .viewer-stage,
+  .viewer-side,
+  .viewer-spin,
+  :host ::ng-deep .pdf-page {
     animation: none;
+    transition: none;
   }
 }

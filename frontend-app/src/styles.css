@@ -447,7 +447,7 @@
   .rail-card {
     position: relative;
     display: flex;
-    min-height: 231px;
+    min-height: 160px;
     flex-direction: column;
     isolation: isolate;
     overflow: hidden;
@@ -504,7 +504,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    min-height: 44px;
+    min-height: 40px;
     margin-top: auto;
     border: 1px solid rgba(244, 251, 251, 0.14);
     border-radius: 999px;

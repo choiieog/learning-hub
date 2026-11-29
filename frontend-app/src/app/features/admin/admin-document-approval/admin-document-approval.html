@@ -1,7 +1,7 @@
 <header class="approval-head page-head">
   <h1 class="page-title">Phê duyệt bài viết</h1>
   <p class="page-subtitle">
-    Kiểm tra nội dung và file trước khi cho tài liệu hiển thị công khai.
+    Kiểm tra nội dung và file trước khi cho tài liệu hiển thị công khai
   </p>
 </header>
 
@@ -112,12 +112,19 @@
       </div>
 
       <nav class="approval-pager" aria-label="Phân trang duyệt bài">
-        <p class="approval-pager__summary">{{ rangeLabel() }}</p>
-
-        <div class="approval-pager__controls">
+        @if (meta().totalPages == 1) {
+          <p class="approval-pager__summary"></p>
+        } @else {
           <span class="approval-pager__page">
             Trang {{ meta().page }} / {{ meta().totalPages }}
           </span>
+        }
+        <div class="approval-pager__controls">
+          @if (meta().totalPages == 1) {
+            <span class="approval-pager__page">
+              Trang {{ meta().page }} / {{ meta().totalPages }}
+            </span>
+          }
 
           @if (meta().totalPages > 1) {
             <button
@@ -217,8 +224,6 @@
               >
                 {{ busyId() === item.id ? 'Đang duyệt…' : 'Duyệt tài liệu' }}
               </button>
-            } @else {
-              <p class="text-sm font-medium text-success">Tài liệu đã được duyệt.</p>
             }
 
             <button
@@ -227,7 +232,7 @@
               [disabled]="busyId() !== null"
               (click)="openReject(item)"
             >
-              Từ chối…
+              Gỡ bỏ
             </button>
           </footer>
         </section>
@@ -253,11 +258,8 @@
       aria-labelledby="reject-title"
       (click)="$event.stopPropagation()"
     >
-      <h2 id="reject-title" class="text-lg font-semibold text-ink">Từ chối tài liệu</h2>
+      <h2 id="reject-title" class="text-lg font-semibold text-ink">Xóa tài liệu</h2>
       <p class="mt-1 line-clamp-2 text-sm text-muted">{{ target.title }}</p>
-      <p class="mt-2 text-sm text-danger">
-        Tài liệu sẽ bị xoá hẳn khỏi hệ thống; tác giả nhận thông báo kèm lý do bên dưới.
-      </p>
 
       <label class="mt-4 block text-sm font-medium text-ink-soft" for="reject-reason">
         Lý do gửi cho tác giả <span class="text-danger">*</span>
@@ -272,7 +274,7 @@
         (input)="rejectReason.set(readValue($event))"
       ></textarea>
       <p class="mt-1 text-xs text-muted">
-        {{ rejectReason().trim().length }}/500 ký tự — cần ít nhất {{ minRejectReason }} ký tự.
+        {{ rejectReason().trim().length }}/500 ký tự — cần ít nhất {{ minRejectReason }} ký tự
       </p>
 
       @if (rejectError()) {
@@ -287,7 +289,7 @@
           [disabled]="busyId() !== null || rejectReason().trim().length < minRejectReason"
           (click)="confirmReject()"
         >
-          {{ busyId() === target.id ? 'Đang gửi…' : 'Từ chối và xoá' }}
+          {{ busyId() === target.id ? 'Đang gửi…' : 'Xóa tài liệu' }}
         </button>
       </div>
     </div>

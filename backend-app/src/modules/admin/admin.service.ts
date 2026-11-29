@@ -4,8 +4,8 @@ import { DocumentStatus } from '../../common/enums/document-status.enum';
 import { cutoffBefore } from '../../common/utils/retention.util';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 
-const TOP_DOCUMENTS_LIMIT = 5;
-const ACTIVITY_LIMIT = 10;
+const TOP_DOCUMENTS_LIMIT = 4;
+const ACTIVITY_LIMIT = 8;
 const ACTIVITY_DOCUMENTS = 6;
 const ACTIVITY_WARNINGS = 4;
 

@@ -16,7 +16,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { initials } from '../../../core/utils/format.util';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 6;
 
 const STATUS_LABEL: Record<string, string> = {
   ACTIVE: 'Hoạt động',

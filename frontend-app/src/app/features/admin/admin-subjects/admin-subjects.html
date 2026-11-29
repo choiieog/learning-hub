@@ -2,7 +2,7 @@
   <div class="min-w-0">
     <h1 class="page-title">Danh mục môn học</h1>
     <p class="page-subtitle">
-      Mỗi tài liệu thuộc đúng một môn; không xoá được môn còn tài liệu.
+      Mỗi tài liệu thuộc đúng một môn; không xoá được môn còn tài liệu
     </p>
   </div>
 
@@ -86,11 +86,15 @@
     </div>
 
     <nav class="subjects-pager" aria-label="Phân trang môn học">
-      <p class="subjects-pager__summary">{{ rangeLabel() }}</p>
-
-      <div class="subjects-pager__controls">
+      @if (totalPages() == 1) {
+        <p class="subjects-pager__summary"></p>
+      } @else {
         <span class="subjects-pager__page">Trang {{ page() }} / {{ totalPages() }}</span>
-
+      }
+      <div class="subjects-pager__controls">
+        @if (totalPages() == 1) {
+          <span class="subjects-pager__page">Trang {{ page() }} / {{ totalPages() }}</span>
+        }
         @if (totalPages() > 1) {
           <button
             type="button"
@@ -143,7 +147,7 @@
         <div>
           <h2 id="add-subject-title" class="text-lg font-semibold text-ink">Thêm môn học</h2>
           <p class="mt-1 text-xs text-muted">
-            Mã môn được viết hoa và dùng làm tiền tố khi sinh viên chọn môn.
+            Mã môn được viết hoa và dùng làm tiền tố khi sinh viên chọn môn
           </p>
         </div>
         <button
@@ -173,7 +177,7 @@
             [attr.aria-invalid]="showError('code')"
           />
           @if (showError('code')) {
-            <p class="field-error">Mã môn 2–20 ký tự, chỉ gồm chữ và số.</p>
+            <p class="field-error">Mã môn 2–20 ký tự, chỉ gồm chữ và số</p>
           }
         </div>
 
@@ -190,7 +194,7 @@
             [attr.aria-invalid]="showError('name')"
           />
           @if (showError('name')) {
-            <p class="field-error">Tên môn phải có ít nhất 3 ký tự.</p>
+            <p class="field-error">Tên môn phải có ít nhất 3 ký tự</p>
           }
         </div>
 
@@ -244,7 +248,7 @@
         <p class="mx-5 mb-3 text-sm text-danger" role="alert">{{ deleteError() }}</p>
       }
 
-      <footer class="subjects-dialog__foot">
+      <footer class="subjects-dialog__foot" style="padding-right: 20px;">
         <button type="button" class="btn-secondary w-auto" [disabled]="deleting()" (click)="cancelDelete()">
           Huỷ
         </button>

@@ -104,7 +104,7 @@ export class AdminBroadcast {
   );
   protected readonly previewMessage = computed(
     () =>
-      (this.formValue().message ?? '').trim() || 'Nội dung thông báo sẽ hiện ở đây khi bạn nhập.',
+      (this.formValue().message ?? '').trim() || 'Nội dung thông báo sẽ hiện ở đây khi bạn nhập',
   );
 
   protected showError(control: 'title' | 'message'): boolean {

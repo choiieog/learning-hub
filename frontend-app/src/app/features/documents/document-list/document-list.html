@@ -2,7 +2,7 @@
 <header class="library-head page-head">
   <h1 class="page-title">Tài liệu</h1>
   <p class="page-subtitle">
-    Tài liệu đã được kiểm duyệt — tìm theo môn, loại file hoặc từ khoá.
+    Tài liệu đã được kiểm duyệt — tìm theo môn, loại file hoặc từ khoá
   </p>
 </header>
 
@@ -280,12 +280,20 @@
 
 @if (meta().total > 0) {
   <nav class="library-pagination" aria-label="Phân trang tài liệu">
-    <p class="library-pagination__summary">{{ rangeLabel() }}</p>
-
-    <div class="library-pagination__controls">
+    @if (meta().totalPages == 1) {
+      <p class="library-pagination__summary"></p>
+    } @else {
       <span class="library-pagination__page">
         Trang {{ meta().page }} / {{ meta().totalPages }}
       </span>
+    }
+    
+    <div class="library-pagination__controls">
+      @if (meta().totalPages == 1) {
+        <span class="library-pagination__page">
+          Trang {{ meta().page }} / {{ meta().totalPages }}
+        </span>
+      }
 
       @if (meta().totalPages > 1) {
         <button

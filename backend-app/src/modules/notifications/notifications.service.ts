@@ -71,7 +71,7 @@ export class NotificationsService {
       data: {
         type: NotificationType.DOCUMENT_APPROVED,
         title: 'Tài liệu đã được duyệt',
-        message: `“${document.title}” đã được duyệt và hiển thị công khai với mọi sinh viên.`,
+        message: `“${document.title}” đã được duyệt và hiển thị công khai với mọi sinh viên`,
         userId: document.authorId,
       },
     });

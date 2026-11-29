@@ -6,13 +6,81 @@
     >
       {{ isAdmin() ? '← Về hàng chờ duyệt' : '← Về danh sách' }}
     </a>
+    
     <h1 class="page-title mt-2 truncate" [title]="fileName() || 'Xem tệp'">
       {{ fileName() || 'Xem tệp' }}
     </h1>
   </header>
 
   @if (downloadUrl(); as href) {
-    <div class="viewer-toolbar page-toolbar">
+    <div class="viewer-toolbar page-toolbar viewer-controls">
+      @if (kind() !== 'other' && !error()) {
+        <button
+          type="button"
+          class="viewer-btn"
+          [class.is-active]="sidebarOpen()"
+          (click)="toggleSidebar()"
+          [attr.aria-label]="'Bật/tắt danh sách ' + pageLabel().toLowerCase()"
+          [title]="'Danh sách ' + pageLabel().toLowerCase() + ' (S)'"
+        >
+          <svg class="viewer-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M9 4v16" />
+          </svg>
+        </button>
+
+        @if (pageCount() > 0) {
+          <div class="viewer-pill" role="group" [attr.aria-label]="'Chuyển ' + pageLabel().toLowerCase()">
+            <button type="button" class="viewer-btn viewer-btn-flat" (click)="step(-1)" [attr.aria-label]="pageLabel() + ' trước'" [title]="pageLabel() + ' trước (←)'">
+              <svg class="viewer-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            </button>
+            <input
+              #pageInput
+              class="viewer-page-input"
+              inputmode="numeric"
+              [attr.aria-label]="'Số ' + pageLabel().toLowerCase()"
+              [value]="page()"
+              (keydown.enter)="jump(pageInput.value); pageInput.blur()"
+              (focus)="pageInput.select()"
+              (blur)="pageInput.value = page().toString()"
+            />
+            <span class="viewer-page-sep">/ <span class="viewer-page-total">{{ pageCount() }}</span></span>
+            <button type="button" class="viewer-btn viewer-btn-flat" (click)="step(1)" [attr.aria-label]="pageLabel() + ' sau'" [title]="pageLabel() + ' sau (→)'">
+              <svg class="viewer-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+          </div>
+        }
+
+        <div class="viewer-pill" role="group" aria-label="Thu phóng">
+          <button type="button" class="viewer-btn viewer-btn-flat" (click)="zoomBy(1 / 1.15)" aria-label="Thu nhỏ" title="Thu nhỏ (−)">
+            <svg class="viewer-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+          </button>
+          <span class="viewer-zoom" aria-live="polite">{{ zoomLabel() }}</span>
+          <button type="button" class="viewer-btn viewer-btn-flat" (click)="zoomBy(1.15)" aria-label="Phóng to" title="Phóng to (+)">
+            <svg class="viewer-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        </div>
+
+        <button type="button" class="viewer-btn viewer-btn-text" (click)="fitWidth()" title="Vừa chiều rộng (0)">
+          Vừa rộng
+        </button>
+
+        <button
+          type="button"
+          class="viewer-btn"
+          [class.is-active]="fullscreen()"
+          (click)="toggleFullscreen()"
+          aria-label="Toàn màn hình"
+          title="Toàn màn hình (F)"
+        >
+          <svg class="viewer-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+        </button>
+      }
+
+      <span class="viewer-spacer"></span>
+
       <a [href]="href" [attr.download]="fileName()" class="btn-secondary">
         Tải xuống
       </a>
@@ -21,7 +89,7 @@
 
   @if (invalid()) {
     <div class="viewer-stage alert alert-error" role="alert">
-      <p>Đường dẫn tệp không hợp lệ hoặc tệp không còn tồn tại.</p>
+      <p>Đường dẫn tệp không hợp lệ hoặc tệp không còn tồn tại</p>
     </div>
   } @else if (error(); as message) {
     <div class="viewer-stage alert alert-error" role="alert">
@@ -34,24 +102,31 @@
     >
       Đang tải tệp…
     </p>
-  } @else if (kind() === 'pdf' && pdfUrl(); as url) {
-    <iframe
-      [src]="url"
-      [title]="fileName()"
-      class="viewer-stage h-[80vh] w-full rounded-xl border border-line bg-wash"
-    ></iframe>
-  } @else if (kind() === 'docx') {
-    <div
-      #docxHost
-      class="viewer-stage max-h-[80vh] overflow-auto panel px-4 py-3"
-    ></div>
+  } @else if (kind() !== 'other') {
+    <div #shell class="viewer-stage viewer-shell" [class.is-fullscreen]="fullscreen()">
+      <aside class="viewer-side" [class.is-closed]="!sidebarOpen()" [attr.aria-label]="'Danh sách ' + pageLabel().toLowerCase()">
+        <p class="viewer-side-title">{{ pageLabel() }}</p>
+        <div #thumbs class="viewer-thumbs"></div>
+      </aside>
+
+      <div #scroller class="viewer-scroll" (wheel)="onWheel($event)">
+        <div #host class="viewer-host" [attr.data-kind]="kind()"></div>
+      </div>
+
+      @if (busy()) {
+        <div class="viewer-busy" role="status">
+          <span class="viewer-spin" aria-hidden="true"></span>
+          Đang dựng bản xem trước…
+        </div>
+      }
+    </div>
   } @else {
     <div class="viewer-stage rounded-xl border border-dashed border-line bg-white p-10 text-center">
       <p class="text-sm font-medium text-ink-soft">
         Chưa đọc trực tiếp được {{ fileType() }}
       </p>
       <p class="mt-1 text-sm text-muted">
-        Định dạng này cần Word/PowerPoint nên hãy tải về để xem nội dung.
+        Định dạng cũ cần Word/PowerPoint nên hãy tải về để xem nội dung
       </p>
     </div>
   }

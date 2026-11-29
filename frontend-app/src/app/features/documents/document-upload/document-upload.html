@@ -1,7 +1,7 @@
 <header class="page-head">
   <h1 class="page-title">Đăng tài liệu</h1>
   <p class="page-subtitle">
-    Tài liệu sẽ được admin duyệt trước khi hiển thị với mọi người.
+    Tài liệu sẽ được admin duyệt trước khi hiển thị với mọi người
   </p>
 </header>
 
@@ -25,12 +25,12 @@
           type="text"
           class="field-input"
           maxlength="200"
-          placeholder="Ví dụ: Đề cương ôn tập Giải tích 1"
+          placeholder="Ví dụ: Đề cương ôn tập Giải tích"
           [value]="title()"
           (input)="title.set(readValue($event))"
         />
         <p class="mt-1 text-xs text-muted">
-          {{ title().trim().length }}/200 ký tự — cần ít nhất {{ minTitleLength }} ký tự.
+          {{ title().trim().length }}/200 ký tự — cần ít nhất {{ minTitleLength }} ký tự
         </p>
       </div>
 
@@ -199,7 +199,7 @@
           }
         </ul>
       } @else {
-        <p class="mt-3 text-xs text-muted">Chưa chọn file nào.</p>
+        <p class="mt-3 text-xs text-muted">Chưa chọn file nào</p>
       }
     </section>
 

@@ -1,7 +1,7 @@
 <header class="page-head">
   <h1 class="page-title">Thông báo</h1>
   <p class="page-subtitle">
-    Kết quả duyệt bài, cảnh báo và tin chung từ quản trị viên.
+    Kết quả duyệt bài, cảnh báo và tin chung từ quản trị viên
   </p>
 </header>
 
@@ -177,9 +177,20 @@
 
 @if (meta().total > 0) {
   <nav class="notification-pagination" aria-label="Phân trang thông báo">
-    <p class="notification-pagination__summary">Trang {{ meta().page }} / {{ meta().totalPages }}</p>
+     @if (meta().totalPages != 1) {
+        <span class="notification-pagination__summary">
+          Trang {{ meta().page }} / {{ meta().totalPages }}
+        </span>
+     }
 
     <div class="notification-pagination__controls">
+      @if (meta().totalPages == 1) {
+        <span class="notification-pagination__summary">
+          Trang {{ meta().page }} / {{ meta().totalPages }}
+        </span>
+      }
+
+      @if (meta().totalPages > 1) {
       <button
         type="button"
         class="notification-page-btn"
@@ -211,6 +222,7 @@
       >
         ›
       </button>
+    }
     </div>
   </nav>
 }

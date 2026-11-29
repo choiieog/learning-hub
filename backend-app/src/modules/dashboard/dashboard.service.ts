@@ -6,8 +6,8 @@ import { cutoffBefore } from '../../common/utils/retention.util';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 
-const RECENT_LIMIT = 5;
-const TOP_LIMIT = 5;
+const RECENT_LIMIT = 4;
+const TOP_LIMIT = 4;
 const TREND_DAYS = 7;
 
 /** Thẻ tài liệu trên tổng quan — đủ để hiện tiêu đề, môn, trạng thái, lượt xem, file. */

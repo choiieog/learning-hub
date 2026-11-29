@@ -109,7 +109,8 @@ export class DocumentList implements OnInit {
 
     const from = (meta.page - 1) * meta.limit + 1;
     const to = Math.min(meta.page * meta.limit, meta.total);
-    return `${from}–${to} trong ${meta.total} tài liệu`;
+    // return `${from}–${to} trong ${meta.total} tài liệu`;
+    return `${meta.total} tài liệu`;
   });
 
   /** Tối đa 5 số trang quanh trang hiện tại. */

@@ -1,6 +1,6 @@
 <header class="page-head">
   <h1 class="page-title">Hồ sơ</h1>
-  <p class="page-subtitle">Thông tin hiển thị cùng tài liệu bạn chia sẻ.</p>
+  <p class="page-subtitle">Thông tin hiển thị cùng tài liệu bạn chia sẻ</p>
 </header>
 
 @if (loading()) {
@@ -135,7 +135,6 @@
         Xếp hạng
         <strong>{{ rank() !== null ? '#' + rank() : '—' }}</strong>
       </p>
-      <p class="profile-achievement__note">Toàn khoá</p>
 
       <p class="profile-achievement">
         <svg viewBox="0 0 20 20" fill="none" class="h-[15px] w-[15px]" aria-hidden="true">
@@ -155,7 +154,7 @@
     <section class="panel p-6">
       <h2 class="text-base font-semibold">Thông tin cá nhân</h2>
       <p class="mt-1 text-sm text-muted">
-        Email đăng nhập không đổi được tại đây — liên hệ admin nếu cần.
+        Email đăng nhập không đổi được tại đây — liên hệ admin nếu cần
       </p>
 
       <form class="mt-5" [formGroup]="form" (ngSubmit)="save()" novalidate>

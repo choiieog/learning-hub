@@ -1,7 +1,7 @@
 <header class="page-head">
   <h1 class="page-title">Bảng xếp hạng</h1>
   <p class="page-subtitle">
-    Điểm EXP đến từ việc chia sẻ tài liệu và nhận tương tác từ cộng đồng.
+    Điểm EXP đến từ việc chia sẻ tài liệu và nhận tương tác từ cộng đồng
   </p>
 </header>
 
@@ -136,12 +136,19 @@
 
     @if (board.meta.total > 0) {
       <nav class="board-pagination" aria-label="Phân trang bảng xếp hạng">
-        <p class="board-pagination__summary">{{ rangeLabel() }}</p>
-
-        <div class="board-pagination__controls">
+        @if (board.meta.totalPages == 1) {
+          <p class="board-pagination__summary"></p>
+        } @else {
           <span class="board-pagination__page">
             Trang {{ board.meta.page }} / {{ board.meta.totalPages }}
           </span>
+        }
+        <div class="board-pagination__controls">
+          @if (board.meta.totalPages == 1) {
+            <span class="board-pagination__page">
+              Trang {{ board.meta.page }} / {{ board.meta.totalPages }}
+            </span>
+          }
 
           @if (board.meta.totalPages > 1) {
             <button
@@ -186,15 +193,15 @@
     <ul class="mt-3 grid gap-3 text-sm text-ink-soft grid-cols-3">
       <li class="rounded-lg bg-wash px-4 py-3">
         <span class="font-semibold text-ink">+1 EXP</span> cho mỗi lượt xem tài liệu hợp lệ
-        (mỗi người 1 lượt/ngày).
+        (mỗi người 1 lượt/ngày)
       </li>
       <li class="rounded-lg bg-wash px-4 py-3">
         <span class="font-semibold text-ink">+5 EXP</span> cho mỗi đánh giá mới; sửa lại
-        đánh giá cũ không cộng thêm.
+        đánh giá cũ không cộng thêm
       </li>
       <li class="rounded-lg bg-wash px-4 py-3">
         <span class="font-semibold text-ink">+20 EXP</span> khi tài liệu của bạn được admin
-        duyệt.
+        duyệt
       </li>
     </ul>
   </section>

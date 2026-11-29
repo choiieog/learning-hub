@@ -132,7 +132,7 @@
 }
 
 .settings-switch__knob {
-  display: block;
+  position: absolute;
   width: 18px;
   height: 18px;
   margin: 3px;

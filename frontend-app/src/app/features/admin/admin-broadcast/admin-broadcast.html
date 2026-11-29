@@ -1,7 +1,7 @@
 <header class="broadcast-head">
   <h1 class="page-title">Thông báo hàng loạt</h1>
   <p class="page-subtitle">
-    Gửi một thông báo chung tới tất cả sinh viên — hiện trong chuông và trang thông báo.
+    Gửi một thông báo chung tới tất cả sinh viên — hiện trong chuông và trang thông báo
   </p>
 </header>
 
@@ -26,7 +26,7 @@
       <p class="broadcast-eyebrow">Soạn thông báo</p>
       <h2 class="mt-1 text-base font-semibold text-ink">Nội dung gửi tới mọi sinh viên</h2>
       <p class="mt-1 text-xs text-muted">
-        Thông báo gửi đi không sửa được — kiểm tra kỹ trước khi gửi.
+        Thông báo gửi đi không sửa được — kiểm tra kỹ trước khi gửi
       </p>
     </header>
 
@@ -43,7 +43,7 @@
       />
       <p class="broadcast-counter">{{ titleLength() }}/120 ký tự</p>
       @if (showError('title')) {
-        <p class="field-error">Tiêu đề 5–120 ký tự.</p>
+        <p class="field-error">Tiêu đề 5–120 ký tự</p>
       }
     </div>
 
@@ -60,7 +60,7 @@
       ></textarea>
       <p class="broadcast-counter">{{ messageLength() }}/1000 ký tự</p>
       @if (showError('message')) {
-        <p class="field-error">Nội dung 10–1000 ký tự.</p>
+        <p class="field-error">Nội dung 10–1000 ký tự</p>
       }
     </div>
 
@@ -70,7 +70,7 @@
     </div>
 
     <footer class="broadcast-composer__foot">
-      <p class="broadcast-composer__foot-note">Hiện cho tất cả sinh viên đang hoạt động.</p>
+      <p class="broadcast-composer__foot-note">Hiện cho tất cả sinh viên đang hoạt động</p>
       <button class="btn-primary w-auto" type="submit" [disabled]="submitting()">
         {{ submitting() ? 'Đang gửi...' : 'Gửi tới tất cả sinh viên' }}
       </button>
@@ -120,7 +120,7 @@
     <div>
       <h2 class="text-base font-semibold text-ink">Đã gửi gần đây</h2>
       <p class="mt-1 text-xs text-muted">
-        Thu hồi thông báo gửi nhầm — tin biến mất khỏi chuông của mọi sinh viên.
+        Thu hồi thông báo gửi nhầm — tin biến mất khỏi chuông của mọi sinh viên
       </p>
     </div>
     @if (sentItems().length > 0) {

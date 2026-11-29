@@ -1,7 +1,7 @@
 <header class="users-head">
   <h1 class="page-title">Quản lý tài khoản</h1>
   <p class="page-subtitle">
-    Tìm kiếm, xem lịch sử cảnh báo và gửi cảnh báo cho sinh viên vi phạm.
+    Tìm kiếm, xem lịch sử cảnh báo và gửi cảnh báo cho sinh viên vi phạm
   </p>
 </header>
 
@@ -40,7 +40,7 @@
         class="users-search__input"
         type="search"
         formControlName="keyword"
-        placeholder="Tìm theo email, họ tên hoặc mã SV"
+        placeholder="Tìm theo email, họ tên"
         aria-label="Tìm tài khoản"
       />
       <button class="users-search__submit" type="submit">Tìm</button>
@@ -181,11 +181,15 @@
       </ul>
 
       <nav class="users-pager" aria-label="Phân trang tài khoản">
-        <p class="users-pager__summary">{{ rangeLabel() }}</p>
-
-        <div class="users-pager__controls">
+        @if (meta().totalPages == 1) {
+          <p class="users-pager__summary"></p>
+        } @else {
           <span class="users-pager__page">Trang {{ meta().page }} / {{ meta().totalPages || 1 }}</span>
-
+        }
+        <div class="users-pager__controls">
+          @if (meta().totalPages == 1) {
+            <span class="users-pager__page">Trang {{ meta().page }} / {{ meta().totalPages || 1 }}</span>
+          }
           @if (meta().totalPages > 1) {
             <button
               type="button"
@@ -314,7 +318,7 @@
             formControlName="reason"
             rows="3"
             maxlength="500"
-            placeholder="Lý do cảnh báo (ít nhất 10 ký tự) — sinh viên sẽ thấy trong hồ sơ cảnh báo."
+            placeholder="Lý do cảnh báo (ít nhất 10 ký tự) — sinh viên sẽ nhận được thông báo"
             [attr.aria-invalid]="warnError() !== null"
           ></textarea>
           @if (warnError()) {

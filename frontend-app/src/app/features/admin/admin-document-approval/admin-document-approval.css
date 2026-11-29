@@ -345,8 +345,8 @@
 /* Trang không dài theo số tài liệu: danh sách cuộn trong cột, panel xem trước đứng yên. */
 @media (min-width: 1200px) {
   .approval-list {
-    max-height: calc(100vh - 320px);
-    min-height: 300px;
+    max-height: calc(100vh - 390px);
+    /* min-height: 300px; */
     overflow-y: auto;
     padding-right: 4px;
     scrollbar-color: var(--color-mist) transparent;
