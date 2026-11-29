@@ -1,4 +1,6 @@
+<div class="mx-auto max-w-[1380px]">
 <header class="broadcast-head">
+  <p class="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-tide">Hệ thống</p>
   <h1 class="page-title">Thông báo hàng loạt</h1>
   <p class="page-subtitle">
     Gửi một thông báo chung tới tất cả sinh viên — hiện trong chuông và trang thông báo
@@ -112,56 +114,111 @@
         <li>Nhắc riêng một tài khoản thì dùng cảnh báo trong “Quản lý tài khoản”.</li>
       </ul>
     </section>
+
+    <section class="broadcast-sent panel">
+      <header class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="broadcast-eyebrow">Đã gửi gần đây</p>
+          <p class="mt-1 text-[11.5px] leading-snug text-muted">
+            Thu hồi tin gửi nhầm — tin biến mất khỏi chuông của mọi sinh viên
+          </p>
+        </div>
+        <span class="broadcast-preview__chip">{{ sentMeta().total }} thông báo</span>
+      </header>
+
+      @if (loadingSent()) {
+        <div class="mt-3 grid gap-2" aria-busy="true">
+          @for (placeholder of [1, 2]; track placeholder) {
+            <div class="h-14 animate-pulse rounded-xl bg-foam"></div>
+          }
+        </div>
+      } @else if (sentItems().length === 0) {
+        <p class="mt-3 rounded-xl border border-dashed border-line bg-white px-4 py-7 text-center text-[12.5px] text-muted">
+          Chưa gửi thông báo chung nào.
+        </p>
+      } @else {
+        <ul class="broadcast-sent__list">
+          @for (item of sentItems(); track item.id; let index = $index) {
+            <li
+              class="broadcast-sent__item flex items-start gap-2.5 rounded-xl border border-line-soft bg-white px-3 py-2.5 transition hover:border-mist"
+              [style.animation-delay.ms]="index * 30"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <p class="min-w-0 truncate text-[12.5px] font-semibold text-ink" [title]="item.title">
+                    {{ item.title }}
+                  </p>
+                  <p class="text-[10.5px] text-muted">
+                    {{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </p>
+                </div>
+                <p class="mt-0.5 line-clamp-2 break-words text-[11.5px] leading-relaxed text-ink-soft">
+                  {{ item.message }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="broadcast-sent__revoke"
+                [attr.aria-label]="'Thu hồi thông báo: ' + item.title"
+                title="Thu hồi thông báo"
+                (click)="askRevoke(item)"
+              >
+                <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+                  <path
+                    d="m5.5 5.5 9 9m0-9-9 9"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </button>
+            </li>
+          }
+        </ul>
+
+        <nav
+          class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2.5"
+          aria-label="Phân trang thông báo đã gửi"
+        >
+          <p class="text-[11px] font-medium tabular-nums text-muted">{{ sentRange() }}</p>
+          @if (sentMeta().totalPages > 1) {
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="broadcast-page-btn grid h-[26px] w-[26px] place-items-center rounded-lg border border-line bg-white text-[11.5px] font-medium tabular-nums text-ink-soft transition hover:border-mist hover:bg-wash hover:text-ink disabled:cursor-not-allowed disabled:border-line-soft disabled:text-mist"
+                [disabled]="sentMeta().page <= 1"
+                aria-label="Trang trước"
+                (click)="goToSentPage(sentMeta().page - 1)"
+              >
+                ‹
+              </button>
+              @for (page of sentPages(); track page) {
+                <button
+                  type="button"
+                  class="broadcast-page-btn grid h-[26px] w-[26px] place-items-center rounded-lg border border-line bg-white text-[11.5px] font-medium tabular-nums text-ink-soft transition hover:border-mist hover:bg-wash hover:text-ink disabled:cursor-not-allowed disabled:border-line-soft disabled:text-mist"
+                  [class.is-active]="page === sentMeta().page"
+                  [attr.aria-current]="page === sentMeta().page ? 'page' : null"
+                  (click)="goToSentPage(page)"
+                >
+                  {{ page }}
+                </button>
+              }
+              <button
+                type="button"
+                class="broadcast-page-btn grid h-[26px] w-[26px] place-items-center rounded-lg border border-line bg-white text-[11.5px] font-medium tabular-nums text-ink-soft transition hover:border-mist hover:bg-wash hover:text-ink disabled:cursor-not-allowed disabled:border-line-soft disabled:text-mist"
+                [disabled]="sentMeta().page >= sentMeta().totalPages"
+                aria-label="Trang sau"
+                (click)="goToSentPage(sentMeta().page + 1)"
+              >
+                ›
+              </button>
+            </div>
+          }
+        </nav>
+      }
+    </section>
   </aside>
 </div>
-
-<section class="broadcast-sent">
-  <header class="broadcast-sent__head">
-    <div>
-      <h2 class="text-base font-semibold text-ink">Đã gửi gần đây</h2>
-      <p class="mt-1 text-xs text-muted">
-        Thu hồi thông báo gửi nhầm — tin biến mất khỏi chuông của mọi sinh viên
-      </p>
-    </div>
-    @if (sentItems().length > 0) {
-      <span class="broadcast-preview__chip">{{ sentItems().length }} thông báo</span>
-    }
-  </header>
-
-  @if (loadingSent()) {
-    <div class="broadcast-sent__skeleton" aria-busy="true">
-      @for (placeholder of [1, 2]; track placeholder) {
-        <div class="h-16 animate-pulse rounded-xl bg-foam"></div>
-      }
-    </div>
-  } @else if (sentItems().length === 0) {
-    <p class="broadcast-empty">Chưa gửi thông báo chung nào.</p>
-  } @else {
-    <ul class="broadcast-sent__list">
-      @for (item of sentItems(); track item.id; let index = $index) {
-        <li class="broadcast-sent__item" [style.animation-delay.ms]="index * 30">
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <p class="text-sm font-semibold text-ink">{{ item.title }}</p>
-              <p class="text-[11px] text-muted">{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
-            </div>
-            <p class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-ink-soft">
-              {{ item.message }}
-            </p>
-          </div>
-          <button
-            type="button"
-            class="broadcast-sent__revoke"
-            [attr.aria-label]="'Thu hồi thông báo: ' + item.title"
-            (click)="askRevoke(item)"
-          >
-            Thu hồi
-          </button>
-        </li>
-      }
-    </ul>
-  }
-</section>
 
 @if (revokeTarget(); as target) {
   <div class="broadcast-backdrop" (click)="cancelRevoke()">
@@ -204,3 +261,4 @@
     </div>
   </div>
 }
+</div>

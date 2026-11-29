@@ -103,8 +103,8 @@
             </div>
 
             <div class="mt-2 flex flex-wrap gap-1">
-              @for (file of item.files; track file.url) {
-                <span class="approval-file-chip">{{ fileTypeName(file) }}</span>
+              @for (type of fileTypes(item.files); track type) {
+                <span class="approval-file-chip">{{ type }}</span>
               }
             </div>
           </button>

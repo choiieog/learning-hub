@@ -1,10 +1,11 @@
 <article class="space-y-5">
   <header class="viewer-head page-head">
     <a
-      [routerLink]="isAdmin() ? '/admin/documents' : '/documents'"
+      [routerLink]="backLink()"
+      [queryParams]="backQuery()"
       class="text-xs font-medium text-muted transition hover:text-tide"
     >
-      {{ isAdmin() ? '← Về hàng chờ duyệt' : '← Về danh sách' }}
+      {{ backLabel() }}
     </a>
     
     <h1 class="page-title mt-2 truncate" [title]="fileName() || 'Xem tệp'">

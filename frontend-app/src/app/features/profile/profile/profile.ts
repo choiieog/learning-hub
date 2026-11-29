@@ -11,11 +11,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AvatarFrame, LeaderboardEntry, User } from '../../../core/models';
 import { AuthService } from '../../../core/services/auth.service';
 import { AvatarFrameService } from '../../../core/services/avatar-frame.service';
 import { GamificationService } from '../../../core/services/gamification.service';
 import { UploadService } from '../../../core/services/upload.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { UserService } from '../../../core/services/user.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { Avatar } from '../../../shared/components/avatar/avatar';
@@ -36,7 +38,7 @@ const BIO_MAX = 500;
 @Component({
   selector: 'app-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe, Avatar],
+  imports: [ReactiveFormsModule, DatePipe, Avatar, RouterLink],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
@@ -47,6 +49,7 @@ export class Profile implements OnInit {
   private readonly uploadService = inject(UploadService);
   private readonly gamificationApi = inject(GamificationService);
   private readonly auth = inject(AuthService);
+  private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly maxAvatarMb = MAX_AVATAR_MB;
@@ -56,7 +59,6 @@ export class Profile implements OnInit {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly uploadingAvatar = signal(false);
-  protected readonly success = signal<string | null>(null);
   protected readonly errors = signal<string[]>([]);
   protected readonly avatarError = signal<string | null>(null);
   protected readonly bioLength = signal(0);
@@ -86,9 +88,8 @@ export class Profile implements OnInit {
 
     return frame?.assetUrl ?? null;
   });
-  protected readonly roleLabel = computed(() =>
-    this.user()?.role === 'ADMIN' ? 'Quản trị viên' : 'Sinh viên',
-  );
+  protected readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
+  protected readonly roleLabel = computed(() => (this.isAdmin() ? 'Quản trị viên' : 'Sinh viên'));
 
   /** Có thay đổi chưa lưu trong form hồ sơ → guard sẽ hỏi trước khi rời trang. */
   hasUnsavedChanges(): boolean {
@@ -121,7 +122,6 @@ export class Profile implements OnInit {
   protected reset(): void {
     this.fillForm();
     this.errors.set([]);
-    this.success.set(null);
   }
 
   protected save(): void {
@@ -132,7 +132,6 @@ export class Profile implements OnInit {
 
     this.saving.set(true);
     this.errors.set([]);
-    this.success.set(null);
 
     const raw = this.form.getRawValue();
 
@@ -144,7 +143,7 @@ export class Profile implements OnInit {
           this.saving.set(false);
           this.user.set(user);
           this.fillForm();
-          this.success.set('Đã lưu hồ sơ.');
+          this.toasts.success('Đã lưu hồ sơ.');
         },
         error: (error: unknown) => {
           this.saving.set(false);
@@ -157,7 +156,6 @@ export class Profile implements OnInit {
   protected selectFrame(frameId: string | null): void {
     this.savingFrame.set(true);
     this.frameError.set(null);
-    this.success.set(null);
 
     this.avatarFrameService
       .select(frameId)
@@ -168,7 +166,7 @@ export class Profile implements OnInit {
           this.user.set(user);
           this.auth.setCurrentUser(user);
           this.currentFrameId.set(user.avatarFrameId ?? null);
-          this.success.set(frameId ? 'Đã đổi khung avatar.' : 'Đã bỏ khung avatar.');
+          this.toasts.success(frameId ? 'Đã đổi khung avatar.' : 'Đã bỏ khung avatar.');
         },
         error: (error: unknown) => {
           this.savingFrame.set(false);
@@ -199,7 +197,6 @@ export class Profile implements OnInit {
     }
 
     this.uploadingAvatar.set(true);
-    this.success.set(null);
     this.errors.set([]);
 
     this.uploadService
@@ -214,7 +211,7 @@ export class Profile implements OnInit {
               next: (user) => {
                 this.uploadingAvatar.set(false);
                 this.user.set(user);
-                this.success.set('Đã cập nhật ảnh đại diện.');
+                this.toasts.success('Đã cập nhật ảnh đại diện.');
                 input.value = '';
               },
               error: (error: unknown) => {

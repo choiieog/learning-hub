@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { AdminUserDetail, AdminUserSummary, PaginationMeta } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
@@ -52,6 +53,11 @@ export class AdminUsers implements OnInit {
   protected readonly items = signal<AdminUserSummary[]>([]);
   protected readonly meta = signal<PaginationMeta>({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
   protected readonly selected = signal<AdminUserDetail | null>(null);
+  /** Một phần tử để `@for` tạo lại khối chi tiết khi đổi tài khoản, nhờ đó motion chạy lại. */
+  protected readonly selectedUsers = computed(() => {
+    const user = this.selected();
+    return user ? [user] : [];
+  });
   protected readonly warning = signal(false);
   protected readonly warnError = signal<string | null>(null);
 
@@ -116,6 +122,20 @@ export class AdminUsers implements OnInit {
 
       this.fetch(Number(params.get('page')) || 1);
     });
+
+    // Gõ tới đâu lọc tới đó: chờ người dùng dừng gõ 300ms rồi ghi URL (fetch do subscription trên).
+    this.filters.controls.keyword.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe((keyword) => {
+        // URL đổi (F5/Back) cũng làm valueChanges phát lại: bỏ qua khi từ khoá không thật sự đổi,
+        // nếu không sẽ kéo người dùng về trang 1 ngoài ý muốn.
+        if (keyword.trim() === (this.route.snapshot.queryParamMap.get('keyword') ?? '')) {
+          return;
+        }
+
+        this.success.set(null);
+        this.writeUrl(1);
+      });
   }
 
   protected userInitials(fullName: string): string {
@@ -199,11 +219,14 @@ export class AdminUsers implements OnInit {
       queryParams['page'] = page;
     }
 
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      replaceUrl: true,
-    });
+    const url = this.router.createUrlTree([], { relativeTo: this.route, queryParams });
+
+    // Gõ tiếp mà bộ lọc không đổi (ví dụ thêm khoảng trắng) thì không điều hướng lại.
+    if (this.router.serializeUrl(url) === this.router.url) {
+      return;
+    }
+
+    void this.router.navigateByUrl(url, { replaceUrl: true });
   }
 
   protected selectUser(id: string): void {

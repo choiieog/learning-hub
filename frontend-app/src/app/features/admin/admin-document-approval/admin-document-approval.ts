@@ -128,13 +128,23 @@ export class AdminDocumentApproval implements OnInit {
     return fileExtension(file.name);
   }
 
+  /** Các loại tệp khác nhau của tài liệu: 3 tệp .docx chỉ hiện một chip DOCX, không lặp ba lần. */
+  protected fileTypes(files: DocumentFile[]): string[] {
+    return [...new Set(files.map((file) => fileExtension(file.name)))];
+  }
+
   protected size(file: DocumentFile): string {
     return formatFileSize(file.size);
   }
 
-  /** Trang đọc nội dung tệp trong console quản trị (mở cùng tab). */
+  /**
+   * Trang đọc nội dung tệp trong console quản trị (mở cùng tab). Kèm `doc`/`status` để nút quay lại
+   * mở đúng tài liệu đang chọn và đúng tab, thay vì về danh sách với tài liệu đầu tiên.
+   */
   protected viewerParams(file: DocumentFile): Record<string, string> {
-    return { src: file.url, name: file.name };
+    const id = this.selected()?.id;
+
+    return { src: file.url, name: file.name, ...(id ? { doc: id, status: this.status() } : {}) };
   }
 
   protected authorInitials(fullName: string): string {

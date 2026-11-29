@@ -79,7 +79,39 @@ export class DocumentViewerPage {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly downloadUrl = signal<string | null>(null);
+  /** Tài liệu đang đọc, do trang trước truyền vào (`?doc=`) để nút quay lại mở đúng tài liệu đó. */
+  private readonly docId = signal<string | null>(null);
+  /** Tab trạng thái của trang duyệt (admin) để quay lại đúng tab vừa xem. */
+  private readonly docStatus = signal<string | null>(null);
   protected readonly fileType = computed(() => fileExtension(this.fileName()) || 'định dạng này');
+
+  /** Quay lại đúng chỗ vừa mở tệp: chi tiết tài liệu (sinh viên) hoặc tài liệu đang chọn (quản trị). */
+  protected readonly backLink = computed<(string | number)[]>(() => {
+    const docId = this.docId();
+
+    if (this.isAdmin()) {
+      return ['/admin/documents'];
+    }
+
+    return docId ? ['/documents', docId] : ['/documents'];
+  });
+  /** Trang duyệt đọc `status`/`documentId` từ URL để chọn sẵn đúng tài liệu và đúng tab. */
+  protected readonly backQuery = computed<Record<string, string>>((): Record<string, string> => {
+    const docId = this.docId();
+
+    if (!this.isAdmin() || !docId) {
+      return {};
+    }
+
+    return { status: this.docStatus() ?? 'PENDING', documentId: docId };
+  });
+  protected readonly backLabel = computed(() => {
+    if (this.isAdmin()) {
+      return '← Về hàng chờ duyệt';
+    }
+
+    return this.docId() ? '← Về tài liệu' : '← Về danh sách';
+  });
 
   protected readonly zoom = signal(1);
   protected readonly zoomLabel = computed(() => `${Math.round(this.zoom() * 100)}%`);
@@ -116,6 +148,8 @@ export class DocumentViewerPage {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.docId.set(params.get('doc'));
+      this.docStatus.set(params.get('status'));
       this.open(params.get('src'), params.get('name') ?? '');
     });
 

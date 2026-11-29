@@ -2,9 +2,12 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AppNotification } from '../../../core/models';
+import { AppNotification, PaginationMeta } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
+
+/** Số thông báo mỗi trang trong cột "Đã gửi gần đây". */
+const SENT_PAGE_SIZE = 5;
 
 /**
  * Gửi thông báo hàng loạt (admin).
@@ -30,28 +33,69 @@ export class AdminBroadcast {
   protected readonly sent = signal<string | null>(null);
   protected readonly errors = signal<string[]>([]);
   protected readonly sentItems = signal<AppNotification[]>([]);
+  protected readonly sentMeta = signal<PaginationMeta>({
+    page: 1,
+    limit: SENT_PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
   protected readonly loadingSent = signal(true);
   /** Thông báo đang chờ xác nhận thu hồi (thay cho `confirm()` mặc định của trình duyệt). */
   protected readonly revokeTarget = signal<AppNotification | null>(null);
   protected readonly revoking = signal(false);
 
   constructor() {
-    this.loadSent();
+    this.loadSent(1);
   }
 
-  private loadSent(): void {
+  /** "X–Y trong N thông báo" theo đúng pattern phân trang của thư viện. */
+  protected readonly sentRange = computed(() => {
+    const meta = this.sentMeta();
+
+    if (meta.total === 0) {
+      return '0 thông báo';
+    }
+
+    const from = (meta.page - 1) * meta.limit + 1;
+    const to = Math.min(meta.page * meta.limit, meta.total);
+
+    return `${from}–${to} trong ${meta.total} thông báo`;
+  });
+
+  /** Tối đa 5 số trang quanh trang hiện tại. */
+  protected readonly sentPages = computed(() => {
+    const { page, totalPages } = this.sentMeta();
+    const start = Math.max(1, Math.min(page - 2, totalPages - 4));
+    const end = Math.min(totalPages, start + 4);
+
+    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
+  });
+
+  private loadSent(page: number): void {
     this.loadingSent.set(true);
 
     this.adminApi
-      .broadcastNotifications()
+      .broadcastNotifications(page, SENT_PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (page) => {
-          this.sentItems.set(page.items);
+        next: (result) => {
+          this.sentItems.set(result.items);
+          this.sentMeta.set(result.meta);
           this.loadingSent.set(false);
         },
-        error: () => this.loadingSent.set(false),
+        error: (error: unknown) => {
+          this.errors.set(getApiErrorMessages(error));
+          this.loadingSent.set(false);
+        },
       });
+  }
+
+  protected goToSentPage(page: number): void {
+    if (page < 1 || page > this.sentMeta().totalPages) {
+      return;
+    }
+
+    this.loadSent(page);
   }
 
   /** Thu hồi thông báo chung: xoá hẳn nên mở hộp thoại xác nhận trước. */
@@ -78,7 +122,9 @@ export class AdminBroadcast {
         next: () => {
           this.revoking.set(false);
           this.revokeTarget.set(null);
-          this.sentItems.update((list) => list.filter((sent) => sent.id !== item.id));
+          // Xoá tin cuối cùng của trang thì lùi về trang trước, còn lại nạp lại đúng trang đang xem.
+          const emptyPage = this.sentItems().length === 1 && this.sentMeta().page > 1;
+          this.loadSent(emptyPage ? this.sentMeta().page - 1 : this.sentMeta().page);
         },
         error: (error: unknown) => {
           this.revoking.set(false);
@@ -132,7 +178,7 @@ export class AdminBroadcast {
           this.submitting.set(false);
           this.sent.set(notification.title);
           this.form.reset();
-          this.loadSent();
+          this.loadSent(1);
         },
         error: (error: unknown) => {
           this.submitting.set(false);

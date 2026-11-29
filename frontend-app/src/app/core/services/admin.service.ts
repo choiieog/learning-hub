@@ -110,11 +110,11 @@ export class AdminService {
       .pipe(map((res) => res.data));
   }
 
-  /** Thông báo chung đã gửi, mới nhất trước — để thu hồi khi cần. */
-  broadcastNotifications(): Observable<Paginated<AppNotification>> {
+  /** Thông báo chung đã gửi, mới nhất trước — phân trang để danh sách thu hồi gọn. */
+  broadcastNotifications(page = 1, limit = 5): Observable<Paginated<AppNotification>> {
     return this.http
       .get<ApiResponse<Paginated<AppNotification>>>(`${this.baseUrl}/notifications`, {
-        params: toHttpParams({ limit: 20 }),
+        params: toHttpParams({ page, limit }),
       })
       .pipe(map((res) => res.data));
   }

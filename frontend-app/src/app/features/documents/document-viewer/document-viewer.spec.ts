@@ -8,17 +8,39 @@ import { vi } from 'vitest';
 import { AuthService } from '../../../core/services/auth.service';
 import { DocumentViewerPage } from './document-viewer';
 
-const { renderAsyncMock, pdfLoadMock, pdfDestroyMock, pptxPreviewMock, pptxInitMock } = vi.hoisted(() => {
-  const preview = vi.fn<(buffer: ArrayBuffer) => Promise<void>>();
+const { renderAsyncMock, pdfGetDocumentMock, pdfState, pptxPreviewMock, pptxInitMock, pptxHostRef } =
+  vi.hoisted(() => {
+    const preview = vi.fn<(buffer: ArrayBuffer) => Promise<void>>();
+    const state = { numPages: 3, failing: false };
+    /** Khung mà `init` nhận; mock không dựa vào `document.querySelector` để không dính khung của test trước. */
+    const pptxHost: { current: HTMLElement | null } = { current: null };
 
-  return {
-    renderAsyncMock: vi.fn<(buffer: ArrayBuffer, container: HTMLElement) => Promise<void>>(),
-    pdfLoadMock: vi.fn<(buffer: ArrayBuffer) => Promise<number>>(),
-    pdfDestroyMock: vi.fn(),
-    pptxPreviewMock: preview,
-    pptxInitMock: vi.fn(() => ({ preview })),
-  };
-});
+    /** Document giả của pdf.js: đủ `numPages`/`getPage` để `PdfPages` dựng trang và ảnh thu nhỏ. */
+    const createDocument = (numPages: number) => ({
+      numPages,
+      destroy: vi.fn(async () => undefined),
+      getPage: async () => ({
+        getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 842 * scale }),
+        render: () => ({ promise: Promise.resolve() }),
+      }),
+    });
+
+    return {
+      renderAsyncMock: vi.fn<(buffer: ArrayBuffer, container: HTMLElement) => Promise<void>>(),
+      pdfState: state,
+      pdfGetDocumentMock: vi.fn(() => ({
+        promise: state.failing
+          ? Promise.reject(new Error('hỏng'))
+          : Promise.resolve(createDocument(state.numPages)),
+      })),
+      pptxPreviewMock: preview,
+      pptxHostRef: pptxHost,
+      pptxInitMock: vi.fn((container: HTMLElement) => {
+        pptxHost.current = container;
+        return { preview };
+      }),
+    };
+  });
 
 vi.mock('docx-preview', () => ({
   renderAsync: renderAsyncMock,
@@ -28,29 +50,59 @@ vi.mock('pptx-preview', () => ({
   init: pptxInitMock,
 }));
 
-// pdf.js cần canvas/worker thật nên mock cả lớp vẽ; logic của nó chỉ tương tác qua các hàm này.
-vi.mock('./engine/pdf-pages', () => ({
-  PdfPages: class {
-    load = pdfLoadMock;
-    fitZoom = () => 1;
-    setZoom = vi.fn();
-    goTo = vi.fn();
-    destroy = pdfDestroyMock;
-  },
+// pdf.js cần canvas/worker thật (jsdom không có), nên chỉ giả lập document nó trả về; `PdfPages` thật
+// vẫn chạy và tự bỏ qua bước vẽ canvas khi `getContext('2d')` trả về null.
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: {} as { workerSrc: string },
+  getDocument: pdfGetDocumentMock,
 }));
 
 const DOCX_URL = '/api/files/tai-lieu.docx';
 const PDF_URL = '/api/files/tai-lieu.pdf';
 const PPTX_URL = '/api/files/bai-giang.pptx';
 const PPT_URL = '/api/files/bai-giang.ppt';
-const ROLE_CASES = [
-  { role: 'ADMIN', isAdmin: true, href: '/admin/documents', label: '← Về hàng chờ duyệt' },
-  { role: 'USER', isAdmin: false, href: '/documents', label: '← Về danh sách' },
+interface RoleCase {
+  role: string;
+  isAdmin: boolean;
+  href: string;
+  label: string;
+  /** Query param thêm vào URL trang đọc (mô phỏng nơi người dùng bấm mở tệp). */
+  params: Record<string, string>;
+}
+
+const ROLE_CASES: RoleCase[] = [
+  {
+    role: 'ADMIN',
+    isAdmin: true,
+    href: '/admin/documents',
+    label: '← Về hàng chờ duyệt',
+    params: {},
+  },
+  { role: 'USER', isAdmin: false, href: '/documents', label: '← Về danh sách', params: {} },
+  {
+    role: 'ADMIN khi đang chọn một tài liệu',
+    isAdmin: true,
+    href: '/admin/documents?status=APPROVED&documentId=doc-1',
+    label: '← Về hàng chờ duyệt',
+    params: { doc: 'doc-1', status: 'APPROVED' },
+  },
+  {
+    role: 'USER khi mở từ trang chi tiết',
+    isAdmin: false,
+    href: '/documents/doc-1',
+    label: '← Về tài liệu',
+    params: { doc: 'doc-1' },
+  },
 ];
 
 const createObjectURLMock = vi.fn<(blob: Blob) => string>(() => 'blob:mock-file');
 
-function setupViewer(isAdmin: boolean, src = DOCX_URL, name = 'tai-lieu.docx') {
+function setupViewer(
+  isAdmin: boolean,
+  src = DOCX_URL,
+  name = 'tai-lieu.docx',
+  extraParams: Record<string, string> = {},
+) {
   TestBed.configureTestingModule({
     imports: [DocumentViewerPage],
     providers: [
@@ -59,7 +111,7 @@ function setupViewer(isAdmin: boolean, src = DOCX_URL, name = 'tai-lieu.docx') {
       provideHttpClientTesting(),
       {
         provide: ActivatedRoute,
-        useValue: { queryParamMap: of(convertToParamMap({ src, name })) },
+        useValue: { queryParamMap: of(convertToParamMap({ src, name, ...extraParams })) },
       },
       { provide: AuthService, useValue: { isAdmin: signal(isAdmin) } },
     ],
@@ -85,13 +137,21 @@ describe('DocumentViewerPage', () => {
       configurable: true,
       value: vi.fn(),
     });
+    // jsdom không cài `Element.scrollTo`; trình duyệt thật có nên chỉ cần một bản no-op.
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+      configurable: true,
+      value: vi.fn(),
+    });
   });
 
   beforeEach(() => {
     renderAsyncMock.mockReset();
-    pdfLoadMock.mockReset().mockResolvedValue(3);
-    pdfDestroyMock.mockReset();
+    pdfState.numPages = 3;
+    pdfState.failing = false;
+    pdfGetDocumentMock.mockClear();
+    pptxHostRef.current = null;
     pptxPreviewMock.mockReset().mockResolvedValue(undefined);
+    pptxInitMock.mockClear();
     createObjectURLMock.mockClear();
   });
 
@@ -121,8 +181,8 @@ describe('DocumentViewerPage', () => {
     await Promise.resolve();
   });
 
-  it.each(ROLE_CASES)('renders a PDF for $role and links back to $href', async ({ isAdmin, href, label }) => {
-    const { fixture, http } = setupViewer(isAdmin, PDF_URL, 'tai-lieu.pdf');
+  it.each(ROLE_CASES)('renders a PDF for $role and links back to $href', async ({ isAdmin, href, label, params }) => {
+    const { fixture, http } = setupViewer(isAdmin, PDF_URL, 'tai-lieu.pdf', params);
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('Đang tải tệp…');
 
@@ -136,8 +196,12 @@ describe('DocumentViewerPage', () => {
     const blob = createObjectURLMock.mock.calls[0][0];
     expect(blob.type).toBe('application/pdf');
 
-    expect(pdfLoadMock).toHaveBeenCalledTimes(1);
-    expect(element.querySelector('.viewer-page-total')?.textContent).toBe('3');
+    // pdf.js được nạp động nên việc dựng xong không nằm trong `whenStable`; chờ tới khi trang đếm hiện số.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(pdfGetDocumentMock).toHaveBeenCalledTimes(1);
+      expect(element.querySelector('.viewer-page-total')?.textContent).toBe('3');
+    });
     expect(element.querySelector('iframe')).toBeNull();
 
     const backLink = element.querySelector('a') as HTMLAnchorElement;
@@ -172,9 +236,12 @@ describe('DocumentViewerPage', () => {
     flushFile(http, DOCX_URL);
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
 
-    expect(element.querySelector('.viewer-page-total')?.textContent).toBe('2');
+    // Chia trang chạy tiếp sau `renderAsync` (đọc word/document.xml bằng jszip nạp động).
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.viewer-page-total')?.textContent).toBe('2');
+    });
     expect(element.querySelectorAll('.pdf-thumb')).toHaveLength(2);
   });
 
@@ -196,9 +263,11 @@ describe('DocumentViewerPage', () => {
       flushFile(http, DOCX_URL);
       fixture.detectChanges();
       await fixture.whenStable();
-      fixture.detectChanges();
 
-      expect(element.querySelector('.viewer-page-total')?.textContent).toBe('3');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(element.querySelector('.viewer-page-total')?.textContent).toBe('3');
+      });
       expect(element.querySelectorAll('.pdf-thumb')).toHaveLength(3);
     } finally {
       if (width) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', width);
@@ -208,7 +277,7 @@ describe('DocumentViewerPage', () => {
 
   it('builds a slide list for a PPTX and unlocks the fixed height of the library wrapper', async () => {
     pptxPreviewMock.mockImplementation(async () => {
-      const host = document.querySelector('.pptx-host') as HTMLElement;
+      const host = pptxHostRef.current as HTMLElement;
       host.innerHTML =
         '<div class="pptx-preview-wrapper" style="height: 540px; overflow-y: auto">' +
         '<div class="pptx-preview-slide-wrapper"></div><div class="pptx-preview-slide-wrapper"></div></div>';
@@ -220,19 +289,19 @@ describe('DocumentViewerPage', () => {
     flushFile(http, PPTX_URL);
     fixture.detectChanges();
     await fixture.whenStable();
-    await vi.waitFor(() => expect(pptxPreviewMock).toHaveBeenCalled());
-    await Promise.resolve();
-    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('.viewer-page-total')?.textContent).toBe('2');
+    });
 
     const wrapper = element.querySelector('.pptx-preview-wrapper') as HTMLElement;
     expect(wrapper.style.height).toBe('auto');
     expect(wrapper.style.overflow).toBe('visible');
-    expect(element.querySelector('.viewer-page-total')?.textContent).toBe('2');
     expect(element.querySelectorAll('.pdf-thumb')).toHaveLength(2);
   });
 
   it('shows an error instead of the viewer when a PDF cannot be rendered', async () => {
-    pdfLoadMock.mockRejectedValue(new Error('hỏng'));
+    pdfState.failing = true;
 
     const { fixture, http } = setupViewer(false, PDF_URL, 'tai-lieu.pdf');
     const element = fixture.nativeElement as HTMLElement;
@@ -240,9 +309,11 @@ describe('DocumentViewerPage', () => {
     flushFile(http, PDF_URL);
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
 
-    expect(element.textContent).toContain('Không dựng được bản xem trước tệp này');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.textContent).toContain('Không dựng được bản xem trước tệp này');
+    });
     expect(element.querySelector('.viewer-shell')).toBeNull();
   });
 

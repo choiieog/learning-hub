@@ -1,4 +1,6 @@
+<div class="mx-auto max-w-[1380px]">
 <header class="users-head">
+  <p class="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-tide">Cộng đồng</p>
   <h1 class="page-title">Quản lý tài khoản</h1>
   <p class="page-subtitle">
     Tìm kiếm, xem lịch sử cảnh báo và gửi cảnh báo cho sinh viên vi phạm
@@ -19,8 +21,8 @@
   </div>
 }
 
-<!-- Bộ lọc: ô tìm gọn bên trái, các nhóm pill bên dưới. -->
-<form class="users-tools" [formGroup]="filters" (ngSubmit)="applyFilters()" novalidate>
+<!-- Bộ lọc: ô tìm gọn bên trái (gõ là lọc ngay), các nhóm pill bên dưới. -->
+<div class="users-tools" [formGroup]="filters">
   <div class="users-tools__row">
     <div class="users-search">
       <svg
@@ -43,7 +45,6 @@
         placeholder="Tìm theo email, họ tên"
         aria-label="Tìm tài khoản"
       />
-      <button class="users-search__submit" type="submit">Tìm</button>
     </div>
 
     <div class="users-tools__meta">
@@ -105,7 +106,7 @@
       </button>
     </div>
   </div>
-</form>
+</div>
 
 <div class="users-grid">
   <!-- Danh sách tài khoản -->
@@ -237,7 +238,9 @@
         <div class="h-4 w-2/3 animate-pulse rounded bg-foam"></div>
         <div class="h-24 animate-pulse rounded bg-foam"></div>
       </div>
-    } @else if (selected(); as user) {
+    } @else {
+      @for (user of selectedUsers(); track user.id) {
+      <div class="users-detail__body">
       <div class="flex items-start gap-3">
         <span
           class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-foam text-base font-semibold text-tide-deep"
@@ -281,7 +284,7 @@
         </div>
       </dl>
 
-      <div class="mt-5">
+      <div class="users-detail__sec mt-5">
         <div class="flex items-center justify-between gap-3">
           <h3 class="text-sm font-semibold text-ink">Lịch sử cảnh báo</h3>
           <span class="text-[11px] text-muted">Đủ 3 cảnh báo sẽ tự khoá</span>
@@ -305,12 +308,16 @@
         }
       </div>
 
-      @if (user.status === 'BANNED') {
+      @if (user.role === 'ADMIN') {
+        <p class="mt-4 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
+          Tài khoản quản trị không nhận cảnh báo — chỉ sinh viên mới bị nhắc nhở và khoá.
+        </p>
+      } @else if (user.status === 'BANNED') {
         <p class="mt-4 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
           Tài khoản đã bị khoá — không gửi cảnh báo thêm được.
         </p>
       } @else {
-        <form class="users-warn" [formGroup]="warnForm" (ngSubmit)="warn(user)" novalidate>
+        <form class="users-warn users-detail__sec" [formGroup]="warnForm" (ngSubmit)="warn(user)" novalidate>
           <label class="field-label" for="reason">Ghi cảnh báo</label>
           <textarea
             id="reason"
@@ -329,11 +336,14 @@
           </button>
         </form>
       }
-    } @else {
-      <div class="py-8 text-center">
-        <p class="text-sm font-medium text-ink-soft">Chưa có tài khoản để hiển thị</p>
-        <p class="mt-1 text-sm text-muted">Thử xoá bộ lọc hoặc đổi từ khoá tìm kiếm.</p>
       </div>
+      } @empty {
+        <div class="py-8 text-center">
+          <p class="text-sm font-medium text-ink-soft">Chưa có tài khoản để hiển thị</p>
+          <p class="mt-1 text-sm text-muted">Thử xoá bộ lọc hoặc đổi từ khoá tìm kiếm.</p>
+        </div>
+      }
     }
   </section>
+</div>
 </div>
