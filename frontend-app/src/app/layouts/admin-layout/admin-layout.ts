@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Breadcrumb } from '../../shared/components/breadcrumb/breadcrumb';
 import { AccountMenu } from '../account-menu/account-menu';
 
 /**
@@ -9,7 +10,7 @@ import { AccountMenu } from '../account-menu/account-menu';
 @Component({
   selector: 'app-admin-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenu, Breadcrumb],
   templateUrl: './admin-layout.html',
   styleUrl: './admin-layout.css',
 })

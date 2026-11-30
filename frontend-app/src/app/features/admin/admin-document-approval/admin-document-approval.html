@@ -21,20 +21,6 @@
   <p class="approval-toolbar__note">{{ meta().total }} tài liệu</p>
 </div>
 
-@if (success()) {
-  <div class="alert alert-success approval-alert" role="status">
-    <p>{{ success() }}</p>
-  </div>
-}
-
-@if (errors().length > 0) {
-  <div class="alert alert-error approval-alert" role="alert">
-    @for (error of errors(); track error) {
-      <p>{{ error }}</p>
-    }
-  </div>
-}
-
 @if (loading()) {
   <div class="approval-grid approval-grid--loading" aria-busy="true">
     <div class="animate-pulse approval-list">

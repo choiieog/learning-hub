@@ -132,6 +132,8 @@
 
     <div class="app-workspace">
       <header class="topbar">
+        <app-breadcrumb />
+
         <div class="topbar-actions">
           @if (auth.isAdmin()) {
             <a routerLink="/admin/dashboard" class="topbar-admin-link">

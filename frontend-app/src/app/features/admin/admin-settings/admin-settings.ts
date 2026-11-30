@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal 
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 
 /**
@@ -22,11 +23,10 @@ export class AdminSettings implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly adminApi = inject(AdminService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly success = signal<string | null>(null);
-  protected readonly errors = signal<string[]>([]);
   protected readonly currentEnabled = signal<boolean | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({ uploadsEnabled: [true] });
@@ -46,7 +46,7 @@ export class AdminSettings implements OnInit {
           this.loading.set(false);
         },
         error: (error: unknown) => {
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
           this.loading.set(false);
         },
       });
@@ -64,8 +64,6 @@ export class AdminSettings implements OnInit {
 
   protected save(): void {
     this.saving.set(true);
-    this.errors.set([]);
-    this.success.set(null);
 
     const { uploadsEnabled } = this.form.getRawValue();
 
@@ -76,7 +74,7 @@ export class AdminSettings implements OnInit {
         next: (settings) => {
           this.saving.set(false);
           this.currentEnabled.set(settings.uploadsEnabled);
-          this.success.set(
+          this.toasts.success(
             settings.uploadsEnabled
               ? 'Đã bật đăng tài liệu.'
               : 'Đã tắt đăng tài liệu — sinh viên không tạo được bài mới.',
@@ -84,7 +82,7 @@ export class AdminSettings implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
         },
       });
   }

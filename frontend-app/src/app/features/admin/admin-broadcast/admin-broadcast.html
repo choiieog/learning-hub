@@ -6,21 +6,6 @@
   </p>
 </header>
 
-@if (sent()) {
-  <div class="alert alert-success broadcast-alert" role="status">
-    <p class="font-medium">Đã gửi thông báo</p>
-    <p class="mt-1">“{{ sent() }}” đã xuất hiện trong thông báo của mọi sinh viên.</p>
-  </div>
-}
-
-@if (errors().length > 0) {
-  <div class="alert alert-error broadcast-alert" role="alert">
-    @for (error of errors(); track error) {
-      <p>{{ error }}</p>
-    }
-  </div>
-}
-
 <div class="broadcast-grid">
   <form class="broadcast-composer panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <header class="broadcast-composer__head">

@@ -15,6 +15,7 @@ import { Observable, TimeoutError, catchError, throwError, timeout } from 'rxjs'
 import { Subject, StoredFile } from '../../../core/models';
 import { DocumentService } from '../../../core/services/document.service';
 import { SubjectService } from '../../../core/services/subject.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { UploadService } from '../../../core/services/upload.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { fileExtension, formatFileSize } from '../../../core/utils/format.util';
@@ -45,6 +46,7 @@ export class DocumentUpload implements OnInit {
   private readonly uploadsApi = inject(UploadService);
   private readonly documentsApi = inject(DocumentService);
   private readonly subjectsApi = inject(SubjectService);
+  private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -53,7 +55,6 @@ export class DocumentUpload implements OnInit {
   protected readonly minTitleLength = MIN_TITLE_LENGTH;
 
   protected readonly subjects = signal<Subject[]>([]);
-  protected readonly subjectsError = signal('');
   protected readonly title = signal('');
   protected readonly description = signal('');
   protected readonly selectedSubjectId = signal('');
@@ -65,7 +66,6 @@ export class DocumentUpload implements OnInit {
   protected readonly files = signal<File[]>([]);
   /** File đã upload xong — giữ lại để lần gửi sau chỉ tải các file còn thiếu. */
   private readonly uploaded = signal<{ file: File; stored: StoredFile }[]>([]);
-  protected readonly errors = signal<string[]>([]);
   protected readonly progress = signal<string | null>(null);
   protected readonly submitting = signal(false);
   protected readonly dragActive = signal(false);
@@ -84,7 +84,7 @@ export class DocumentUpload implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (subjects) => this.subjects.set(subjects),
-        error: (error: unknown) => this.subjectsError.set(getApiErrorMessages(error)[0] ?? ''),
+        error: (error: unknown) => this.fail(getApiErrorMessages(error)),
       });
   }
 
@@ -145,7 +145,6 @@ export class DocumentUpload implements OnInit {
     this.files.set(this.files().filter((_, position) => position !== index));
     // Bỏ file thì bỏ luôn kết quả upload của nó, tránh dùng lại file không còn trong form.
     this.uploaded.update((entries) => entries.filter((entry) => entry.file !== removed));
-    this.errors.set([]);
   }
 
   protected badge(file: File): string {
@@ -158,23 +157,22 @@ export class DocumentUpload implements OnInit {
 
   protected submit(event: Event): void {
     event.preventDefault();
-    this.errors.set([]);
 
     const title = this.title().trim();
     const subjectId = this.selectedSubjectId();
 
     if (title.length < MIN_TITLE_LENGTH) {
-      this.errors.set([`Tiêu đề cần ít nhất ${MIN_TITLE_LENGTH} ký tự.`]);
+      this.fail([`Tiêu đề cần ít nhất ${MIN_TITLE_LENGTH} ký tự.`]);
       return;
     }
 
     if (!subjectId) {
-      this.errors.set(['Chọn môn học cho tài liệu.']);
+      this.fail(['Chọn môn học cho tài liệu.']);
       return;
     }
 
     if (this.files().length === 0) {
-      this.errors.set(['Chọn ít nhất một file PDF, DOCX hoặc PPTX.']);
+      this.fail(['Chọn ít nhất một file PDF, DOCX hoặc PPTX.']);
       return;
     }
 
@@ -220,7 +218,7 @@ export class DocumentUpload implements OnInit {
     }
 
     this.files.set(selected);
-    this.errors.set(problems);
+    this.fail(problems);
   }
 
   /**
@@ -255,7 +253,7 @@ export class DocumentUpload implements OnInit {
         },
         error: (error: unknown) => {
           const done = this.uploaded().length;
-          this.errors.set([
+          this.fail([
             ...uploadFailureMessage(error, next.name, UPLOAD_TIMEOUT_MS),
             done > 0
               ? `Đã tải xong ${done}/${this.files().length} file. Bấm "Gửi để duyệt" để chỉ tải tiếp các file còn lại.`
@@ -319,6 +317,7 @@ export class DocumentUpload implements OnInit {
           this.description.set('');
           this.selectedSubjectId.set('');
           this.finish();
+          this.toasts.success('Đã gửi tài liệu để duyệt.');
           // Chủ bài xem được tài liệu PENDING của mình ở trang chi tiết.
           void this.router.navigate(['/documents', document.id]);
         },
@@ -326,7 +325,7 @@ export class DocumentUpload implements OnInit {
           const keepFiles =
             'Các tệp đã tải lên vẫn được giữ — bấm "Gửi để duyệt" để thử lại mà không phải chọn lại tệp.';
 
-          this.errors.set(
+          this.fail(
             error instanceof TimeoutError ||
               (error instanceof HttpErrorResponse && error.status === 0)
               ? [`Không tạo được tài liệu vì kết nối bị ngắt. ${keepFiles}`]
@@ -335,6 +334,15 @@ export class DocumentUpload implements OnInit {
           this.finish();
         },
       });
+  }
+
+  /** Lỗi hiện thành một toast nổi (gộp cả cụm) thay vì alert trong trang. */
+  private fail(messages: string[]): void {
+    const text = messages.filter(Boolean).join(' ');
+
+    if (text) {
+      this.toasts.error(text);
+    }
   }
 
   private finish(): void {

@@ -6,20 +6,6 @@
   </p>
 </header>
 
-@if (success()) {
-  <div class="alert alert-success users-alert" role="status">
-    <p>{{ success() }}</p>
-  </div>
-}
-
-@if (errors().length > 0) {
-  <div class="alert alert-error users-alert" role="alert">
-    @for (error of errors(); track error) {
-      <p>{{ error }}</p>
-    }
-  </div>
-}
-
 <!-- Bộ lọc: ô tìm gọn bên trái (gõ là lọc ngay), các nhóm pill bên dưới. -->
 <div class="users-tools" [formGroup]="filters">
   <div class="users-tools__row">
@@ -57,22 +43,6 @@
   </div>
 
   <div class="users-tools__filters">
-    <div class="users-filter-group" role="group" aria-label="Vai trò">
-      <span class="users-filter-group__label">Vai trò</span>
-      <div class="filter-pills">
-        @for (option of roleOptions; track option.value) {
-          <button
-            type="button"
-            class="filter-pill filter-pill--dense"
-            [attr.aria-pressed]="filters.controls.role.value === option.value"
-            (click)="setRole(option.value)"
-          >
-            {{ option.label }}
-          </button>
-        }
-      </div>
-    </div>
-
     <div class="users-filter-group" role="group" aria-label="Trạng thái">
       <span class="users-filter-group__label">Trạng thái</span>
       <div class="filter-pills">
@@ -158,11 +128,6 @@
                   <span [class]="statusBadgeClass(user.status)">
                     {{ statusLabel(user.status) }}
                   </span>
-                  @if (user.role === 'ADMIN') {
-                    <span class="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
-                      Quản trị
-                    </span>
-                  }
                 </span>
                 <span class="mt-0.5 block truncate text-xs text-muted">{{ user.email }}</span>
                 <span class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-muted">
@@ -251,11 +216,6 @@
           <p class="mt-0.5 truncate text-sm text-muted">{{ user.email }}</p>
           <div class="mt-2 flex flex-wrap items-center gap-2">
             <span [class]="statusBadgeClass(user.status)">{{ statusLabel(user.status) }}</span>
-            @if (user.role === 'ADMIN') {
-              <span class="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-ink-soft">
-                Quản trị
-              </span>
-            }
           </div>
         </div>
       </div>
@@ -290,11 +250,9 @@
         </div>
 
         @if (user.warnings.length === 0) {
-          @if (user.role === 'USER') {
-            <p class="mt-3 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
-              Chưa có cảnh báo nào. Tài khoản đang ở trạng thái tốt.
-            </p>
-          }
+          <p class="mt-3 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
+            Chưa có cảnh báo nào. Tài khoản đang ở trạng thái tốt.
+          </p>
         } @else {
           <ul class="users-warnings">
             @for (warning of user.warnings; track warning.id) {
@@ -309,11 +267,7 @@
         }
       </div>
 
-      @if (user.role === 'ADMIN') {
-        <p class="mt-4 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
-          Tài khoản quản trị không nhận cảnh báo — chỉ sinh viên mới bị nhắc nhở và khoá.
-        </p>
-      } @else if (user.status === 'BANNED') {
+      @if (user.status === 'BANNED') {
         <p class="mt-4 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
           Tài khoản đã bị khoá — không gửi cảnh báo thêm được.
         </p>

@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import {
   AbstractControl,
   FormBuilder,
@@ -16,6 +15,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { passwordValidators } from '../../../core/validators/password.validator';
 
@@ -41,19 +41,17 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
 @Component({
   selector: 'app-change-password',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
   templateUrl: './change-password.html',
   styleUrl: './change-password.css',
 })
 export class ChangePassword {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly submitting = signal(false);
-  protected readonly success = signal<string | null>(null);
-  protected readonly errors = signal<string[]>([]);
-  protected readonly profilePath = this.auth.profilePath;
 
   /** Hiện/ẩn từng ô mật khẩu. */
   protected readonly visible = signal({
@@ -133,7 +131,6 @@ export class ChangePassword {
     }
 
     this.submitting.set(true);
-    this.errors.set([]);
 
     const { currentPassword, newPassword } = this.form.getRawValue();
 
@@ -148,11 +145,11 @@ export class ChangePassword {
           this.form.reset();
           this.newPasswordValue.set('');
           this.confirmPasswordValue.set('');
-          this.success.set(result.message);
+          this.toasts.success(result.message);
         },
         error: (error: unknown) => {
           this.submitting.set(false);
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
         },
       });
   }

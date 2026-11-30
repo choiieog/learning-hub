@@ -226,3 +226,50 @@
     </div>
   </nav>
 }
+
+@if (confirmingClear()) {
+  <div class="notif-modal fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4" (click)="cancelClear()">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="clear-notifications-title"
+      aria-describedby="clear-notifications-text"
+      class="notif-modal__panel w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <span class="notif-modal__icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none" class="h-5 w-5">
+          <path
+            d="M4 5.8h12M8 5.8V4.3h4v1.5m-6.4 0 .55 9.1a1.5 1.5 0 0 0 1.5 1.4h4.7a1.5 1.5 0 0 0 1.5-1.4l.55-9.1"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
+
+      <h2 id="clear-notifications-title" class="mt-3 text-lg font-semibold text-ink">
+        Xoá tất cả thông báo?
+      </h2>
+      <p id="clear-notifications-text" class="mt-2 text-sm leading-relaxed text-ink-soft">
+        Toàn bộ {{ meta().total }} thông báo của bạn sẽ bị xoá khỏi danh sách. Thao tác này không
+        thể hoàn tác.
+      </p>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <button type="button" class="btn-secondary" [disabled]="clearingAll()" (click)="cancelClear()">
+          Huỷ
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white transition hover:bg-danger/85 disabled:cursor-not-allowed disabled:bg-danger/40"
+          [disabled]="clearingAll()"
+          (click)="confirmClear()"
+        >
+          {{ clearingAll() ? 'Đang xoá…' : 'Xoá tất cả' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

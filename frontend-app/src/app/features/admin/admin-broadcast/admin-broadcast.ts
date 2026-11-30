@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AppNotification, PaginationMeta } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 
 /** Số thông báo mỗi trang trong cột "Đã gửi gần đây". */
@@ -28,10 +29,9 @@ export class AdminBroadcast {
   private readonly fb = inject(FormBuilder);
   private readonly adminApi = inject(AdminService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
 
   protected readonly submitting = signal(false);
-  protected readonly sent = signal<string | null>(null);
-  protected readonly errors = signal<string[]>([]);
   protected readonly sentItems = signal<AppNotification[]>([]);
   protected readonly sentMeta = signal<PaginationMeta>({
     page: 1,
@@ -84,7 +84,7 @@ export class AdminBroadcast {
           this.loadingSent.set(false);
         },
         error: (error: unknown) => {
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
           this.loadingSent.set(false);
         },
       });
@@ -113,7 +113,6 @@ export class AdminBroadcast {
 
   protected confirmRevoke(item: AppNotification): void {
     this.revoking.set(true);
-    this.errors.set([]);
 
     this.adminApi
       .removeBroadcastNotification(item.id)
@@ -122,13 +121,14 @@ export class AdminBroadcast {
         next: () => {
           this.revoking.set(false);
           this.revokeTarget.set(null);
+          this.toasts.success(`Đã thu hồi thông báo “${item.title}”.`);
           // Xoá tin cuối cùng của trang thì lùi về trang trước, còn lại nạp lại đúng trang đang xem.
           const emptyPage = this.sentItems().length === 1 && this.sentMeta().page > 1;
           this.loadSent(emptyPage ? this.sentMeta().page - 1 : this.sentMeta().page);
         },
         error: (error: unknown) => {
           this.revoking.set(false);
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
         },
       });
   }
@@ -166,7 +166,6 @@ export class AdminBroadcast {
     }
 
     this.submitting.set(true);
-    this.errors.set([]);
 
     const { title, message } = this.form.getRawValue();
 
@@ -176,13 +175,13 @@ export class AdminBroadcast {
       .subscribe({
         next: (notification) => {
           this.submitting.set(false);
-          this.sent.set(notification.title);
+          this.toasts.success(`Đã gửi “${notification.title}” tới mọi sinh viên.`);
           this.form.reset();
           this.loadSent(1);
         },
         error: (error: unknown) => {
           this.submitting.set(false);
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
         },
       });
   }

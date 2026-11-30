@@ -236,11 +236,9 @@ export class UsersService {
       Math.max(1, Number(query.limit) || DEFAULT_PAGE_SIZE),
     );
 
-    const where: Prisma.UserWhereInput = { deletedAt: null };
-
-    if (query.role) {
-      where.role = query.role;
-    }
+    // Danh sách này chỉ quản lý sinh viên: tài khoản ADMIN không bị cảnh báo/khoá
+    // nên không xuất hiện trong console, kể cả khi lọc theo vai trò.
+    const where: Prisma.UserWhereInput = { deletedAt: null, role: Role.USER };
 
     if (query.status) {
       where.status = query.status as Prisma.UserWhereInput['status'];

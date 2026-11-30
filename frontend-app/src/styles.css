@@ -100,6 +100,17 @@
       sans-serif;
   }
 
+  /*
+   * Các trang trong app-shell đã tự cuộn ở `.app-main`, nên chặn thanh cuộn thứ hai của
+   * trình duyệt ở mép ngoài cửa sổ — Chrome vẫn vẽ nó khi nội dung tràn vài pixel.
+   * Chỉ áp dụng khi có app-shell để trang đăng nhập/đăng ký vẫn cuộn bình thường.
+   */
+  html:has(.app-shell),
+  body:has(.app-shell) {
+    height: 100%;
+    overflow: hidden;
+  }
+
   ::selection {
     background: var(--color-marine);
     color: var(--color-ink);

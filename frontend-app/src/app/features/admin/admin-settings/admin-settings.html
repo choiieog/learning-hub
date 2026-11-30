@@ -5,20 +5,6 @@
   </p>
 </header>
 
-@if (success()) {
-  <div class="alert alert-success settings-alert" role="status">
-    <p>{{ success() }}</p>
-  </div>
-}
-
-@if (errors().length > 0) {
-  <div class="alert alert-error settings-alert" role="alert">
-    @for (error of errors(); track error) {
-      <p>{{ error }}</p>
-    }
-  </div>
-}
-
 @if (loading()) {
   <div class="settings-grid settings-alert" aria-busy="true">
     <div class="settings-card panel animate-pulse">

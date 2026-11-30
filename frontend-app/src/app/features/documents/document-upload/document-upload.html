@@ -5,14 +5,6 @@
   </p>
 </header>
 
-@if (errors().length > 0) {
-  <div class="alert alert-error mt-5" role="alert">
-    @for (error of errors(); track error) {
-      <p>{{ error }}</p>
-    }
-  </div>
-}
-
 <form class="upload-form mt-6 grid gap-6 grid-cols-3" (submit)="submit($event)">
   <div class="upload-main space-y-6 col-span-2">
     <section class="panel p-6">
@@ -98,10 +90,6 @@
             </div>
           }
         </div>
-
-        @if (subjectsError()) {
-          <p class="mt-1 text-xs text-danger">{{ subjectsError() }}</p>
-        }
       </div>
 
       <div class="mt-4">

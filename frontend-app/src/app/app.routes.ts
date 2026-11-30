@@ -80,12 +80,14 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Tổng quan · Learning Hub',
+        data: { breadcrumb: { label: 'Tổng quan' } },
         loadComponent: () =>
           import('./features/dashboard/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
         path: 'documents',
         title: 'Tài liệu · Learning Hub',
+        data: { breadcrumb: { label: 'Thư viện tài liệu' } },
         loadComponent: () =>
           import('./features/documents/document-list/document-list').then(
             (m) => m.DocumentList,
@@ -94,6 +96,12 @@ export const routes: Routes = [
       {
         path: 'documents/:id',
         title: 'Chi tiết tài liệu · Learning Hub',
+        data: {
+          breadcrumb: [
+            { label: 'Thư viện tài liệu', link: '/documents' },
+            { label: 'Chi tiết tài liệu' },
+          ],
+        },
         loadComponent: () =>
           import('./features/documents/document-detail/document-detail').then(
             (m) => m.DocumentDetailPage,
@@ -102,6 +110,12 @@ export const routes: Routes = [
       {
         path: 'viewer',
         title: 'Xem tệp · Learning Hub',
+        data: {
+          breadcrumb: [
+            { label: 'Thư viện tài liệu', link: '/documents' },
+            { label: 'Xem tệp' },
+          ],
+        },
         loadComponent: () =>
           import('./features/documents/document-viewer/document-viewer').then(
             (m) => m.DocumentViewerPage,
@@ -110,6 +124,7 @@ export const routes: Routes = [
       {
         path: 'upload',
         title: 'Đăng tài liệu · Learning Hub',
+        data: { breadcrumb: { label: 'Đăng tài liệu' } },
         loadComponent: () =>
           import('./features/documents/document-upload/document-upload').then(
             (m) => m.DocumentUpload,
@@ -118,6 +133,7 @@ export const routes: Routes = [
       {
         path: 'my-documents',
         title: 'Tài liệu đã chia sẻ · Learning Hub',
+        data: { breadcrumb: { label: 'Đã chia sẻ' } },
         loadComponent: () =>
           import('./features/documents/my-documents/my-documents').then(
             (m) => m.MyDocuments,
@@ -126,6 +142,7 @@ export const routes: Routes = [
       {
         path: 'leaderboard',
         title: 'Bảng xếp hạng · Learning Hub',
+        data: { breadcrumb: { label: 'Bảng xếp hạng' } },
         loadComponent: () =>
           import('./features/leaderboard/leaderboard/leaderboard').then(
             (m) => m.Leaderboard,
@@ -134,6 +151,7 @@ export const routes: Routes = [
       {
         path: 'notifications',
         title: 'Thông báo · Learning Hub',
+        data: { breadcrumb: { label: 'Thông báo' } },
         loadComponent: () =>
           import('./features/notifications/notification-list/notification-list').then(
             (m) => m.NotificationList,
@@ -142,6 +160,7 @@ export const routes: Routes = [
       {
         path: 'profile',
         title: 'Hồ sơ · Learning Hub',
+        data: { breadcrumb: { label: 'Hồ sơ cá nhân' } },
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/profile/profile/profile').then((m) => m.Profile),
@@ -149,6 +168,12 @@ export const routes: Routes = [
       {
         path: 'profile/password',
         title: 'Đổi mật khẩu · Learning Hub',
+        data: {
+          breadcrumb: [
+            { label: 'Hồ sơ cá nhân', link: '/profile' },
+            { label: 'Đổi mật khẩu' },
+          ],
+        },
         loadComponent: () =>
           import('./features/profile/change-password/change-password').then(
             (m) => m.ChangePassword,
@@ -166,6 +191,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Quản trị · Learning Hub',
+        data: { breadcrumb: { label: 'Tổng quan' } },
         loadComponent: () =>
           import('./features/admin/admin-dashboard/admin-dashboard').then(
             (m) => m.AdminDashboard,
@@ -174,6 +200,7 @@ export const routes: Routes = [
       {
         path: 'subjects',
         title: 'Danh mục môn học · Learning Hub',
+        data: { breadcrumb: { label: 'Môn học' } },
         loadComponent: () =>
           import('./features/admin/admin-subjects/admin-subjects').then(
             (m) => m.AdminSubjects,
@@ -182,6 +209,7 @@ export const routes: Routes = [
       {
         path: 'documents',
         title: 'Phê duyệt bài viết · Learning Hub',
+        data: { breadcrumb: { label: 'Duyệt tài liệu' } },
         loadComponent: () =>
           import('./features/admin/admin-document-approval/admin-document-approval').then(
             (m) => m.AdminDocumentApproval,
@@ -190,6 +218,12 @@ export const routes: Routes = [
       {
         path: 'viewer',
         title: 'Xem tệp · Quản trị Learning Hub',
+        data: {
+          breadcrumb: [
+            { label: 'Duyệt tài liệu', link: '/admin/documents' },
+            { label: 'Xem tệp' },
+          ],
+        },
         loadComponent: () =>
           import('./features/documents/document-viewer/document-viewer').then(
             (m) => m.DocumentViewerPage,
@@ -198,12 +232,14 @@ export const routes: Routes = [
       {
         path: 'users',
         title: 'Quản lý tài khoản · Learning Hub',
+        data: { breadcrumb: { label: 'Quản lý tài khoản' } },
         loadComponent: () =>
           import('./features/admin/admin-users/admin-users').then((m) => m.AdminUsers),
       },
       {
         path: 'broadcast',
         title: 'Thông báo hàng loạt · Learning Hub',
+        data: { breadcrumb: { label: 'Gửi thông báo' } },
         loadComponent: () =>
           import('./features/admin/admin-broadcast/admin-broadcast').then(
             (m) => m.AdminBroadcast,
@@ -212,6 +248,7 @@ export const routes: Routes = [
       {
         path: 'settings',
         title: 'Cấu hình hệ thống · Learning Hub',
+        data: { breadcrumb: { label: 'Cấu hình hệ thống' } },
         loadComponent: () =>
           import('./features/admin/admin-settings/admin-settings').then(
             (m) => m.AdminSettings,
@@ -220,6 +257,12 @@ export const routes: Routes = [
       {
         path: 'profile/password',
         title: 'Đổi mật khẩu · Learning Hub',
+        data: {
+          breadcrumb: [
+            { label: 'Hồ sơ cá nhân', link: '/admin/profile' },
+            { label: 'Đổi mật khẩu' },
+          ],
+        },
         loadComponent: () =>
           import('./features/profile/change-password/change-password').then(
             (m) => m.ChangePassword,
@@ -228,6 +271,7 @@ export const routes: Routes = [
       {
         path: 'profile',
         title: 'Hồ sơ · Learning Hub',
+        data: { breadcrumb: { label: 'Hồ sơ cá nhân' } },
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./features/profile/profile/profile').then((m) => m.Profile),

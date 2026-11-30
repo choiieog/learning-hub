@@ -14,9 +14,11 @@ import {
   DocumentFile,
   DocumentStatus,
   DocumentSummary,
+  ModerationQuery,
   PaginationMeta,
 } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { DOCUMENT_STATUS_LABEL } from '../../../core/utils/document-status.util';
 import { fileExtension, formatFileSize, initials } from '../../../core/utils/format.util';
@@ -44,6 +46,7 @@ export class AdminDocumentApproval implements OnInit {
   private readonly adminApi = inject(AdminService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
 
   protected readonly minRejectReason = MIN_REJECT_REASON;
 
@@ -61,8 +64,6 @@ export class AdminDocumentApproval implements OnInit {
     totalPages: 0,
   });
   protected readonly loading = signal(true);
-  protected readonly errors = signal<string[]>([]);
-  protected readonly success = signal('');
   protected readonly selected = signal<DocumentSummary | null>(null);
   protected readonly busyId = signal<string | null>(null);
   protected readonly rejectTarget = signal<DocumentSummary | null>(null);
@@ -112,7 +113,6 @@ export class AdminDocumentApproval implements OnInit {
 
     this.status.set(status);
     this.selected.set(null);
-    this.success.set('');
     this.fetch(1);
   }
 
@@ -171,8 +171,6 @@ export class AdminDocumentApproval implements OnInit {
     }
 
     this.busyId.set(item.id);
-    this.errors.set([]);
-    this.success.set('');
 
     this.adminApi
       .approveDocument(item.id)
@@ -180,13 +178,13 @@ export class AdminDocumentApproval implements OnInit {
       .subscribe({
         next: () => {
           this.busyId.set(null);
-          this.success.set(`Đã duyệt "${item.title}" — tài liệu đã hiển thị công khai.`);
+          this.toasts.success(`Đã duyệt "${item.title}" — tài liệu đã hiển thị công khai.`);
           this.selected.set(null);
           this.fetch(this.meta().page);
         },
         error: (error: unknown) => {
           this.busyId.set(null);
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
         },
       });
   }
@@ -231,7 +229,7 @@ export class AdminDocumentApproval implements OnInit {
           this.busyId.set(null);
           this.rejectTarget.set(null);
           this.rejectReason.set('');
-          this.success.set(`Đã từ chối, xoá "${target.title}" và gửi lý do cho tác giả.`);
+          this.toasts.success(`Đã từ chối, xoá "${target.title}" và gửi lý do cho tác giả.`);
           this.selected.set(null);
           this.fetch(this.meta().page);
         },
@@ -242,10 +240,23 @@ export class AdminDocumentApproval implements OnInit {
       });
   }
 
+  /**
+   * Hàng chờ duyệt xếp theo thứ tự đăng (cũ nhất trước) để admin xử lý đúng lượt;
+   * tab đã duyệt vẫn mới nhất trước.
+   */
+  private moderationQuery(page: number): ModerationQuery {
+    return {
+      status: this.status(),
+      page,
+      limit: PAGE_SIZE,
+      sort: this.status() === 'PENDING' ? 'createdAt:asc' : 'createdAt:desc',
+    };
+  }
+
   /** Tìm tài liệu được yêu cầu ở các trang sau, dừng khi thấy hoặc hết trang. */
   private locateDocument(documentId: string, page: number): void {
     this.adminApi
-      .documents({ status: this.status(), page, limit: PAGE_SIZE })
+      .documents(this.moderationQuery(page))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -272,10 +283,9 @@ export class AdminDocumentApproval implements OnInit {
 
   private fetch(page: number): void {
     this.loading.set(true);
-    this.errors.set([]);
 
     this.adminApi
-      .documents({ status: this.status(), page, limit: PAGE_SIZE })
+      .documents(this.moderationQuery(page))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
@@ -312,7 +322,7 @@ export class AdminDocumentApproval implements OnInit {
           this.items.set([]);
           this.selected.set(null);
           this.meta.set({ page, limit: PAGE_SIZE, total: 0, totalPages: 0 });
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
           this.loading.set(false);
         },
       });

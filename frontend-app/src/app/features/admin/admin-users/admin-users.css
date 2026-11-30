@@ -3,11 +3,6 @@
   animation: users-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 20ms backwards;
 }
 
-.users-alert {
-  margin-top: 20px;
-  animation: users-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
-}
-
 .users-tools {
   margin-top: 24px;
   border: 1px solid var(--color-line);
@@ -366,7 +361,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .users-head,
-  .users-alert,
   .users-tools,
   .users-list,
   .users-detail,

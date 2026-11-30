@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminSubjectSummary } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 
 /** Danh mục môn ít khi dài, nhưng vẫn chia trang để mục lục không kéo dài vô tận. */
@@ -37,11 +38,10 @@ export class AdminSubjects implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly adminService = inject(AdminService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly errors = signal<string[]>([]);
-  protected readonly success = signal<string | null>(null);
   protected readonly subjects = signal<AdminSubjectSummary[]>([]);
   protected readonly totalDocuments = computed(() =>
     this.subjects().reduce((total, subject) => total + subject.documentCount, 0),
@@ -106,8 +106,6 @@ export class AdminSubjects implements OnInit {
 
   protected openForm(): void {
     this.formOpen.set(true);
-    this.errors.set([]);
-    this.success.set(null);
 
     setTimeout(() => this.codeInput()?.nativeElement.focus());
   }
@@ -134,8 +132,6 @@ export class AdminSubjects implements OnInit {
     }
 
     this.saving.set(true);
-    this.errors.set([]);
-    this.success.set(null);
 
     const raw = this.form.getRawValue();
 
@@ -145,7 +141,7 @@ export class AdminSubjects implements OnInit {
       .subscribe({
         next: (subject) => {
           this.saving.set(false);
-          this.success.set(`Đã thêm môn ${subject.code} — ${subject.name}.`);
+          this.toasts.success(`Đã thêm môn ${subject.code} — ${subject.name}.`);
           this.form.reset({ code: '', name: '' });
           this.formOpen.set(false);
           this.page.set(1);
@@ -153,7 +149,7 @@ export class AdminSubjects implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
         },
       });
   }
@@ -183,7 +179,7 @@ export class AdminSubjects implements OnInit {
         next: () => {
           this.deleting.set(false);
           this.deleteTarget.set(null);
-          this.success.set(`Đã xoá môn ${target.code} khỏi cơ sở dữ liệu.`);
+          this.toasts.success(`Đã xoá môn ${target.code} khỏi cơ sở dữ liệu.`);
           this.page.update((page) => Math.min(page, this.totalPages()));
           this.fetch();
         },
@@ -207,7 +203,7 @@ export class AdminSubjects implements OnInit {
           this.loading.set(false);
         },
         error: (error: unknown) => {
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
           this.loading.set(false);
         },
       });

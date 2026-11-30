@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Rating, RatingSummary } from '../../../core/models';
 import { AuthService } from '../../../core/services/auth.service';
 import { RatingService } from '../../../core/services/rating.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 
@@ -40,6 +41,7 @@ export class RatingSection {
   readonly canRate = input(true);
 
   private readonly ratingsApi = inject(RatingService);
+  private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly currentUser = inject(AuthService).currentUser;
@@ -57,8 +59,6 @@ export class RatingSection {
   } | null>(null);
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
-  protected readonly errors = signal<string[]>([]);
-  protected readonly success = signal<string | null>(null);
 
   protected readonly selectedStars = signal(0);
   protected readonly comment = signal('');
@@ -137,15 +137,13 @@ export class RatingSection {
     const comment = this.comment().trim();
 
     if (stars < 1) {
-      this.errors.set(['Chọn số sao từ 1 đến 5 trước khi gửi.']);
+      this.toasts.error('Chọn số sao từ 1 đến 5 trước khi gửi.');
       return;
     }
 
     const editing = this.myRating() !== null;
 
     this.submitting.set(true);
-    this.errors.set([]);
-    this.success.set(null);
 
     this.ratingsApi
       .upsert(this.documentId(), { stars, comment })
@@ -153,21 +151,20 @@ export class RatingSection {
       .subscribe({
         next: () => {
           this.submitting.set(false);
-          this.success.set(
+          this.toasts.success(
             editing ? 'Đã cập nhật đánh giá của bạn.' : 'Cảm ơn bạn đã đánh giá tài liệu.',
           );
           this.load(this.documentId(), 1);
         },
         error: (error: unknown) => {
           this.submitting.set(false);
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
         },
       });
   }
 
   private load(documentId: string, page: number): void {
     this.loading.set(true);
-    this.errors.set([]);
 
     this.ratingsApi
       .list(documentId, page)
@@ -188,7 +185,7 @@ export class RatingSection {
           this.loading.set(false);
         },
         error: (error: unknown) => {
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
           this.loading.set(false);
         },
       });

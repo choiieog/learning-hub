@@ -14,6 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { AdminUserDetail, AdminUserSummary, PaginationMeta } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { initials } from '../../../core/utils/format.util';
 
@@ -28,7 +29,8 @@ const STATUS_LABEL: Record<string, string> = {
 /**
  * Quản lý tài khoản (admin).
  *
- * Tìm theo email/họ tên/mã SV, lọc role + trạng thái + "chỉ tài khoản bị cảnh báo".
+ * Chỉ hiện tài khoản sinh viên (admin không bị cảnh báo nên backend loại khỏi danh sách).
+ * Tìm theo email/họ tên, lọc trạng thái + "chỉ tài khoản bị cảnh báo".
  * Chọn một dòng để xem chi tiết và 10 cảnh báo gần nhất; gửi cảnh báo kèm lý do
  * (backend tự khoá tài khoản ở cảnh báo thứ 3 và trả chi tiết mới).
  */
@@ -45,11 +47,10 @@ export class AdminUsers implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
 
   protected readonly loading = signal(true);
   protected readonly loadingDetail = signal(false);
-  protected readonly errors = signal<string[]>([]);
-  protected readonly success = signal<string | null>(null);
   protected readonly items = signal<AdminUserSummary[]>([]);
   protected readonly meta = signal<PaginationMeta>({ page: 1, limit: PAGE_SIZE, total: 0, totalPages: 0 });
   protected readonly selected = signal<AdminUserDetail | null>(null);
@@ -85,7 +86,6 @@ export class AdminUsers implements OnInit {
 
   protected readonly filters = this.fb.nonNullable.group({
     keyword: [''],
-    role: [''],
     status: [''],
     warnedOnly: [false],
   });
@@ -93,12 +93,6 @@ export class AdminUsers implements OnInit {
   protected readonly warnForm = this.fb.nonNullable.group({
     reason: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(500)]],
   });
-
-  protected readonly roleOptions = [
-    { value: '', label: 'Tất cả' },
-    { value: 'USER', label: 'Sinh viên' },
-    { value: 'ADMIN', label: 'Quản trị' },
-  ];
 
   protected readonly statusOptions = [
     { value: '', label: 'Tất cả' },
@@ -109,13 +103,12 @@ export class AdminUsers implements OnInit {
 
   /**
    * URL là nguồn sự thật của bộ lọc: F5, Back hay gửi link cho đồng nghiệp đều
-   * giữ đúng keyword/role/status/warnedOnly/page.
+   * giữ đúng keyword/status/warnedOnly/page.
    */
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.filters.setValue({
         keyword: params.get('keyword') ?? '',
-        role: params.get('role') ?? '',
         status: params.get('status') ?? '',
         warnedOnly: params.get('warnedOnly') === 'true',
       });
@@ -133,7 +126,6 @@ export class AdminUsers implements OnInit {
           return;
         }
 
-        this.success.set(null);
         this.writeUrl(1);
       });
   }
@@ -161,13 +153,7 @@ export class AdminUsers implements OnInit {
   }
 
   protected applyFilters(): void {
-    this.success.set(null);
     this.writeUrl(1);
-  }
-
-  protected setRole(role: string): void {
-    this.filters.controls.role.setValue(role);
-    this.applyFilters();
   }
 
   protected setStatus(status: string): void {
@@ -181,12 +167,12 @@ export class AdminUsers implements OnInit {
   }
 
   protected hasActiveFilters(): boolean {
-    const { keyword, role, status, warnedOnly } = this.filters.getRawValue();
-    return Boolean(keyword.trim() || role || status || warnedOnly);
+    const { keyword, status, warnedOnly } = this.filters.getRawValue();
+    return Boolean(keyword.trim() || status || warnedOnly);
   }
 
   protected clearFilters(): void {
-    this.filters.reset({ keyword: '', role: '', status: '', warnedOnly: false });
+    this.filters.reset({ keyword: '', status: '', warnedOnly: false });
     this.applyFilters();
   }
 
@@ -200,14 +186,11 @@ export class AdminUsers implements OnInit {
 
   /** Ghi bộ lọc hiện tại lên URL; subscription queryParamMap sẽ gọi fetch. */
   private writeUrl(page: number): void {
-    const { keyword, role, status, warnedOnly } = this.filters.getRawValue();
+    const { keyword, status, warnedOnly } = this.filters.getRawValue();
     const queryParams: Record<string, string | number> = {};
 
     if (keyword.trim()) {
       queryParams['keyword'] = keyword.trim();
-    }
-    if (role) {
-      queryParams['role'] = role;
     }
     if (status) {
       queryParams['status'] = status;
@@ -243,7 +226,7 @@ export class AdminUsers implements OnInit {
           this.loadingDetail.set(false);
         },
         error: (error: unknown) => {
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
           this.loadingDetail.set(false);
         },
       });
@@ -258,8 +241,6 @@ export class AdminUsers implements OnInit {
 
     this.warning.set(true);
     this.warnError.set(null);
-    this.errors.set([]);
-    this.success.set(null);
 
     this.adminService
       .warnUser(user.id, this.warnForm.controls.reason.value)
@@ -269,7 +250,7 @@ export class AdminUsers implements OnInit {
           this.warning.set(false);
           this.selected.set(updated);
           this.warnForm.reset({ reason: '' });
-          this.success.set(
+          this.toasts.success(
             updated.status === 'BANNED'
               ? `Đã gửi cảnh báo thứ ${updated.warningCount}. Tài khoản đã bị khoá.`
               : `Đã gửi cảnh báo thứ ${updated.warningCount} cho ${updated.fullName}.`,
@@ -287,14 +268,11 @@ export class AdminUsers implements OnInit {
     if (showLoading) {
       this.loading.set(true);
     }
-    this.errors.set([]);
-
-    const { keyword, role, status, warnedOnly } = this.filters.getRawValue();
+    const { keyword, status, warnedOnly } = this.filters.getRawValue();
 
     this.adminService
       .users({
         keyword: keyword.trim() || undefined,
-        role: role ? (role as 'USER' | 'ADMIN') : undefined,
         status: status ? (status as 'ACTIVE' | 'WARNED' | 'BANNED') : undefined,
         warnedOnly: warnedOnly || undefined,
         page,
@@ -319,7 +297,7 @@ export class AdminUsers implements OnInit {
           }
         },
         error: (error: unknown) => {
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.error(getApiErrorMessages(error).join(' '));
           this.loading.set(false);
         },
       });

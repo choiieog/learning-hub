@@ -330,3 +330,49 @@
     animation: none;
   }
 }
+
+/* Hộp thoại xác nhận xoá tất cả — cùng nhịp xuất hiện với modal ở trang tài liệu. */
+.notif-modal {
+  animation: notif-fade-in 180ms ease both;
+}
+
+.notif-modal__panel {
+  animation: notif-dialog-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.notif-modal__icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+@keyframes notif-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes notif-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notif-modal,
+  .notif-modal__panel {
+    animation: none;
+  }
+}

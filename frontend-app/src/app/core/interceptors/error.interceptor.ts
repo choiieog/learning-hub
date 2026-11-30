@@ -11,8 +11,8 @@ const RETRY_HEADER = 'x-retried-after-refresh';
 const AUTH_ENDPOINTS = ['/auth/login', '/auth/refresh', '/auth/logout', '/auth/register'];
 
 /**
- * Upload hiển thị lỗi ngay cạnh form (kèm tên tệp và hướng dẫn thử lại), nên toast
- * "mất kết nối" chung ở đây chỉ gây nhiễu và dễ hiểu sai là lỗi mạng.
+ * Upload tự hiện lỗi của nó (kèm tên tệp và hướng dẫn thử lại) dưới dạng toast riêng, nên
+ * toast "mất kết nối" chung ở đây sẽ trùng lặp và dễ hiểu sai là lỗi mạng.
  */
 const INLINE_ERROR_ENDPOINTS = ['/api/uploads'];
 

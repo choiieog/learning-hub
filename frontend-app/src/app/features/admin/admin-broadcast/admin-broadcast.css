@@ -3,11 +3,6 @@
   animation: broadcast-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 20ms backwards;
 }
 
-.broadcast-alert {
-  margin-top: 20px;
-  animation: broadcast-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards;
-}
-
 .broadcast-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.85fr);
@@ -341,7 +336,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .broadcast-head,
-  .broadcast-alert,
   .broadcast-composer,
   .broadcast-preview,
   .broadcast-tips,

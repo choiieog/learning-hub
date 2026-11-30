@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   OnInit,
   computed,
   inject,
@@ -13,6 +14,7 @@ import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { AppNotification, PaginationMeta } from '../../../core/models';
 import { NotificationStateService } from '../../../core/services/notification-state.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 
 const PAGE_SIZE = 10;
@@ -37,6 +39,7 @@ export class NotificationList implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ToastService);
 
   protected readonly items = signal<AppNotification[]>([]);
   protected readonly meta = signal<PaginationMeta>({
@@ -52,6 +55,8 @@ export class NotificationList implements OnInit {
   protected readonly errors = signal<string[]>([]);
   protected readonly markingAll = signal(false);
   protected readonly clearingAll = signal(false);
+  /** Hộp thoại xác nhận "Xoá tất cả" — chỉ hiện với thao tác hàng loạt. */
+  protected readonly confirmingClear = signal(false);
 
   /** Tối đa 5 số trang quanh trang hiện tại. */
   protected readonly pages = computed(() => {
@@ -138,16 +143,31 @@ export class NotificationList implements OnInit {
       });
   }
 
-  /** Xoá toàn bộ thông báo khỏi danh sách của mình, rồi về trang 1. */
+  /** Mở hộp thoại xác nhận; việc xoá chạy trong `confirmClear`. */
   protected clearAll(): void {
     if (this.meta().total === 0 || this.clearingAll() || this.markingAll()) {
       return;
     }
 
-    if (!confirm('Xoá tất cả thông báo? Thao tác này không hoàn tác được.')) {
+    this.confirmingClear.set(true);
+  }
+
+  protected cancelClear(): void {
+    this.confirmingClear.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.cancelClear();
+  }
+
+  /** Xoá toàn bộ thông báo khỏi danh sách của mình, rồi về trang 1. */
+  protected confirmClear(): void {
+    if (this.clearingAll()) {
       return;
     }
 
+    this.confirmingClear.set(false);
     this.clearingAll.set(true);
     this.errors.set([]);
 
@@ -157,6 +177,7 @@ export class NotificationList implements OnInit {
       .subscribe({
         next: () => {
           this.clearingAll.set(false);
+          this.toasts.success('Đã xoá tất cả thông báo.');
 
           if (this.meta().page > 1) {
             void this.router.navigate([], {
@@ -177,23 +198,21 @@ export class NotificationList implements OnInit {
       });
   }
 
-  /** Xoá tin cá nhân hoặc ẩn tin chung; tải lại danh sách để số chưa đọc khớp server. */
+  /**
+   * Xoá tin cá nhân hoặc ẩn tin chung ngay khi bấm × (không hỏi lại), rồi tải lại
+   * danh sách để số chưa đọc khớp server.
+   */
   protected remove(item: AppNotification): void {
-    const question = item.userId
-      ? 'Xoá thông báo này? Thao tác không hoàn tác được.'
-      : 'Ẩn thông báo này khỏi danh sách của bạn? Người khác vẫn thấy tin này.';
-
-    if (!confirm(question)) {
-      return;
-    }
-
     this.errors.set([]);
 
     this.notificationsApi
       .remove(item.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.fetch(this.route.snapshot.queryParamMap),
+        next: () => {
+          this.toasts.success(item.userId ? 'Đã xoá thông báo.' : 'Đã ẩn thông báo.');
+          this.fetch(this.route.snapshot.queryParamMap);
+        },
         error: (error: unknown) => this.errors.set(getApiErrorMessages(error)),
       });
   }

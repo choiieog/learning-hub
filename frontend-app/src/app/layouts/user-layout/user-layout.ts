@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AppNotification } from '../../core/models';
+import { Breadcrumb } from '../../shared/components/breadcrumb/breadcrumb';
 import { AccountMenu } from '../account-menu/account-menu';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationStateService } from '../../core/services/notification-state.service';
@@ -20,7 +21,7 @@ import { NotificationService } from '../../core/services/notification.service';
 @Component({
   selector: 'app-user-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, AccountMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, AccountMenu, Breadcrumb],
   templateUrl: './user-layout.html',
   styleUrl: './user-layout.css',
 })
