@@ -1,6 +1,5 @@
 <div class="mx-auto max-w-[1380px]">
 <header class="users-head">
-  <p class="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-tide">Cộng đồng</p>
   <h1 class="page-title">Quản lý tài khoản</h1>
   <p class="page-subtitle">
     Tìm kiếm, xem lịch sử cảnh báo và gửi cảnh báo cho sinh viên vi phạm
@@ -291,9 +290,11 @@
         </div>
 
         @if (user.warnings.length === 0) {
-          <p class="mt-3 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
-            Chưa có cảnh báo nào. Tài khoản đang ở trạng thái tốt.
-          </p>
+          @if (user.role === 'USER') {
+            <p class="mt-3 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
+              Chưa có cảnh báo nào. Tài khoản đang ở trạng thái tốt.
+            </p>
+          }
         } @else {
           <ul class="users-warnings">
             @for (warning of user.warnings; track warning.id) {

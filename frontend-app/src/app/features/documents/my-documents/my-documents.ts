@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { DocumentStatus, DocumentSummary, PaginationMeta } from '../../../core/models';
+import { DocumentFile, DocumentStatus, DocumentSummary, PaginationMeta } from '../../../core/models';
 import { DocumentService } from '../../../core/services/document.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { DOCUMENT_STATUS_LABEL } from '../../../core/utils/document-status.util';
@@ -111,6 +111,11 @@ export class MyDocuments implements OnInit {
         this.readFilters(params);
         this.fetch(Math.max(1, Number(params.get('page')) || 1));
       });
+  }
+
+  /** Các loại file có trong tài liệu, không trùng nhau (PDF, DOCX, PPTX…). */
+  protected fileTypes(files: DocumentFile[]): string[] {
+    return [...new Set(files.map((file) => fileExtension(file.name)))];
   }
 
   protected setStatus(status: StatusFilter): void {

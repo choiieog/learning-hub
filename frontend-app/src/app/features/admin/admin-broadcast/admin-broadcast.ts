@@ -7,7 +7,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 
 /** Số thông báo mỗi trang trong cột "Đã gửi gần đây". */
-const SENT_PAGE_SIZE = 5;
+const SENT_PAGE_SIZE = 3;
 
 /**
  * Gửi thông báo hàng loạt (admin).

@@ -107,10 +107,10 @@ export class DocumentViewerPage {
   });
   protected readonly backLabel = computed(() => {
     if (this.isAdmin()) {
-      return '← Về hàng chờ duyệt';
+      return 'Quay lại';
     }
 
-    return this.docId() ? '← Về tài liệu' : '← Về danh sách';
+    return this.docId() ? 'Quay lại' : 'Về danh sách';
   });
 
   protected readonly zoom = signal(1);
