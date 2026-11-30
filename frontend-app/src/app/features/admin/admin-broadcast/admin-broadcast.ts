@@ -121,7 +121,7 @@ export class AdminBroadcast {
         next: () => {
           this.revoking.set(false);
           this.revokeTarget.set(null);
-          this.toasts.success(`Đã thu hồi thông báo “${item.title}”.`);
+          this.toasts.success(`Đã xóa thông báo`);
           // Xoá tin cuối cùng của trang thì lùi về trang trước, còn lại nạp lại đúng trang đang xem.
           const emptyPage = this.sentItems().length === 1 && this.sentMeta().page > 1;
           this.loadSent(emptyPage ? this.sentMeta().page - 1 : this.sentMeta().page);
@@ -175,7 +175,7 @@ export class AdminBroadcast {
       .subscribe({
         next: (notification) => {
           this.submitting.set(false);
-          this.toasts.success(`Đã gửi “${notification.title}” tới mọi sinh viên.`);
+          this.toasts.success(`Đã gửi thông báo`);
           this.form.reset();
           this.loadSent(1);
         },

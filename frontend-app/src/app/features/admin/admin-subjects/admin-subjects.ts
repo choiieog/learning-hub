@@ -141,7 +141,7 @@ export class AdminSubjects implements OnInit {
       .subscribe({
         next: (subject) => {
           this.saving.set(false);
-          this.toasts.success(`Đã thêm môn ${subject.code} — ${subject.name}.`);
+          this.toasts.success(`Đã thêm môn ${subject.code} — ${subject.name}`);
           this.form.reset({ code: '', name: '' });
           this.formOpen.set(false);
           this.page.set(1);
@@ -179,7 +179,7 @@ export class AdminSubjects implements OnInit {
         next: () => {
           this.deleting.set(false);
           this.deleteTarget.set(null);
-          this.toasts.success(`Đã xoá môn ${target.code} khỏi cơ sở dữ liệu.`);
+          this.toasts.success(`Đã xoá môn "${target.code}"`);
           this.page.update((page) => Math.min(page, this.totalPages()));
           this.fetch();
         },

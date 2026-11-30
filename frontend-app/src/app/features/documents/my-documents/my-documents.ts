@@ -34,15 +34,15 @@ const STATUS_TABS: StatusTab[] = [
 const EMPTY_STATE: Record<StatusFilter, { title: string; hint: string }> = {
   ALL: {
     title: 'Bạn chưa chia sẻ tài liệu nào',
-    hint: 'Tài liệu gửi lên sẽ nằm ở đây kèm trạng thái duyệt.',
+    hint: 'Tài liệu gửi lên sẽ nằm ở đây kèm trạng thái duyệt',
   },
   PENDING: {
     title: 'Không có tài liệu nào đang chờ duyệt',
-    hint: 'Bài vừa gửi sẽ xuất hiện ở đây cho tới khi admin xử lý.',
+    hint: 'Bài vừa gửi sẽ xuất hiện ở đây cho tới khi admin xử lý',
   },
   APPROVED: {
     title: 'Chưa có tài liệu nào được duyệt',
-    hint: 'Tài liệu được duyệt sẽ hiển thị công khai với mọi sinh viên.',
+    hint: 'Tài liệu được duyệt sẽ hiển thị công khai với mọi sinh viên',
   },
 };
 

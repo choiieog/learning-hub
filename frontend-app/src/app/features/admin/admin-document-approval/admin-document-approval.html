@@ -80,9 +80,14 @@
             </p>
 
             <div class="approval-card__meta">
-              <span class="inline-flex items-center gap-1.5">
-                <span class="approval-card__avatar">{{ authorInitials(item.author.fullName) }}</span>
-                {{ item.author.fullName }}
+              <span class="inline-flex items-center gap-2">
+                <app-avatar
+                  [avatarUrl]="item.author.avatarUrl ?? null"
+                  [frameUrl]="item.author.avatarFrameUrl ?? null"
+                  [name]="item.author.fullName"
+                  [size]="20"
+                />
+                  {{ item.author.fullName }}
               </span>
               <span>{{ item.createdAt | date: 'dd/MM/yyyy' }}</span>
               <span>{{ item.viewCount }} lượt xem</span>

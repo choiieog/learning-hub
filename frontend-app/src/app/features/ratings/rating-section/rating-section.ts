@@ -137,7 +137,7 @@ export class RatingSection {
     const comment = this.comment().trim();
 
     if (stars < 1) {
-      this.toasts.error('Chọn số sao từ 1 đến 5 trước khi gửi.');
+      this.toasts.error('Chọn số sao từ 1 đến 5 trước khi gửi');
       return;
     }
 
@@ -152,7 +152,7 @@ export class RatingSection {
         next: () => {
           this.submitting.set(false);
           this.toasts.success(
-            editing ? 'Đã cập nhật đánh giá của bạn.' : 'Cảm ơn bạn đã đánh giá tài liệu.',
+            editing ? 'Đã cập nhật đánh giá của bạn' : 'Cảm ơn bạn đã đánh giá tài liệu',
           );
           this.load(this.documentId(), 1);
         },

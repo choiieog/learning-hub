@@ -17,6 +17,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { initials } from '../../../core/utils/format.util';
+import { Avatar } from '../../../shared/components/avatar/avatar';
 
 const PAGE_SIZE = 6;
 
@@ -37,7 +38,7 @@ const STATUS_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-admin-users',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, Avatar],
   templateUrl: './admin-users.html',
   styleUrl: './admin-users.css',
 })
@@ -235,7 +236,7 @@ export class AdminUsers implements OnInit {
   protected warn(user: AdminUserDetail): void {
     if (this.warnForm.invalid) {
       this.warnForm.markAllAsTouched();
-      this.warnError.set('Lý do cảnh báo phải có ít nhất 10 ký tự.');
+      this.warnError.set('Lý do cảnh báo phải có ít nhất 10 ký tự');
       return;
     }
 
@@ -253,7 +254,7 @@ export class AdminUsers implements OnInit {
           this.toasts.success(
             updated.status === 'BANNED'
               ? `Đã gửi cảnh báo thứ ${updated.warningCount}. Tài khoản đã bị khoá.`
-              : `Đã gửi cảnh báo thứ ${updated.warningCount} cho ${updated.fullName}.`,
+              : `Đã gửi cảnh báo thứ ${updated.warningCount} cho ${updated.fullName}`,
           );
           this.fetch(this.meta().page, false);
         },

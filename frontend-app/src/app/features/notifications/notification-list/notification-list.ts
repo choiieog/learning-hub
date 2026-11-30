@@ -177,7 +177,7 @@ export class NotificationList implements OnInit {
       .subscribe({
         next: () => {
           this.clearingAll.set(false);
-          this.toasts.success('Đã xoá tất cả thông báo.');
+          this.toasts.success('Đã xoá tất cả thông báo');
 
           if (this.meta().page > 1) {
             void this.router.navigate([], {
@@ -210,7 +210,7 @@ export class NotificationList implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.toasts.success(item.userId ? 'Đã xoá thông báo.' : 'Đã ẩn thông báo.');
+          this.toasts.success(item.userId ? 'Đã xoá thông báo' : 'Đã xóa thông báo');
           this.fetch(this.route.snapshot.queryParamMap);
         },
         error: (error: unknown) => this.errors.set(getApiErrorMessages(error)),

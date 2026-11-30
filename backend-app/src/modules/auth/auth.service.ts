@@ -307,7 +307,7 @@ export class AuthService {
     const session = await this.issueTokens(userId);
 
     return {
-      message: 'Đổi mật khẩu thành công. Các thiết bị khác đã bị đăng xuất.',
+      message: 'Đổi mật khẩu thành công',
       ...session,
     };
   }

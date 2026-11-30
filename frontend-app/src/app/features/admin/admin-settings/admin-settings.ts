@@ -76,8 +76,8 @@ export class AdminSettings implements OnInit {
           this.currentEnabled.set(settings.uploadsEnabled);
           this.toasts.success(
             settings.uploadsEnabled
-              ? 'Đã bật đăng tài liệu.'
-              : 'Đã tắt đăng tài liệu — sinh viên không tạo được bài mới.',
+              ? 'Đã bật đăng tài liệu'
+              : 'Đã tắt đăng tài liệu',
           );
         },
         error: (error: unknown) => {

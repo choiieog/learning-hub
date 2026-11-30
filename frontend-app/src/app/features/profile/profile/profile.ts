@@ -143,7 +143,7 @@ export class Profile implements OnInit {
           this.saving.set(false);
           this.user.set(user);
           this.fillForm();
-          this.toasts.success('Đã lưu hồ sơ.');
+          this.toasts.success('Đã lưu hồ sơ');
         },
         error: (error: unknown) => {
           this.saving.set(false);
@@ -166,7 +166,7 @@ export class Profile implements OnInit {
           this.user.set(user);
           this.auth.setCurrentUser(user);
           this.currentFrameId.set(user.avatarFrameId ?? null);
-          this.toasts.success(frameId ? 'Đã đổi khung avatar.' : 'Đã bỏ khung avatar.');
+          this.toasts.success(frameId ? 'Đã đổi khung avatar' : 'Đã bỏ khung avatar');
         },
         error: (error: unknown) => {
           this.savingFrame.set(false);
@@ -185,13 +185,13 @@ export class Profile implements OnInit {
     }
 
     if (!AVATAR_TYPES.includes(file.type)) {
-      this.avatarError.set('Chỉ nhận ảnh PNG, JPG hoặc WEBP.');
+      this.avatarError.set('Chỉ nhận ảnh PNG, JPG hoặc WEBP');
       input.value = '';
       return;
     }
 
     if (file.size > MAX_AVATAR_MB * 1024 * 1024) {
-      this.avatarError.set(`Ảnh tối đa ${MAX_AVATAR_MB} MB.`);
+      this.avatarError.set(`Ảnh tối đa ${MAX_AVATAR_MB} MB`);
       input.value = '';
       return;
     }
@@ -211,7 +211,7 @@ export class Profile implements OnInit {
               next: (user) => {
                 this.uploadingAvatar.set(false);
                 this.user.set(user);
-                this.toasts.success('Đã cập nhật ảnh đại diện.');
+                this.toasts.success('Đã cập nhật ảnh đại diện');
                 input.value = '';
               },
               error: (error: unknown) => {

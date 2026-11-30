@@ -116,10 +116,12 @@
               [attr.aria-pressed]="selected()?.id === user.id"
               (click)="selectUser(user.id)"
             >
-              <span class="users-item__avatar" aria-hidden="true">
-                {{ userInitials(user.fullName) }}
+              <span class="inline-flex items-center gap-2">
+                <app-avatar
+                  [avatarUrl]="user.avatarUrl ?? null"
+                  [name]="user.fullName"
+                />
               </span>
-
               <span class="min-w-0 flex-1">
                 <span class="flex flex-wrap items-center gap-2">
                   <span class="truncate text-sm font-semibold text-ink">
@@ -269,7 +271,7 @@
 
       @if (user.status === 'BANNED') {
         <p class="mt-4 rounded-[10px] bg-wash px-3 py-2.5 text-[13px] text-muted">
-          Tài khoản đã bị khoá — không gửi cảnh báo thêm được.
+          Tài khoản đã bị khoá — không gửi cảnh báo thêm được
         </p>
       } @else {
         <form class="users-warn users-detail__sec" [formGroup]="warnForm" (ngSubmit)="warn(user)" novalidate>

@@ -22,6 +22,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { DOCUMENT_STATUS_LABEL } from '../../../core/utils/document-status.util';
 import { fileExtension, formatFileSize, initials } from '../../../core/utils/format.util';
+import { Avatar } from '../../../shared/components/avatar/avatar';
 
 const PAGE_SIZE = 6;
 const MIN_REJECT_REASON = 10;
@@ -38,7 +39,7 @@ type StatusTab = { value: DocumentStatus; label: string };
 @Component({
   selector: 'app-admin-document-approval',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, Avatar],
   templateUrl: './admin-document-approval.html',
   styleUrl: './admin-document-approval.css',
 })
@@ -178,7 +179,7 @@ export class AdminDocumentApproval implements OnInit {
       .subscribe({
         next: () => {
           this.busyId.set(null);
-          this.toasts.success(`Đã duyệt "${item.title}" — tài liệu đã hiển thị công khai.`);
+          this.toasts.success(`Đã duyệt "${item.title}"`);
           this.selected.set(null);
           this.fetch(this.meta().page);
         },
@@ -214,7 +215,7 @@ export class AdminDocumentApproval implements OnInit {
     }
 
     if (reason.length < MIN_REJECT_REASON) {
-      this.rejectError.set(`Lý do cần ít nhất ${MIN_REJECT_REASON} ký tự để tác giả biết cần sửa gì.`);
+      this.rejectError.set(`Lý do cần ít nhất ${MIN_REJECT_REASON} ký tự`);
       return;
     }
 
@@ -229,7 +230,7 @@ export class AdminDocumentApproval implements OnInit {
           this.busyId.set(null);
           this.rejectTarget.set(null);
           this.rejectReason.set('');
-          this.toasts.success(`Đã từ chối, xoá "${target.title}" và gửi lý do cho tác giả.`);
+          this.toasts.success(`Đã xoá "${target.title}"`);
           this.selected.set(null);
           this.fetch(this.meta().page);
         },

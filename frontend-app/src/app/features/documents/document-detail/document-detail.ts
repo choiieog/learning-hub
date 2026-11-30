@@ -88,7 +88,7 @@ export class DocumentDetailPage implements OnInit {
     const id = this.documentId();
     if (!id) {
       this.loading.set(false);
-      this.errors.set(['Đường dẫn tài liệu không hợp lệ.']);
+      this.errors.set(['Đường dẫn tài liệu không hợp lệ']);
       return;
     }
 

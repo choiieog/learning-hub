@@ -92,10 +92,6 @@
       <!-- Quản trị viên không có cấp/EXP, thành tích hay xếp hạng — thay bằng lối vào các khu vực họ phụ trách. -->
       <div class="col-span-2 min-w-0 border-l border-line-soft pl-[22px] max-[1080px]:col-span-full max-[1080px]:border-t max-[1080px]:border-l-0 max-[1080px]:pt-4 max-[1080px]:pl-0">
         <p class="profile-block-title">Quyền quản trị</p>
-        <p class="mt-1 text-[11px] leading-relaxed text-muted">
-          Tài khoản quản trị không có cấp độ, thành tích hay xếp hạng.
-        </p>
-
         <div class="mt-3 grid grid-cols-3 gap-2 max-[720px]:grid-cols-1">
           <a routerLink="/admin/documents" class="profile-admin__link flex items-center gap-2.5 rounded-xl border border-line bg-white px-2.5 py-2.5 text-ink transition hover:border-mist hover:bg-wash">
             <span class="grid h-7 w-7 flex-none place-items-center rounded-lg bg-foam text-tide-deep" aria-hidden="true">
@@ -253,12 +249,13 @@
         </div>
 
         <div class="mt-6 flex flex-wrap items-center gap-3">
-          <button class="btn-primary w-auto" type="submit" [disabled]="saving()">
+          <button class="btn-primary w-auto" style="cursor: pointer;" type="submit" [disabled]="saving()">
             {{ saving() ? 'Đang lưu...' : 'Lưu thay đổi' }}
           </button>
           <button
             type="button"
             class="btn-secondary w-auto"
+            style="cursor: pointer;"
             [disabled]="saving()"
             (click)="reset()"
           >

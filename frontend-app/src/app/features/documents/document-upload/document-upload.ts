@@ -162,17 +162,17 @@ export class DocumentUpload implements OnInit {
     const subjectId = this.selectedSubjectId();
 
     if (title.length < MIN_TITLE_LENGTH) {
-      this.fail([`Tiêu đề cần ít nhất ${MIN_TITLE_LENGTH} ký tự.`]);
+      this.fail([`Tiêu đề cần ít nhất ${MIN_TITLE_LENGTH} ký tự `]);
       return;
     }
 
     if (!subjectId) {
-      this.fail(['Chọn môn học cho tài liệu.']);
+      this.fail(['Chọn môn học cho tài liệu']);
       return;
     }
 
     if (this.files().length === 0) {
-      this.fail(['Chọn ít nhất một file PDF, DOCX hoặc PPTX.']);
+      this.fail(['Chọn ít nhất một file PDF, DOCX hoặc PPTX']);
       return;
     }
 
@@ -189,19 +189,19 @@ export class DocumentUpload implements OnInit {
       const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
 
       if (!ALLOWED_EXTENSIONS.includes(extension)) {
-        problems.push(`"${file.name}": chỉ nhận file PDF, DOCX, PPTX.`);
+        problems.push(`"${file.name}": chỉ nhận file PDF, DOCX, PPTX`);
         continue;
       }
 
       if (file.size > MAX_FILE_BYTES) {
         problems.push(
-          `"${file.name}" nặng ${formatFileSize(file.size)} — vượt quá ${MAX_FILE_MB}MB.`,
+          `"${file.name}" nặng ${formatFileSize(file.size)} — vượt quá ${MAX_FILE_MB}MB`,
         );
         continue;
       }
 
       if (file.size === 0) {
-        problems.push(`"${file.name}" là file rỗng.`);
+        problems.push(`"${file.name}" là file rỗng`);
         continue;
       }
 
@@ -210,7 +210,7 @@ export class DocumentUpload implements OnInit {
       }
 
       if (selected.length >= MAX_FILES) {
-        problems.push(`Chỉ được chọn tối đa ${MAX_FILES} file.`);
+        problems.push(`Chỉ được chọn tối đa ${MAX_FILES} file`);
         break;
       }
 
@@ -317,13 +317,13 @@ export class DocumentUpload implements OnInit {
           this.description.set('');
           this.selectedSubjectId.set('');
           this.finish();
-          this.toasts.success('Đã gửi tài liệu để duyệt.');
+          this.toasts.success('Đã gửi tài liệu để duyệt');
           // Chủ bài xem được tài liệu PENDING của mình ở trang chi tiết.
           void this.router.navigate(['/documents', document.id]);
         },
         error: (error: unknown) => {
           const keepFiles =
-            'Các tệp đã tải lên vẫn được giữ — bấm "Gửi để duyệt" để thử lại mà không phải chọn lại tệp.';
+            'Các tệp đã tải lên vẫn được giữ — bấm "Gửi để duyệt" để thử lại mà không phải chọn lại tệp';
 
           this.fail(
             error instanceof TimeoutError ||
@@ -363,7 +363,7 @@ function uploadFailureMessage(error: unknown, fileName: string, timeoutMs: numbe
   }
 
   if (error instanceof HttpErrorResponse && error.status === 0) {
-    return [`Mất kết nối khi tải "${fileName}" — tệp này chưa được tải lên máy chủ.`];
+    return [`Mất kết nối khi tải "${fileName}" — tệp này chưa được tải lên máy chủ`];
   }
 
   return getApiErrorMessages(error);
