@@ -10,12 +10,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { DocumentStatus, DashboardOverview } from '../../../core/models';
-import { AuthService } from '../../../core/services/auth.service';
-import { DashboardService } from '../../../core/services/dashboard.service';
-import { getApiErrorMessages } from '../../../core/utils/api-error.util';
-import { DOCUMENT_STATUS_LABEL } from '../../../core/utils/document-status.util';
-import { fileExtension } from '../../../core/utils/format.util';
+import { DocumentStatus, DashboardOverview } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { DashboardService } from '../../core/services/dashboard.service';
+import { getApiErrorMessages } from '../../core/utils/api-error.util';
+import { DOCUMENT_STATUS_LABEL } from '../../core/utils/document-status.util';
+import { fileExtension } from '../../core/utils/format.util';
 
 interface Kpi {
   label: string;

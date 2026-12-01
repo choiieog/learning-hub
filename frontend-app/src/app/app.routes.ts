@@ -82,7 +82,7 @@ export const routes: Routes = [
         title: 'Tổng quan · Learning Hub',
         data: { breadcrumb: { label: 'Tổng quan' } },
         loadComponent: () =>
-          import('./features/dashboard/dashboard/dashboard').then((m) => m.Dashboard),
+          import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
         path: 'documents',
@@ -144,7 +144,7 @@ export const routes: Routes = [
         title: 'Bảng xếp hạng · Learning Hub',
         data: { breadcrumb: { label: 'Bảng xếp hạng' } },
         loadComponent: () =>
-          import('./features/leaderboard/leaderboard/leaderboard').then(
+          import('./features/leaderboard/leaderboard').then(
             (m) => m.Leaderboard,
           ),
       },
@@ -163,7 +163,7 @@ export const routes: Routes = [
         data: { breadcrumb: { label: 'Hồ sơ cá nhân' } },
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
-          import('./features/profile/profile/profile').then((m) => m.Profile),
+          import('./features/profile/profile').then((m) => m.Profile),
       },
       {
         path: 'profile/password',
@@ -175,7 +175,7 @@ export const routes: Routes = [
           ],
         },
         loadComponent: () =>
-          import('./features/profile/change-password/change-password').then(
+          import('./features/change-password/change-password').then(
             (m) => m.ChangePassword,
           ),
       },
@@ -264,7 +264,7 @@ export const routes: Routes = [
           ],
         },
         loadComponent: () =>
-          import('./features/profile/change-password/change-password').then(
+          import('./features/change-password/change-password').then(
             (m) => m.ChangePassword,
           ),
       },
@@ -274,7 +274,7 @@ export const routes: Routes = [
         data: { breadcrumb: { label: 'Hồ sơ cá nhân' } },
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
-          import('./features/profile/profile/profile').then((m) => m.Profile),
+          import('./features/profile/profile').then((m) => m.Profile),
       },
     ],
   },

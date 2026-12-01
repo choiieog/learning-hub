@@ -12,15 +12,15 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AvatarFrame, LeaderboardEntry, User } from '../../../core/models';
-import { AuthService } from '../../../core/services/auth.service';
-import { AvatarFrameService } from '../../../core/services/avatar-frame.service';
-import { GamificationService } from '../../../core/services/gamification.service';
-import { UploadService } from '../../../core/services/upload.service';
-import { ToastService } from '../../../core/services/toast.service';
-import { UserService } from '../../../core/services/user.service';
-import { getApiErrorMessages } from '../../../core/utils/api-error.util';
-import { Avatar } from '../../../shared/components/avatar/avatar';
+import { AvatarFrame, LeaderboardEntry, User } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
+import { AvatarFrameService } from '../../core/services/avatar-frame.service';
+import { GamificationService } from '../../core/services/gamification.service';
+import { UploadService } from '../../core/services/upload.service';
+import { ToastService } from '../../core/services/toast.service';
+import { UserService } from '../../core/services/user.service';
+import { getApiErrorMessages } from '../../core/utils/api-error.util';
+import { Avatar } from '../../shared/components/avatar/avatar';
 
 const MAX_AVATAR_MB = 5;
 const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];

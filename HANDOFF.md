@@ -125,22 +125,23 @@ Everything below was read from the repo unless marked **UNVERIFIED** (not re-run
             ├── features/
             │   ├── marketing/landing/
             │   ├── auth/{login,register,verify-email,forgot-password,reset-password}/
-            │   ├── dashboard/dashboard/
+            │   ├── change-password/
+            │   ├── dashboard/
             │   ├── documents/{document-list,document-detail,document-upload,my-documents,document-viewer}/
-            │   ├── leaderboard/leaderboard/
+            │   ├── leaderboard/
             │   ├── notifications/notification-list/
-            │   ├── profile/{profile,change-password}/
+            │   ├── profile/
             │   ├── ratings/rating-section/
             │   └── admin/{admin-dashboard,admin-documents? (admin-document-approval),admin-subjects,admin-users,admin-broadcast,admin-settings}/
             ├── layouts/{auth-layout,user-layout,admin-layout}/
-            └── shared/components/README.md     # (only a README; no shared components yet)
+            └── shared/{components/{avatar,breadcrumb},ui/warp-carousel}/
 ```
 
 ### Naming & patterns
 - Backend: feature module folder per domain, files `<name>.controller.ts`, `<name>.service.ts`, `<name>.module.ts`, DTOs in `dto/<verb>-<noun>.dto.ts`; unit tests `<file>.spec.ts` next to source; e2e in `test/<feature>.e2e-spec.ts`.
 - Backend layers: **controller (HTTP + guards) → service (Prisma + business rules) → PrismaService**. No repository layer, no facades.
 - Cross-cutting: `JwtAuthGuard` per controller/route, `RolesGuard` + `@Roles(Role.ADMIN)` for admin; `@CurrentUser()` decorator; `@RateLimit({limit, windowMs, message})`; errors thrown as Nest `HttpException`s, normalized globally.
-- Frontend: `core/` = singleton services/models/guards/interceptors; `features/<area>/<page>/` = one foldable-free standalone component trio (`*.ts`, `*.html`, `*.css`); `layouts/` = shells. Services are `@Injectable({providedIn:'root'})`, use `HttpClient` + `map(res => res.data)`, hold state in `signal()`.
+- Frontend: `core/` = singleton services/models/guards/interceptors; `features/<area>/<page>/` = one foldable-free standalone component trio (`*.ts`, `*.html`, `*.css`); khu vực chỉ có đúng một trang thì component nằm thẳng trong `features/<page>/` (`dashboard`, `leaderboard`, `profile`, `change-password`); `layouts/` = shells. Services are `@Injectable({providedIn:'root'})`, use `HttpClient` + `map(res => res.data)`, hold state in `signal()`.
 - Each backend module with non-obvious rules has a `README.md` in its folder (`gamification`, `notifications`, `ratings`, `settings`, `infra/mail`, `infra/prisma`, `infra/storage`) — **read those**; some are partially stale (see §7).
 
 ---
@@ -283,9 +284,9 @@ What that produced (all committed):
 |---|---|---|
 | `/` | public | `features/marketing/landing` |
 | `/auth/login`, `/auth/register`, `/auth/verify-email`, `/auth/forgot-password`, `/auth/reset-password` | `AuthLayout` + `guestGuard` | `features/auth/*` |
-| `/dashboard` | `UserLayout` + `authGuard` + `studentGuard` | `features/dashboard/dashboard` |
+| `/dashboard` | `UserLayout` + `authGuard` + `studentGuard` | `features/dashboard` |
 | `/documents`, `/documents/:id`, `/viewer`, `/upload`, `/my-documents` | same | `features/documents/*` |
-| `/leaderboard`, `/notifications`, `/profile`, `/profile/password` | same (`/profile` also `unsavedChangesGuard`) | `features/*` |
+| `/leaderboard`, `/notifications`, `/profile`, `/profile/password` | same (`/profile` also `unsavedChangesGuard`) | `features/leaderboard`, `features/notifications/notification-list`, `features/profile`, `features/change-password` |
 | `/admin/dashboard`, `/admin/subjects`, `/admin/documents`, `/admin/viewer`, `/admin/users`, `/admin/broadcast`, `/admin/settings` | `AdminLayout` + `authGuard` + `adminGuard` | `features/admin/*`, `features/documents/document-viewer` |
 | `**` | redirect → `/documents` | — |
 
@@ -379,7 +380,7 @@ Migrations (in order): `20261105172926_init`, `20261108043759_add_password_reset
     the “xoá mềm” comment on `DELETE /api/documents/:id`. Still open:
     `frontend-app/README.md` is untouched Angular CLI boilerplate.
 11. **No `@nestjs/config` / env schema validation** (`TODO(phase 1)` in `config/configuration.ts`); invalid values are handled per-field with fallbacks, which is deliberate but means typos can be silent.
-12. **`shared/components/README.md` is the only file there** — no shared presentational components yet; duplicated markup across feature pages is possible.
+12. **Shared components** exist (`shared/components/{avatar,breadcrumb}`, `shared/ui/warp-carousel`); markup duplicated across feature pages is still possible where no shared component exists.
 13. **`@nestjs/mau` `^0.2.6`** is listed in backend `devDependencies` and its purpose is **UNVERIFIED** (not imported anywhere obvious). Treat with suspicion before adding/removing.
 14. `tsconfig.build.tsbuildinfo` exists in `backend-app` (build artifact); don’t commit changes to it knowingly.
 15. `.env` exists in `backend-app/` (git-ignored). **Never read it into logs, never commit it, never paste its values into a handoff or chat.**

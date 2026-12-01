@@ -14,10 +14,10 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { AuthService } from '../../../core/services/auth.service';
-import { ToastService } from '../../../core/services/toast.service';
-import { getApiErrorMessages } from '../../../core/utils/api-error.util';
-import { passwordValidators } from '../../../core/validators/password.validator';
+import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
+import { getApiErrorMessages } from '../../core/utils/api-error.util';
+import { passwordValidators } from '../../core/validators/password.validator';
 
 /** `confirmPassword` phải trùng `newPassword`. */
 function passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
@@ -149,7 +149,7 @@ export class ChangePassword {
         },
         error: (error: unknown) => {
           this.submitting.set(false);
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
         },
       });
   }

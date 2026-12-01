@@ -9,10 +9,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LeaderboardResponse } from '../../../core/models';
-import { GamificationService } from '../../../core/services/gamification.service';
-import { getApiErrorMessages } from '../../../core/utils/api-error.util';
-import { Avatar } from '../../../shared/components/avatar/avatar';
+import { LeaderboardResponse } from '../../core/models';
+import { GamificationService } from '../../core/services/gamification.service';
+import { getApiErrorMessages } from '../../core/utils/api-error.util';
+import { Avatar } from '../../shared/components/avatar/avatar';
 
 const PAGE_SIZE = 10;
 

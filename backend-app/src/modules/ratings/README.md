@@ -17,5 +17,5 @@ Quy tắc:
 
 Còn lại (khi làm gamification): cộng EXP cho tác giả theo `ExpReason.RATING`.
 
-Frontend: `features/ratings/components/rating-section` (khối đánh giá trong trang chi tiết),
+Frontend: `features/ratings/rating-section` (khối đánh giá trong trang chi tiết),
 `core/services/rating.service.ts`, model `rating.model.ts`. Tác giả không thấy form đánh giá.
