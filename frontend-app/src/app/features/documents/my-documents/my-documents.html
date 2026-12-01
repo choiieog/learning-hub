@@ -18,20 +18,6 @@
   }
 </div>
 
-@if (success()) {
-  <div class="alert alert-success mt-6" role="status">
-    <p>{{ success() }}</p>
-  </div>
-}
-
-@if (errors().length > 0) {
-  <div class="alert alert-error mt-6" role="alert">
-    @for (error of errors(); track error) {
-      <p>{{ error }}</p>
-    }
-  </div>
-}
-
 @if (loading()) {
   <div class="mt-6 grid gap-4 grid-cols-3" aria-busy="true">
     @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {

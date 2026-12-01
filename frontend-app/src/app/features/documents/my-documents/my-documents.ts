@@ -12,7 +12,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { DocumentFile, DocumentStatus, DocumentSummary, PaginationMeta } from '../../../core/models';
 import { DocumentService } from '../../../core/services/document.service';
-import { getApiErrorMessages } from '../../../core/utils/api-error.util';
+import { ToastService } from '../../../core/services/toast.service';
+import { apiErrorMessage, getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { DOCUMENT_STATUS_LABEL } from '../../../core/utils/document-status.util';
 import { fileExtension } from '../../../core/utils/format.util';
 
@@ -62,6 +63,7 @@ const EMPTY_STATE: Record<StatusFilter, { title: string; hint: string }> = {
 export class MyDocuments implements OnInit {
   private readonly documentsApi = inject(DocumentService);
   private readonly route = inject(ActivatedRoute);
+  private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -75,8 +77,6 @@ export class MyDocuments implements OnInit {
     totalPages: 0,
   });
   protected readonly loading = signal(true);
-  protected readonly errors = signal<string[]>([]);
-  protected readonly success = signal('');
 
   protected readonly deleteTarget = signal<DocumentSummary | null>(null);
   protected readonly deleting = signal(false);
@@ -123,8 +123,6 @@ export class MyDocuments implements OnInit {
       return;
     }
 
-    this.success.set('');
-
     void this.router.navigate([], {
       relativeTo: this.route,
       replaceUrl: true,
@@ -147,7 +145,6 @@ export class MyDocuments implements OnInit {
   }
 
   protected askDelete(item: DocumentSummary): void {
-    this.success.set('');
     this.deleteError.set('');
     this.deleteTarget.set(item);
   }
@@ -177,12 +174,12 @@ export class MyDocuments implements OnInit {
         next: () => {
           this.deleting.set(false);
           this.deleteTarget.set(null);
-          this.success.set(`Đã xoá “${target.title}”.`);
+          this.toasts.success(`Đã xoá “${target.title}”`);
           this.fetch(this.meta().page);
         },
         error: (error: unknown) => {
           this.deleting.set(false);
-          this.deleteError.set(getApiErrorMessages(error).join(' '));
+          this.deleteError.set(apiErrorMessage(error));
         },
       });
   }
@@ -212,7 +209,6 @@ export class MyDocuments implements OnInit {
   private fetch(page: number): void {
     const status = this.status();
     this.loading.set(true);
-    this.errors.set([]);
 
     this.documentsApi
       .findMine({ status: status === 'ALL' ? undefined : status, page, limit: PAGE_SIZE })
@@ -237,7 +233,7 @@ export class MyDocuments implements OnInit {
         error: (error: unknown) => {
           this.items.set([]);
           this.meta.set({ page, limit: PAGE_SIZE, total: 0, totalPages: 0 });
-          this.errors.set(getApiErrorMessages(error));
+          this.toasts.errorFrom(getApiErrorMessages(error));
           this.loading.set(false);
         },
       });
