@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { API_BASE_URL } from '../constants/api.constants';
 import {
   AdminOverview,
+  AiDocumentReview,
   AdminSubjectSummary,
   AdminUserDetail,
   AdminUserSummary,
@@ -52,6 +53,13 @@ export class AdminService {
   rejectDocument(id: string, reason: string): Observable<{ id: string }> {
     return this.http
       .patch<ApiResponse<{ id: string }>>(`${this.baseUrl}/documents/${id}/reject`, { reason })
+      .pipe(map((res) => res.data));
+  }
+
+  /** Nhờ AI đọc tài liệu và trả checklist (chỉ chạy khi admin bấm). */
+  reviewDocument(id: string): Observable<AiDocumentReview> {
+    return this.http
+      .post<ApiResponse<AiDocumentReview>>(`${this.baseUrl}/documents/${id}/review`, {})
       .pipe(map((res) => res.data));
   }
 

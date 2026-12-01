@@ -205,6 +205,111 @@
             <p class="mt-4 text-sm text-muted">Tài liệu không có file đính kèm.</p>
           }
 
+          <!-- Trợ lý duyệt bài: chỉ chạy khi admin bấm, không tự duyệt/từ chối. -->
+          <section class="mt-4 rounded-xl border border-line bg-wash px-3 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
+                  Trợ lý duyệt bài
+                </p>
+                <p class="mt-0.5 text-[11px] text-muted">
+                  AI đọc file và gợi ý; quyết định vẫn là của admin.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="btn-secondary w-auto text-xs"
+                [disabled]="reviewLoading()"
+                (click)="runReview(item)"
+              >
+                {{ reviewLoading() ? 'Đang kiểm tra…' : review() ? 'Kiểm tra lại' : 'Nhờ AI kiểm tra' }}
+              </button>
+            </div>
+
+            @if (reviewError()) {
+              <p class="mt-2 text-sm text-danger" role="alert">{{ reviewError() }}</p>
+            }
+
+            @if (review(); as result) {
+              <div class="mt-3 max-h-64 space-y-3 overflow-y-auto border-t border-line pt-3 text-xs">
+                @if (result.summary) {
+                  <div>
+                    <p class="font-semibold text-ink">Tóm tắt</p>
+                    <p class="mt-1 leading-relaxed text-ink-soft">{{ result.summary }}</p>
+                  </div>
+                }
+
+                @if (result.descriptionMismatch.length > 0) {
+                  <div>
+                    <p class="font-semibold text-ink">Mô tả lệch nội dung</p>
+                    <ul class="mt-1 list-disc space-y-0.5 pl-4 text-ink-soft">
+                      @for (item of result.descriptionMismatch; track item) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                @if (result.missingFields.length > 0) {
+                  <div>
+                    <p class="font-semibold text-ink">Thông tin còn thiếu</p>
+                    <ul class="mt-1 list-disc space-y-0.5 pl-4 text-ink-soft">
+                      @for (item of result.missingFields; track item) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                @if (result.subjectSuggestion) {
+                  <p class="text-ink-soft">
+                    Gợi ý môn phù hợp:
+                    <strong class="text-ink">{{ result.subjectSuggestion }}</strong>
+                  </p>
+                }
+
+                @if (result.duplicateCandidates.length > 0) {
+                  <div>
+                    <p class="font-semibold text-ink">Có thể trùng tài liệu đã duyệt</p>
+                    <ul class="mt-1 space-y-1">
+                      @for (duplicate of result.duplicateCandidates; track duplicate.documentId) {
+                        <li>
+                          <a
+                            class="font-medium text-tide hover:underline"
+                            [routerLink]="['/admin/documents']"
+                            [queryParams]="{ documentId: duplicate.documentId, status: 'APPROVED' }"
+                          >
+                            {{ duplicate.title }}
+                          </a>
+                          <span class="text-muted">
+                            · {{ duplicate.score * 100 | number: '1.0-0' }}% giống
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                @if (result.riskFlags.length > 0) {
+                  <div class="rounded-lg border border-warning-line bg-warning-soft px-2.5 py-2 text-warning">
+                    <p class="font-semibold">Cần xem tay</p>
+                    <ul class="mt-1 list-disc space-y-0.5 pl-4">
+                      @for (flag of result.riskFlags; track flag) {
+                        <li>{{ flag }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                <p class="text-[10px] text-muted">
+                  {{ result.chunksAnalyzed }} đoạn đã đọc · {{ result.model }} · AI có thể sai,
+                  kiểm tra file gốc trước khi duyệt.
+                </p>
+              </div>
+            }
+          </section>
+
           <footer class="approval-preview__foot">
             @if (item.status !== 'APPROVED') {
               <button

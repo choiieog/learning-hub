@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastService } from './core/services/toast.service';
 
@@ -15,7 +23,7 @@ import { ToastService } from './core/services/toast.service';
   template: `
     <router-outlet />
 
-    <div class="toast-stack" aria-live="polite">
+    <div #toastStack class="toast-stack" aria-live="polite">
       @for (toast of toasts.toasts(); track toast.id) {
         <div
           class="toast"
@@ -212,4 +220,39 @@ import { ToastService } from './core/services/toast.service';
 })
 export class App {
   protected readonly toasts = inject(ToastService);
+  private readonly stack = viewChild<ElementRef<HTMLElement>>('toastStack');
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    const root = document.documentElement;
+
+    // Toast xếp chồng lên nhau từ góc dưới phải, cao bao nhiêu cũng được. FAB/panel của trợ lý AI
+    // đọc biến `--toast-stack-height` (đặt trên <html>) để luôn nằm trên toàn bộ chồng toast,
+    // không chỉ chừa chỗ cho một toast.
+    afterNextRender(() => {
+      const element = this.stack()?.nativeElement;
+
+      if (!element || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+
+      const publish = (): void => {
+        const height =
+          element.childElementCount > 0
+            ? element.getBoundingClientRect().height
+            : 0;
+
+        root.style.setProperty('--toast-stack-height', `${Math.ceil(height)}px`);
+      };
+
+      const observer = new ResizeObserver(publish);
+      observer.observe(element);
+      publish();
+
+      destroyRef.onDestroy(() => {
+        observer.disconnect();
+        root.style.removeProperty('--toast-stack-height');
+      });
+    });
+  }
 }

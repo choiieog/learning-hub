@@ -1,4 +1,5 @@
 export * from './admin.model';
+export * from './ai.model';
 
 export * from './api.model';
 export * from './avatar-frame.model';

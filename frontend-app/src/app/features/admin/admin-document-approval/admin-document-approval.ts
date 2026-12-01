@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
+  AiDocumentReview,
   DocumentFile,
   DocumentStatus,
   DocumentSummary,
@@ -39,7 +40,7 @@ type StatusTab = { value: DocumentStatus; label: string };
 @Component({
   selector: 'app-admin-document-approval',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, Avatar],
+  imports: [DatePipe, DecimalPipe, RouterLink, Avatar],
   templateUrl: './admin-document-approval.html',
   styleUrl: './admin-document-approval.css',
 })
@@ -71,6 +72,13 @@ export class AdminDocumentApproval implements OnInit {
   protected readonly rejectReason = signal('');
   protected readonly rejectError = signal('');
 
+  /** Kết quả "Nhờ AI kiểm tra" của tài liệu đang chọn (null = chưa chạy). */
+  protected readonly review = signal<AiDocumentReview | null>(null);
+  protected readonly reviewLoading = signal(false);
+  protected readonly reviewError = signal('');
+  /** Bỏ kết quả của tài liệu cũ nếu admin đổi lựa chọn khi request trước chưa xong. */
+  private reviewSeq = 0;
+
   /** Tối đa 5 số trang quanh trang hiện tại, giống phân trang thư viện. */
   protected readonly pages = computed(() => {
     const { page, totalPages } = this.meta();
@@ -101,11 +109,63 @@ export class AdminDocumentApproval implements OnInit {
 
     this.status.set(status);
     this.selected.set(null);
+    this.resetReview();
     this.fetch(1);
   }
 
   protected select(item: DocumentSummary): void {
+    if (this.selected()?.id === item.id) {
+      return;
+    }
+
+    this.resetReview();
     this.selected.set(item);
+  }
+
+  /**
+   * Gọi AI kiểm tra tài liệu đang chọn. Chỉ chạy khi admin bấm — mở trang hay
+   * chọn tài liệu không tốn hạn mức.
+   */
+  protected runReview(item: DocumentSummary): void {
+    if (this.reviewLoading()) {
+      return;
+    }
+
+    const seq = ++this.reviewSeq;
+    this.reviewLoading.set(true);
+    this.reviewError.set('');
+    this.review.set(null);
+
+    this.adminApi
+      .reviewDocument(item.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (review) => {
+          if (seq !== this.reviewSeq) {
+            return;
+          }
+
+          this.review.set(review);
+          this.reviewLoading.set(false);
+        },
+        error: (error: unknown) => {
+          if (seq !== this.reviewSeq) {
+            return;
+          }
+
+          const message = apiErrorMessage(error);
+          this.reviewError.set(message);
+          this.reviewLoading.set(false);
+          this.toasts.error(message);
+        },
+      });
+  }
+
+  private resetReview(): void {
+    this.reviewSeq += 1;
+    this.review.set(null);
+    this.reviewError.set('');
+    this.reviewLoading.set(false);
   }
 
   protected statusLabel(status: DocumentStatus): string {
@@ -168,6 +228,7 @@ export class AdminDocumentApproval implements OnInit {
           this.busyId.set(null);
           this.toasts.success(`Đã duyệt "${item.title}"`);
           this.selected.set(null);
+          this.resetReview();
           this.fetch(this.meta().page);
         },
         error: (error: unknown) => {
@@ -271,6 +332,7 @@ export class AdminDocumentApproval implements OnInit {
 
   private fetch(page: number): void {
     this.loading.set(true);
+    this.resetReview();
 
     this.adminApi
       .documents(this.moderationQuery(page))
