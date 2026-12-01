@@ -263,24 +263,9 @@
       </div>
     </section>
 
-    <!-- Dải định dạng: bố cục stats 3 cột, nội dung là định dạng tệp -->
-    <section class="border-y border-[#0E2A32]/10 bg-white" aria-label="Các định dạng tài liệu">
-      <div
-        class="mx-auto grid max-w-[1240px] grid-cols-1 divide-y divide-[#0E2A32]/10 px-6 md:grid-cols-3 md:divide-x md:divide-y-0"
-      >
-        @for (format of formats; track format.name; let i = $index) {
-          <div
-            class="reveal py-7 md:px-8 md:first:pl-0 md:last:pr-0"
-            appReveal
-            [style.--reveal-delay.ms]="i * 70"
-          >
-            <p class="text-[clamp(1.9rem,3vw,2.5rem)] font-semibold leading-none tracking-[-0.03em] text-[#0E2A32]">
-              {{ format.name }}
-            </p>
-            <p class="mt-2.5 text-[13px] leading-relaxed text-[#4A666C]">{{ format.description }}</p>
-          </div>
-        }
-      </div>
+    <!-- Dải định dạng: bố cục stats 3 cột -->
+    <section class="formats" aria-label="Định dạng tài liệu hỗ trợ">
+     <app-warp-carousel class="formats__carousel" background="#ffffff"></app-warp-carousel>
     </section>
 
     <!-- Tính năng: stage sticky đổi scene theo panel -->

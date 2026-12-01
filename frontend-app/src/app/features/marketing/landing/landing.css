@@ -295,3 +295,12 @@ summary::-webkit-details-marker {
     transition: none;
   }
 }
+
+/* WARP CAROUSEL  */
+.formats {
+  background: #fff;
+  border-block: 1px solid rgba(0, 0, 0, 0.06);
+}
+.formats__carousel {
+  height: clamp(400px, 38vw, 500px); /* cao hơn thì thẻ to hơn */
+}

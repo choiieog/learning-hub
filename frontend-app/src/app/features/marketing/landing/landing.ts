@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
+import { WarpCarouselComponent } from '../../../shared/ui/warp-carousel/warp-carousel.component';
 
 /**
  * Hiện dần phần tử khi cuộn tới (IntersectionObserver).
@@ -86,7 +87,7 @@ interface Feature {
 @Component({
   selector: 'app-landing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RevealOnScroll],
+  imports: [RouterLink, RevealOnScroll, WarpCarouselComponent],
   templateUrl: './landing.html',
   styleUrl: './landing.css',
 })
@@ -169,12 +170,6 @@ export class Landing {
     { type: 'PDF', title: 'Đề cương ôn tập Giải tích 1', subject: 'MAT1203 · Giải tích 1' },
     { type: 'DOCX', title: 'Kế thừa và đa hình trong OOP', subject: 'INT2204 · Lập trình hướng đối tượng' },
     { type: 'PPTX', title: 'Đề thi giữa kỳ CNPM 2024', subject: 'INT2208 · Công nghệ phần mềm' },
-  ];
-
-  protected readonly formats = [
-    { name: 'PDF', description: 'Bài giảng, đề cương và đề thi — mở đọc ngay trên web.' },
-    { name: 'DOCX', description: 'Ghi chú, bài tập và tài liệu soạn thảo của từng môn.' },
-    { name: 'PPTX', description: 'Slide thuyết trình, tài liệu ôn tập theo buổi học.' },
   ];
 
   protected readonly features: Feature[] = [
