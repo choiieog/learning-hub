@@ -7,12 +7,27 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  ActivatedRouteSnapshot,
+  NavigationEnd,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../core/services/auth.service';
 
+/** Link tĩnh, hoặc hàm nhận route hiện tại khi link phụ thuộc tham số URL (`?doc=...`). */
+export type BreadcrumbLink = string | ((route: ActivatedRouteSnapshot) => string | null);
+
 /** Một mắt của đường dẫn; mắt cuối (trang hiện tại) không có `link`. */
 export interface BreadcrumbCrumb {
+  label: string;
+  link?: BreadcrumbLink;
+}
+
+/** Mắt sau khi `link` đã được chốt thành chuỗi để template bind được `routerLink`. */
+interface ResolvedCrumb {
   label: string;
   link?: string;
 }
@@ -78,7 +93,7 @@ export class Breadcrumb {
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
 
-  protected readonly trail = signal<BreadcrumbCrumb[]>([]);
+  protected readonly trail = signal<ResolvedCrumb[]>([]);
   protected readonly homePath = computed(() =>
     this.auth.isAdmin() ? '/admin/dashboard' : '/dashboard',
   );
@@ -96,7 +111,7 @@ export class Breadcrumb {
   /** Gom `data.breadcrumb` từ các route đang active, từ ngoài vào trong. */
   private refresh(): void {
     let route = this.route.snapshot;
-    const trail: BreadcrumbCrumb[] = [];
+    const trail: ResolvedCrumb[] = [];
 
     while (route.firstChild) {
       route = route.firstChild;
@@ -106,9 +121,22 @@ export class Breadcrumb {
         continue;
       }
 
-      trail.push(...(Array.isArray(data) ? data : [data]));
+      const crumbs = Array.isArray(data) ? data : [data];
+      trail.push(
+        ...crumbs.map((crumb) => ({
+          label: crumb.label,
+          link: this.resolveLink(crumb.link, route),
+        })),
+      );
     }
 
     this.trail.set(trail);
+  }
+
+  private resolveLink(
+    link: BreadcrumbLink | undefined,
+    route: ActivatedRouteSnapshot,
+  ): string | undefined {
+    return typeof link === 'function' ? (link(route) ?? undefined) : link;
   }
 }

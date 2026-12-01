@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
@@ -113,6 +113,13 @@ export const routes: Routes = [
         data: {
           breadcrumb: [
             { label: 'Thư viện tài liệu', link: '/documents' },
+            {
+              label: 'Chi tiết tài liệu',
+              link: (route: ActivatedRouteSnapshot) => {
+                const docId = route.queryParamMap.get('doc');
+                return docId ? `/documents/${docId}` : null;
+              },
+            },
             { label: 'Xem tệp' },
           ],
         },
@@ -168,12 +175,7 @@ export const routes: Routes = [
       {
         path: 'profile/password',
         title: 'Đổi mật khẩu · Learning Hub',
-        data: {
-          breadcrumb: [
-            { label: 'Hồ sơ cá nhân', link: '/profile' },
-            { label: 'Đổi mật khẩu' },
-          ],
-        },
+        data: { breadcrumb: { label: 'Đổi mật khẩu' } },
         loadComponent: () =>
           import('./features/change-password/change-password').then(
             (m) => m.ChangePassword,
@@ -257,12 +259,7 @@ export const routes: Routes = [
       {
         path: 'profile/password',
         title: 'Đổi mật khẩu · Learning Hub',
-        data: {
-          breadcrumb: [
-            { label: 'Hồ sơ cá nhân', link: '/admin/profile' },
-            { label: 'Đổi mật khẩu' },
-          ],
-        },
+        data: { breadcrumb: { label: 'Đổi mật khẩu' } },
         loadComponent: () =>
           import('./features/change-password/change-password').then(
             (m) => m.ChangePassword,
