@@ -25,3 +25,6 @@ artifacts/
 docs/
 # script tiện ích ở gốc repo (backend-app/scripts/ là mã nguồn, phải commit)
 /scripts/
+
+# công cụ dev cục bộ (Postgres + pgvector chạy bằng micromamba, không commit)
+.devtools/
