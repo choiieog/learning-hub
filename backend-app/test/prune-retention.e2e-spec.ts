@@ -36,6 +36,7 @@ describe('Dọn dữ liệu theo retention (e2e)', () => {
   const viewIds: string[] = [];
   const notificationIds: string[] = [];
   const expLogIds: string[] = [];
+  const chatMessageIds: string[] = [];
 
   beforeAll(async () => {
     prisma = new PrismaService();
@@ -173,6 +174,38 @@ describe('Dọn dữ liệu theo retention (e2e)', () => {
       }),
     ]);
     expLogIds.push(...expLogs.map((log) => log.id));
+
+    const chatMessages = await Promise.all([
+      // Lịch sử chat cũ hơn mốc → xoá cả câu hỏi lẫn câu trả lời.
+      prisma.chatMessage.create({
+        data: {
+          userId,
+          role: 'user',
+          content: 'Câu hỏi cũ về chuỗi số',
+          documentIds: [],
+          createdAt: old,
+        },
+      }),
+      prisma.chatMessage.create({
+        data: {
+          userId,
+          role: 'assistant',
+          content: 'Câu trả lời cũ',
+          documentIds: [],
+          createdAt: old,
+        },
+      }),
+      prisma.chatMessage.create({
+        data: {
+          userId,
+          role: 'user',
+          content: 'Câu hỏi mới',
+          documentIds: [],
+          createdAt: recent,
+        },
+      }),
+    ]);
+    chatMessageIds.push(...chatMessages.map((message) => message.id));
   });
 
   afterAll(async () => {
@@ -184,6 +217,9 @@ describe('Dọn dữ liệu theo retention (e2e)', () => {
     });
     await prisma.documentView.deleteMany({ where: { id: { in: viewIds } } });
     await prisma.expLog.deleteMany({ where: { id: { in: expLogIds } } });
+    await prisma.chatMessage.deleteMany({
+      where: { id: { in: chatMessageIds } },
+    });
     await prisma.document.deleteMany({ where: { id: documentId } });
     await prisma.subject.deleteMany({ where: { id: subjectId } });
     await prisma.user.deleteMany({ where: { id: { in: [userId, readerId] } } });
@@ -207,6 +243,7 @@ describe('Dọn dữ liệu theo retention (e2e)', () => {
       notificationReadDays: days,
       personalNotificationDays: days,
       expLogDays: days,
+      chatMessageDays: days,
       now,
     });
 
@@ -216,6 +253,7 @@ describe('Dọn dữ liệu theo retention (e2e)', () => {
     expect(result.broadcasts.reads).toBeGreaterThanOrEqual(2);
     expect(result.personalNotifications.deleted).toBeGreaterThanOrEqual(1);
     expect(result.expLogs.deleted).toBeGreaterThanOrEqual(1);
+    expect(result.chatMessages.deleted).toBeGreaterThanOrEqual(2);
 
     const [, edgeView, recentView] = viewIds;
     const remainingViews = await prisma.documentView.findMany({
@@ -252,5 +290,12 @@ describe('Dọn dữ liệu theo retention (e2e)', () => {
       select: { id: true },
     });
     expect(remainingLogs.map((row) => row.id)).toEqual([freshLogId]);
+
+    const [, , freshChatId] = chatMessageIds;
+    const remainingChats = await prisma.chatMessage.findMany({
+      where: { id: { in: chatMessageIds } },
+      select: { id: true },
+    });
+    expect(remainingChats.map((row) => row.id)).toEqual([freshChatId]);
   });
 });

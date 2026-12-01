@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { TRANSACTION_OPTIONS } from '../../common/constants/transaction.constants';
@@ -17,6 +18,7 @@ import { vietnamDayKey } from '../../common/utils/day-key.util';
 import { ExpReason, Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { StorageService } from '../../infra/storage/storage.service';
+import { AiIndexService } from '../ai/ai-index.service';
 import { EXP_RULES } from '../gamification/gamification.constants';
 import { GamificationService } from '../gamification/gamification.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -122,12 +124,15 @@ export interface PaginatedDocuments {
  */
 @Injectable()
 export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly gamification: GamificationService,
     private readonly settings: SettingsService,
     private readonly storage: StorageService,
+    private readonly aiIndex: AiIndexService,
   ) {}
 
   /** GET /api/documents — chỉ tài liệu APPROVED. */
@@ -374,6 +379,10 @@ export class DocumentsService {
       return document;
     }, TRANSACTION_OPTIONS);
 
+    // Index cho trợ lý AI sau khi đã commit: bài đã duyệt không được rollback
+    // chỉ vì Gemini lỗi hay thiếu key.
+    await this.indexForAi(updated.id);
+
     return this.toDetail(updated, { viewCountedToday: false });
   }
 
@@ -449,6 +458,26 @@ export class DocumentsService {
     await this.deleteStoredFiles(document.files.map((file) => file.publicId));
 
     return { id: documentId };
+  }
+
+  /**
+   * Tạo index AI cho tài liệu vừa duyệt. Lỗi được nuốt (chỉ log) vì duyệt bài là
+   * nghiệp vụ chính; tài liệu có thể index bù bằng `npm run ai:index`.
+   */
+  private async indexForAi(documentId: string): Promise<void> {
+    try {
+      const result = await this.aiIndex.indexDocument(documentId);
+
+      if (result.status === 'skipped') {
+        this.logger.warn(
+          `Chưa index được tài liệu ${documentId} cho trợ lý AI: ${result.reason ?? 'không rõ'}`,
+        );
+      }
+    } catch (error) {
+      this.logger.error(
+        `Lỗi index trợ lý AI cho tài liệu ${documentId}: ${String(error)}`,
+      );
+    }
   }
 
   /** Admin tắt "cho phép đăng tài liệu" trong cấu hình hệ thống → chặn tạo bài mới. */

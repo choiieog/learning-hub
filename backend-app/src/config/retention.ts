@@ -1,9 +1,10 @@
-/** Cửa sổ retention của bốn bảng trong job dọn dữ liệu, tính bằng ngày. */
+/** Cửa sổ retention của các bảng trong job dọn dữ liệu, tính bằng ngày. */
 export interface RetentionWindows {
   documentViewDays: number;
   notificationReadDays: number;
   personalNotificationDays: number;
   expLogDays: number;
+  chatMessageDays: number;
 }
 
 type RetentionEnv = Partial<
@@ -11,7 +12,8 @@ type RetentionEnv = Partial<
     | 'DOCUMENT_VIEW_RETENTION_DAYS'
     | 'NOTIFICATION_READ_RETENTION_DAYS'
     | 'PERSONAL_NOTIFICATION_RETENTION_DAYS'
-    | 'EXP_LOG_RETENTION_DAYS',
+    | 'EXP_LOG_RETENTION_DAYS'
+    | 'CHAT_MESSAGE_RETENTION_DAYS',
     string
   >
 >;
@@ -48,5 +50,7 @@ export function retentionWindowsFromEnv(
       180,
     ),
     expLogDays: retentionDays(env.EXP_LOG_RETENTION_DAYS, 180),
+    // Ngắn hơn các bảng khác: lịch sử chat chỉ hữu ích trong học kỳ hiện tại.
+    chatMessageDays: retentionDays(env.CHAT_MESSAGE_RETENTION_DAYS, 90),
   };
 }

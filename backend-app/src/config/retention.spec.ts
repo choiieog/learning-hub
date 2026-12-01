@@ -25,6 +25,7 @@ describe('retentionWindowsFromEnv', () => {
       NOTIFICATION_READ_RETENTION_DAYS: '60',
       PERSONAL_NOTIFICATION_RETENTION_DAYS: '90',
       EXP_LOG_RETENTION_DAYS: '120',
+      CHAT_MESSAGE_RETENTION_DAYS: '45',
     });
 
     expect(windows).toEqual({
@@ -32,15 +33,17 @@ describe('retentionWindowsFromEnv', () => {
       notificationReadDays: 60,
       personalNotificationDays: 90,
       expLogDays: 120,
+      chatMessageDays: 45,
     });
   });
 
-  it('thiếu cả bốn biến thì mỗi cửa sổ dùng 180', () => {
+  it('thiếu biến thì mỗi cửa sổ dùng mặc định (chat 90, còn lại 180)', () => {
     expect(retentionWindowsFromEnv({})).toEqual({
       documentViewDays: 180,
       notificationReadDays: 180,
       personalNotificationDays: 180,
       expLogDays: 180,
+      chatMessageDays: 90,
     });
   });
 });

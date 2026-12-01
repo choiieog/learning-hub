@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AiModule } from '../ai/ai.module';
 import { DocumentsModule } from '../documents/documents.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { SettingsModule } from '../settings/settings.module';
@@ -17,7 +18,14 @@ import { AdminUsersController } from './admin-users.controller';
  * Bảo vệ: @UseGuards(JwtAuthGuard, RolesGuard) + @Roles(Role.ADMIN) ở từng controller.
  */
 @Module({
-  imports: [UsersModule, SubjectsModule, DocumentsModule, NotificationsModule, SettingsModule],
+  imports: [
+    UsersModule,
+    SubjectsModule,
+    DocumentsModule,
+    NotificationsModule,
+    SettingsModule,
+    AiModule, // AI kiểm tra tài liệu trước khi duyệt (POST /api/admin/documents/:id/review)
+  ],
   controllers: [
     AdminDashboardController,
     AdminDocumentsController,

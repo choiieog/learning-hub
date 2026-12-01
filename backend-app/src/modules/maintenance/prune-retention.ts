@@ -4,12 +4,12 @@ import { Prisma } from '../../generated/prisma/client';
 import type { PrismaService } from '../../infra/prisma/prisma.service';
 
 /**
- * Chỉ cần bốn delegate này, nhờ vậy test truyền được Prisma thật (hoặc mock) mà không
+ * Chỉ cần năm delegate này, nhờ vậy test truyền được Prisma thật (hoặc mock) mà không
  * phải dựng cả `PrismaService`.
  */
 type RetentionPrisma = Pick<
   PrismaService,
-  'documentView' | 'notificationRead' | 'notification' | 'expLog'
+  'documentView' | 'notificationRead' | 'notification' | 'expLog' | 'chatMessage'
 >;
 
 export interface PruneRetentionOptions extends RetentionWindows {
@@ -23,6 +23,7 @@ export interface PruneRetentionResult {
   broadcasts: { cutoff: Date; reads: number; deleted: number };
   personalNotifications: { cutoff: Date; deleted: number };
   expLogs: { cutoff: Date; deleted: number };
+  chatMessages: { cutoff: Date; deleted: number };
 }
 
 /**
@@ -35,6 +36,8 @@ export interface PruneRetentionResult {
  *   badge "chưa đọc" hiện lại với tin từ nửa năm trước.
  * - Thông báo cá nhân: chỉ xoá tin **đã đọc**; tin chưa đọc thì giữ vì người dùng còn chưa xem.
  * - `ExpLog`: chỉ là sổ đối soát, điểm/level nằm ở `User.exp`/`User.level`.
+ * - `ChatMessage`: xoá cả câu hỏi lẫn câu trả lời cũ hơn mốc. Hạn mức ngày chỉ đếm tin
+ *   `role=user` của hôm nay nên dọn tin cũ không reset hạn mức của ai.
  */
 export async function pruneRetentionData(
   prisma: RetentionPrisma,
@@ -73,6 +76,11 @@ export async function pruneRetentionData(
     where: { userId: { not: null }, readAt: { lt: personalCutoff } },
   });
 
+  const chatCutoff = cutoffBefore(windows.chatMessageDays, windows.now);
+  const chatMessages = await prisma.chatMessage.deleteMany({
+    where: { createdAt: { lt: chatCutoff } },
+  });
+
   return {
     documentViews: { cutoff: viewCutoff, deleted: documentViews.count },
     broadcasts: { cutoff: readCutoff, reads, deleted: broadcasts.count },
@@ -81,5 +89,6 @@ export async function pruneRetentionData(
       deleted: personalNotifications.count,
     },
     expLogs: { cutoff: expCutoff, deleted: expLogs.count },
+    chatMessages: { cutoff: chatCutoff, deleted: chatMessages.count },
   };
 }

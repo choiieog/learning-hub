@@ -78,6 +78,7 @@ model User {
   uploadedFiles   UploadedFile[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  chatMessages            ChatMessage[]
 
   @@index([role, status])
   @@index([level, exp])
@@ -145,6 +146,7 @@ model Document {
   views         DocumentView[]
   ratings       Rating[]
   uploadedFiles UploadedFile[]
+  chunks        DocumentChunk[]
 
   @@index([status, publishedAt])
   @@index([subjectId, status])
@@ -300,4 +302,49 @@ model SystemSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+///
+/// Đoạn văn bản của tài liệu đã duyệt, kèm vector embedding (pgvector) để tìm theo ngữ nghĩa.
+///
+/// `embedding` là kiểu native `vector(1536)` nên Prisma khai báo `Unsupported`: cột này
+/// không đọc/ghi được qua `create`/`update`, chỉ qua `$executeRaw`/`$queryRaw` trong
+/// `modules/ai/ai-index.service.ts` và `modules/ai/ai-search.service.ts`.
+/// Xoá tài liệu thì chunk bị dọn theo cascade.
+///
+model DocumentChunk {
+  id         String                     @id @default(uuid())
+  documentId String
+  /// 0-based, duy nhất trong một tài liệu
+  chunkIndex Int
+  /// Nội dung sạch để trích dẫn (không chứa phần tiêu đề đã ghép lúc embedding)
+  content    String                     @db.Text
+  /// Số token ước lượng (4 ký tự ≈ 1 token) — dùng để cắt context khi chat
+  tokenCount Int
+  embedding  Unsupported("vector(1536)")?
+  createdAt  DateTime                   @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+}
+
+///
+/// Một lượt hội thoại với trợ lý AI (phase 1: sinh viên hỏi đáp về tài liệu).
+/// Chỉ lưu của chính người dùng và xoá được; `documentIds` là các tài liệu đã trích dẫn
+/// để frontend dựng lại card link sau khi tải lịch sử.
+///
+model ChatMessage {
+  id          String   @id @default(uuid())
+  userId      String
+  /// 'user' | 'assistant' — để String thay vì enum để thêm loại mới không phải migrate.
+  role        String
+  content     String   @db.Text
+  documentIds String[]
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

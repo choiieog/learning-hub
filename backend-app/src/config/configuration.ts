@@ -38,6 +38,23 @@ export interface AppConfiguration {
     uploadDir: string;
     maxUploadSizeMb: number;
   };
+  /**
+   * Trợ lý AI (Google Gemini). `apiKey` null = chưa cấu hình: các endpoint AI tắt,
+   * phần còn lại của app vẫn chạy bình thường.
+   */
+  ai: {
+    apiKey: string | null;
+    /** Model embedding; đổi model phải re-index (`npm run ai:index -- --all`). */
+    embedModel: string;
+    /** Số chiều vector, phải khớp cột `vector(1536)` trong DB. */
+    embedDimensions: number;
+    /** Model chat rẻ nhất đang dùng; tên model hay đổi nên cấu hình qua env. */
+    chatModel: string;
+    /** Số tin mỗi user được gửi mỗi ngày. */
+    dailyMessageLimit: number;
+    /** Số chunk đưa vào context của một câu trả lời. */
+    topK: number;
+  };
   /** Giới hạn request theo IP cho các route nhạy cảm (xem `RateLimitGuard`). */
   rateLimit: {
     /** true khi chạy sau reverse proxy để Express đọc X-Forwarded-For. */
@@ -48,6 +65,8 @@ export interface AppConfiguration {
     register: { limit: number; windowMs: number };
     resendVerification: { limit: number; windowMs: number };
     documentCreate: { limit: number; windowMs: number };
+    /** Chat AI: chặn spam theo IP trước khi trừ hạn mức ngày của user. */
+    aiChat: { limit: number; windowMs: number };
   };
   /**
    * Redis cho rate limit khi chạy nhiều instance (null = dùng bộ đếm trong RAM).
@@ -173,6 +192,15 @@ function loadConfiguration(): AppConfiguration {
       uploadDir: process.env.UPLOAD_DIR ?? './uploads',
       maxUploadSizeMb: Number(process.env.MAX_UPLOAD_SIZE_MB ?? 20),
     },
+    ai: {
+      apiKey: process.env.GEMINI_API_KEY?.trim() || null,
+      embedModel:
+        process.env.AI_EMBED_MODEL?.trim() || 'gemini-embedding-001',
+      embedDimensions: positiveInt(process.env.AI_EMBED_DIM, 1536),
+      chatModel: process.env.AI_CHAT_MODEL?.trim() || 'gemini-3.5-flash-lite',
+      dailyMessageLimit: positiveInt(process.env.AI_DAILY_MESSAGE_LIMIT, 20),
+      topK: positiveInt(process.env.AI_TOP_K, 6),
+    },
     rateLimit: {
       trustProxy: process.env.TRUST_PROXY === 'true',
       login: {
@@ -194,6 +222,10 @@ function loadConfiguration(): AppConfiguration {
       documentCreate: {
         limit: positiveInt(process.env.RATE_LIMIT_DOCUMENT_MAX, 10),
         windowMs: minutesToMs(process.env.RATE_LIMIT_DOCUMENT_WINDOW_MIN, 60),
+      },
+      aiChat: {
+        limit: positiveInt(process.env.RATE_LIMIT_AI_CHAT_MAX, 10),
+        windowMs: minutesToMs(process.env.RATE_LIMIT_AI_CHAT_WINDOW_MIN, 1),
       },
     },
     redisUrl: process.env.REDIS_URL?.trim()

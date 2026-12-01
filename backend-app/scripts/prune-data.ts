@@ -59,6 +59,12 @@ async function main(): Promise<void> {
       `(trước ${pruned.personalNotifications.cutoff.toISOString()}).`,
   );
 
+  console.log(
+    `ChatMessage: xoá ${pruned.chatMessages.deleted} tin nhắn AI cũ hơn ` +
+      `${windows.chatMessageDays} ngày ` +
+      `(trước ${pruned.chatMessages.cutoff.toISOString()}).`,
+  );
+
   await prisma.$disconnect();
 }
 
