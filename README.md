@@ -11,8 +11,9 @@ Mỗi lượt xem được ghi nhận (tăng `viewCount`), làm nền tảng cho
 | --- | --- |
 | Frontend (`frontend-app`) | Angular 21 (standalone + signals), Tailwind CSS v4, Vitest |
 | Backend (`backend-app`) | NestJS 12 (Express 5), TypeScript, Jest |
-| Database | PostgreSQL + Prisma 7 (migration đầu tiên đã áp dụng) |
+| Database | PostgreSQL + pgvector (bảng `DocumentChunk`) + Prisma 7 (migration đã áp dụng) |
 | Lưu file | `StorageService` + driver `local` (`UPLOAD_DIR`, phục vụ `/api/files/...`) |
+| Trợ lý AI | Google Gemini — `gemini-embedding-001` (1536 chiều) + `gemini-3.5-flash-lite`, gọi từ backend |
 
 ## Quy ước giao diện (UI convention)
 
@@ -28,10 +29,21 @@ Mỗi lượt xem được ghi nhận (tăng `viewCount`), làm nền tảng cho
 - Xác thực: đăng ký → xác thực email → đăng nhập/refresh → đổi mật khẩu → quên mật khẩu qua email (token 1 giờ, dùng một lần),
   kèm UI đăng nhập/đăng ký/xác thực email/quên mật khẩu/đặt lại mật khẩu.
 - Tài liệu: danh sách + tìm kiếm/lọc/sắp xếp, chi tiết có đếm lượt xem, **xem trước PDF/DOCX ngay trên web**, đăng tài liệu (1–3 file), **đã chia sẻ** (trạng thái duyệt, xoá hẳn kèm đánh giá).
-- Admin: duyệt/từ chối (kèm lý do)/xoá bài, xem trước file của bài chờ duyệt ngay trên web, gửi & thu hồi thông báo chung; tác giả nhận thông báo trong chuông và trang `/notifications`, xoá được thông báo cá nhân.
+- Admin: duyệt/từ chối (kèm lý do)/xoá bài, xem trước file của bài chờ duyệt ngay trên web, **nhờ AI kiểm tra bài trước khi duyệt** (tóm tắt, mô tả lệch nội dung, thông tin thiếu, tài liệu có thể trùng, gợi ý môn, cảnh báo), gửi & thu hồi thông báo chung; tác giả nhận thông báo trong chuông và trang `/notifications`, xoá được thông báo cá nhân.
+- Trợ lý AI cho sinh viên: nút nổi ở góc dưới phải, hỏi bằng tiếng Việt, trả lời stream từ tài liệu **đã duyệt** kèm thẻ trích dẫn link `/documents/:id`; lịch sử lưu theo tài khoản, hạn mức 20 câu/ngày (giờ Việt Nam).
 
 `StorageService` đã có driver `local` và mail đã hỗ trợ `MAIL_DRIVER=smtp` (nodemailer). Còn lại: driver cloud
 (Cloudinary/S3) chờ tài khoản dịch vụ.
+
+## Trợ lý AI (Google Gemini)
+
+- Key và tên model **chỉ nằm ở backend** (`backend-app/.env`): `GEMINI_API_KEY`, `AI_EMBED_MODEL`,
+  `AI_EMBED_DIM=1536`, `AI_CHAT_MODEL`, `AI_DAILY_MESSAGE_LIMIT`, `AI_TOP_K`,
+  `RATE_LIMIT_AI_CHAT_MAX/WINDOW_MIN`. Thiếu key thì tính năng AI trả 503, phần còn lại của app vẫn chạy.
+- Database cần extension `vector` (migration `20261201180000_ai_document_chunks` đã bật và tạo index HNSW).
+- Tài liệu được index **sau khi admin duyệt** (`documentsService.approve()` gọi `indexForAi()`, lỗi AI không chặn việc duyệt).
+  Nạp lại toàn bộ: `npm run ai:index` (chỉ tài liệu chưa có chunk) hoặc `npm run ai:index -- --all` (đổi model/chunking).
+- Lịch sử chat được dọn bởi job `npm run db:prune` theo `CHAT_MESSAGE_RETENTION_DAYS` (mặc định 90).
 
 ## Chạy dự án
 
@@ -42,6 +54,7 @@ npm ci
 cp .env.example .env        # sửa DATABASE_URL trỏ tới PostgreSQL của bạn
 npm run db:migrate          # tạo & áp migration (lần đầu)
 npm run db:seed             # admin@learninghub.local / Admin@12345 + 5 môn học
+npm run ai:index            # (tuỳ chọn) index tài liệu đã duyệt — cần GEMINI_API_KEY
 npm run start:dev
 
 # Frontend — http://localhost:4200

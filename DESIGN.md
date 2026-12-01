@@ -147,6 +147,48 @@ privacy panel, FAQ and dark CTA follow the existing tidal system.
   subjects reveal a delete action in their entry; subjects with documents do not show a dead
   disabled button. The catalogue falls back to a single column below 1280px.
 - All admin pages use the same panels, fields, pills and destructive red.
+- Document approval carries a **Trợ lý duyệt bài** block between the file list and the footer
+  actions: a `wash` ground with a `line` hairline, an 11px uppercase muted label, one
+  `btn-secondary` trigger (`Nhờ AI kiểm tra` → `Đang kiểm tra…` → `Kiểm tra lại`) and, once run, a
+  scrollable checklist (summary, description mismatch, missing fields, subject suggestion,
+  possible duplicates as tide links with a match percentage, and a warning-toned “Cần xem tay”
+  box). It is advice only, never an approve/reject control, and it runs only on click.
+
+### Study assistant — floating panel
+
+- A 48px ink-to-tide rounded-square FAB sits at the bottom-right of the student shell, 26px from
+  the right edge. It turns into a white `line`-bordered close button while open.
+- **Toast clearance is measured, not guessed.** The app root observes the shared toast stack and
+  publishes `--toast-stack-height` on `<html>`; the FAB sits at `26px + var(--toast-stack-height)`
+  (≈10px above the top toast) and the panel at `FAB + 60px`. Any number of stacked toasts — one,
+  two, three — is cleared, and both elements glide down again as toasts expire.
+- The 384px panel opens directly above the FAB (12px gap), 22px radius, white ground, `line`
+  border and one soft ink shadow,
+  `max-height: min(620px, max(240px, 100vh − 220px − var(--toast-stack-height)))` so the shifted
+  panel never climbs into the topbar and never collapses below 240px.
+- **The panel is a movable window.** Dragging its header (cursor `grab`, `touch-action: none`)
+  detaches it from the corner into free `left/top` placement; the header’s trash and close buttons
+  are excluded from the drag. Placement is clamped at 8px margins so the whole panel stays on
+  screen, and a moved panel takes `max-height: min(620px, 100vh − 16px)` up front — height is
+  reserved before the history finishes loading, so a tall conversation never pushes it past the
+  bottom edge. A window resize re-clamps instead of leaving it off-screen. The last placement is
+  saved to `localStorage` (`ai-chat-placement`, written once the drag ends) and restored on the
+  next page load; corrupt or missing values fall back to the anchored corner, and every open
+  re-runs the clamp so a smaller window never hides the panel. The FAB stays in the corner.
+- **Double-clicking the header returns the panel** to its default anchored corner and deletes the
+  stored placement (`localStorage.removeItem`); the header tooltip says so. A plain click on the
+  header no longer pins or saves anything — placement is written only after a real drag.
+  Header: a 30px `foam` “AI” mark, 13px title, 11px muted subtitle, clear-history and close icon
+  buttons. Body scrolls; composer and a 9.5px footnote (“AI có thể sai…”) stay pinned.
+- Message bubbles: user = ink ground, white text, right-aligned; assistant = `wash` ground with a
+  `line-soft` border. Streaming shows a blinking caret or three pulsing mist dots. Citations are a
+  dashed-top block labelled “Tài liệu liên quan” with one white card per document (title in
+  tide-deep, subject and ★ rating in muted) linking to `/documents/:id`.
+- Quota and assistant errors use a warning-toned or danger-toned strip inside the panel; network
+  and 5xx failures also raise the shared toast. Empty state offers three suggestion chips.
+- Accessibility: `role="dialog" aria-modal="false"`, `aria-live` on the answer area, `Esc`
+  closes, focus returns to the FAB, and reduced-motion removes the panel entry, caret and dot
+  animations. No new palette colours or radii are introduced for this surface.
 
 ## Components
 
@@ -157,7 +199,9 @@ privacy panel, FAQ and dark CTA follow the existing tidal system.
 `.topbar-popover`, `.account-menu-trigger`, `.account-menu-panel`, `.kpi-strip`, `.kpi`,
 `.kpi-*`, `.rank-row`, `.rank-bar`, `.data-table`, `.data-row`, `.file-mark`, `.empty-state`,
 `.field-input`, `.btn-primary`, `.btn-secondary`, `.alert-*` are defined in
-`frontend-app/src/styles.css`. The dashboard
+`frontend-app/src/styles.css`. The AI surfaces own a scoped `.ai-*` vocabulary
+(`.ai-fab`, `.ai-panel`, `.ai-bubble`, `.ai-cite`, `.ai-chip`, …) in
+`features/ai-chat/ai-chat.css`; use it only there. The dashboard
 uses its own scoped vocabulary (`.dash-*`) for cards, gauges and bars; use it only on the two
 overview pages so the rest of the app keeps the flatter panel system.
 
