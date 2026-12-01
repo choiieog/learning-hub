@@ -19,7 +19,7 @@ import {
 } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { getApiErrorMessages } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { DOCUMENT_STATUS_LABEL } from '../../../core/utils/document-status.util';
 import { fileExtension, formatFileSize, initials } from '../../../core/utils/format.util';
 import { Avatar } from '../../../shared/components/avatar/avatar';
@@ -70,19 +70,6 @@ export class AdminDocumentApproval implements OnInit {
   protected readonly rejectTarget = signal<DocumentSummary | null>(null);
   protected readonly rejectReason = signal('');
   protected readonly rejectError = signal('');
-
-  protected readonly rangeLabel = computed(() => {
-    const meta = this.meta();
-
-    if (meta.total === 0) {
-      return '0 tài liệu';
-    }
-
-    const from = (meta.page - 1) * meta.limit + 1;
-    const to = Math.min(meta.page * meta.limit, meta.total);
-
-    return `${from}–${to} trong ${meta.total} tài liệu`;
-  });
 
   /** Tối đa 5 số trang quanh trang hiện tại, giống phân trang thư viện. */
   protected readonly pages = computed(() => {
@@ -185,7 +172,7 @@ export class AdminDocumentApproval implements OnInit {
         },
         error: (error: unknown) => {
           this.busyId.set(null);
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
         },
       });
   }
@@ -236,7 +223,7 @@ export class AdminDocumentApproval implements OnInit {
         },
         error: (error: unknown) => {
           this.busyId.set(null);
-          this.rejectError.set(getApiErrorMessages(error).join(' '));
+          this.rejectError.set(apiErrorMessage(error));
         },
       });
   }
@@ -323,7 +310,7 @@ export class AdminDocumentApproval implements OnInit {
           this.items.set([]);
           this.selected.set(null);
           this.meta.set({ page, limit: PAGE_SIZE, total: 0, totalPages: 0 });
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
           this.loading.set(false);
         },
       });

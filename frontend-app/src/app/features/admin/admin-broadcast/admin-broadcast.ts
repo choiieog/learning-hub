@@ -48,20 +48,6 @@ export class AdminBroadcast {
     this.loadSent(1);
   }
 
-  /** "X–Y trong N thông báo" theo đúng pattern phân trang của thư viện. */
-  protected readonly sentRange = computed(() => {
-    const meta = this.sentMeta();
-
-    if (meta.total === 0) {
-      return '0 thông báo';
-    }
-
-    const from = (meta.page - 1) * meta.limit + 1;
-    const to = Math.min(meta.page * meta.limit, meta.total);
-
-    return `${from}–${to} trong ${meta.total} thông báo`;
-  });
-
   /** Tối đa 5 số trang quanh trang hiện tại. */
   protected readonly sentPages = computed(() => {
     const { page, totalPages } = this.sentMeta();
@@ -84,7 +70,7 @@ export class AdminBroadcast {
           this.loadingSent.set(false);
         },
         error: (error: unknown) => {
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
           this.loadingSent.set(false);
         },
       });
@@ -128,7 +114,7 @@ export class AdminBroadcast {
         },
         error: (error: unknown) => {
           this.revoking.set(false);
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
         },
       });
   }
@@ -181,7 +167,7 @@ export class AdminBroadcast {
         },
         error: (error: unknown) => {
           this.submitting.set(false);
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
         },
       });
   }

@@ -201,13 +201,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.profile-achievement__note {
-  margin-top: 2px;
-  padding-left: 22px;
-  color: var(--color-muted);
-  font-size: 10.5px;
-}
-
 /* Mọi ô khung cùng chiều cao: luôn có dòng trạng thái thứ ba. */
 .profile-frame {
   display: flex;

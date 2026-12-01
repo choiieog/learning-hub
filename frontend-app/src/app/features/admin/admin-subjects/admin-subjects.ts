@@ -14,7 +14,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminSubjectSummary } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { getApiErrorMessages } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, getApiErrorMessages } from '../../../core/utils/api-error.util';
 
 /** Danh mục môn ít khi dài, nhưng vẫn chia trang để mục lục không kéo dài vô tận. */
 const PAGE_SIZE = 9;
@@ -62,18 +62,6 @@ export class AdminSubjects implements OnInit {
     const end = Math.min(total, start + 4);
 
     return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
-  });
-  protected readonly rangeLabel = computed(() => {
-    const total = this.subjects().length;
-
-    if (total === 0) {
-      return '0 môn';
-    }
-
-    const from = (this.page() - 1) * PAGE_SIZE + 1;
-    const to = Math.min(this.page() * PAGE_SIZE, total);
-
-    return `${from}–${to} trong ${total} môn`;
   });
 
   private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
@@ -149,7 +137,7 @@ export class AdminSubjects implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
         },
       });
   }
@@ -185,7 +173,7 @@ export class AdminSubjects implements OnInit {
         },
         error: (error: unknown) => {
           this.deleting.set(false);
-          this.deleteError.set(getApiErrorMessages(error).join(' '));
+          this.deleteError.set(apiErrorMessage(error));
         },
       });
   }
@@ -203,7 +191,7 @@ export class AdminSubjects implements OnInit {
           this.loading.set(false);
         },
         error: (error: unknown) => {
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
           this.loading.set(false);
         },
       });

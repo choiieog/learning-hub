@@ -19,7 +19,7 @@ import { GamificationService } from '../../core/services/gamification.service';
 import { UploadService } from '../../core/services/upload.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UserService } from '../../core/services/user.service';
-import { getApiErrorMessages } from '../../core/utils/api-error.util';
+import { apiErrorMessage, getApiErrorMessages } from '../../core/utils/api-error.util';
 import { Avatar } from '../../shared/components/avatar/avatar';
 
 const MAX_AVATAR_MB = 5;
@@ -170,7 +170,7 @@ export class Profile implements OnInit {
         },
         error: (error: unknown) => {
           this.savingFrame.set(false);
-          this.frameError.set(getApiErrorMessages(error).join(' '));
+          this.frameError.set(apiErrorMessage(error));
         },
       });
   }
@@ -216,14 +216,14 @@ export class Profile implements OnInit {
               },
               error: (error: unknown) => {
                 this.uploadingAvatar.set(false);
-                this.avatarError.set(getApiErrorMessages(error).join(' '));
+                this.avatarError.set(apiErrorMessage(error));
                 input.value = '';
               },
             });
         },
         error: (error: unknown) => {
           this.uploadingAvatar.set(false);
-          this.avatarError.set(getApiErrorMessages(error).join(' '));
+          this.avatarError.set(apiErrorMessage(error));
           input.value = '';
         },
       });

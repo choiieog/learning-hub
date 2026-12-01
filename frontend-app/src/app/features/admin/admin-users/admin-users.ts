@@ -15,7 +15,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { AdminUserDetail, AdminUserSummary, PaginationMeta } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { getApiErrorMessages } from '../../../core/utils/api-error.util';
+import { apiErrorMessage, getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { initials } from '../../../core/utils/format.util';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 
@@ -62,19 +62,6 @@ export class AdminUsers implements OnInit {
   });
   protected readonly warning = signal(false);
   protected readonly warnError = signal<string | null>(null);
-
-  protected readonly rangeLabel = computed(() => {
-    const meta = this.meta();
-
-    if (meta.total === 0) {
-      return '0 tài khoản';
-    }
-
-    const from = (meta.page - 1) * meta.limit + 1;
-    const to = Math.min(meta.page * meta.limit, meta.total);
-
-    return `${from}–${to} trong ${meta.total} tài khoản`;
-  });
 
   /** Tối đa 5 số trang quanh trang hiện tại, giống các trang khác. */
   protected readonly pages = computed(() => {
@@ -227,7 +214,7 @@ export class AdminUsers implements OnInit {
           this.loadingDetail.set(false);
         },
         error: (error: unknown) => {
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
           this.loadingDetail.set(false);
         },
       });
@@ -260,7 +247,7 @@ export class AdminUsers implements OnInit {
         },
         error: (error: unknown) => {
           this.warning.set(false);
-          this.warnError.set(getApiErrorMessages(error).join(' '));
+          this.warnError.set(apiErrorMessage(error));
         },
       });
   }
@@ -298,7 +285,7 @@ export class AdminUsers implements OnInit {
           }
         },
         error: (error: unknown) => {
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
           this.loading.set(false);
         },
       });

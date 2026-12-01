@@ -33,6 +33,20 @@ describe('ToastService', () => {
     ]);
   });
 
+  it('errorFrom gộp các message API thành một toast và bỏ message rỗng', () => {
+    toasts.errorFrom(['Mật khẩu hiện tại không đúng.', '']);
+
+    expect(toasts.toasts()).toHaveLength(1);
+    expect(toasts.toasts()[0].tone).toBe('error');
+    expect(toasts.toasts()[0].message).toBe('Mật khẩu hiện tại không đúng.');
+  });
+
+  it('errorFrom không tạo toast khi không có message', () => {
+    toasts.errorFrom([]);
+
+    expect(toasts.toasts()).toHaveLength(0);
+  });
+
   it('chỉ thay thế khi trùng cả nội dung lẫn loại', () => {
     toasts.success('Máy chủ gặp lỗi.');
     toasts.error('Máy chủ gặp lỗi.');

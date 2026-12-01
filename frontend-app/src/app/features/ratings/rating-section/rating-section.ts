@@ -158,7 +158,7 @@ export class RatingSection {
         },
         error: (error: unknown) => {
           this.submitting.set(false);
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
         },
       });
   }
@@ -185,7 +185,7 @@ export class RatingSection {
           this.loading.set(false);
         },
         error: (error: unknown) => {
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
           this.loading.set(false);
         },
       });

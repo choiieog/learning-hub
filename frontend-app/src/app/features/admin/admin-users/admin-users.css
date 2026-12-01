@@ -185,23 +185,6 @@
   background: var(--color-foam);
 }
 
-.users-item__avatar {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--color-mist);
-  color: var(--color-tide-deep);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.users-item.is-active .users-item__avatar {
-  background: var(--color-marine);
-}
-
 .users-item__chevron {
   width: 16px;
   height: 16px;

@@ -84,7 +84,7 @@ export class DocumentUpload implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (subjects) => this.subjects.set(subjects),
-        error: (error: unknown) => this.fail(getApiErrorMessages(error)),
+        error: (error: unknown) => this.toasts.errorFrom(getApiErrorMessages(error)),
       });
   }
 
@@ -162,17 +162,17 @@ export class DocumentUpload implements OnInit {
     const subjectId = this.selectedSubjectId();
 
     if (title.length < MIN_TITLE_LENGTH) {
-      this.fail([`Tiêu đề cần ít nhất ${MIN_TITLE_LENGTH} ký tự `]);
+      this.toasts.errorFrom([`Tiêu đề cần ít nhất ${MIN_TITLE_LENGTH} ký tự `]);
       return;
     }
 
     if (!subjectId) {
-      this.fail(['Chọn môn học cho tài liệu']);
+      this.toasts.errorFrom(['Chọn môn học cho tài liệu']);
       return;
     }
 
     if (this.files().length === 0) {
-      this.fail(['Chọn ít nhất một file PDF, DOCX hoặc PPTX']);
+      this.toasts.errorFrom(['Chọn ít nhất một file PDF, DOCX hoặc PPTX']);
       return;
     }
 
@@ -218,7 +218,7 @@ export class DocumentUpload implements OnInit {
     }
 
     this.files.set(selected);
-    this.fail(problems);
+    this.toasts.errorFrom(problems);
   }
 
   /**
@@ -253,7 +253,7 @@ export class DocumentUpload implements OnInit {
         },
         error: (error: unknown) => {
           const done = this.uploaded().length;
-          this.fail([
+          this.toasts.errorFrom([
             ...uploadFailureMessage(error, next.name, UPLOAD_TIMEOUT_MS),
             done > 0
               ? `Đã tải xong ${done}/${this.files().length} file. Bấm "Gửi để duyệt" để chỉ tải tiếp các file còn lại.`
@@ -325,7 +325,7 @@ export class DocumentUpload implements OnInit {
           const keepFiles =
             'Các tệp đã tải lên vẫn được giữ — bấm "Gửi để duyệt" để thử lại mà không phải chọn lại tệp';
 
-          this.fail(
+          this.toasts.errorFrom(
             error instanceof TimeoutError ||
               (error instanceof HttpErrorResponse && error.status === 0)
               ? [`Không tạo được tài liệu vì kết nối bị ngắt. ${keepFiles}`]
@@ -334,15 +334,6 @@ export class DocumentUpload implements OnInit {
           this.finish();
         },
       });
-  }
-
-  /** Lỗi hiện thành một toast nổi (gộp cả cụm) thay vì alert trong trang. */
-  private fail(messages: string[]): void {
-    const text = messages.filter(Boolean).join(' ');
-
-    if (text) {
-      this.toasts.error(text);
-    }
   }
 
   private finish(): void {

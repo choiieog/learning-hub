@@ -35,6 +35,11 @@ export function getApiErrorMessages(error: unknown): string[] {
   return [GENERIC_MESSAGE];
 }
 
+/** The same messages as one line, for inline spots (dialogs, form errors). */
+export function apiErrorMessage(error: unknown): string {
+  return getApiErrorMessages(error).join(' ');
+}
+
 /** Machine-readable code from the API envelope, e.g. EMAIL_NOT_VERIFIED. */
 export function getApiErrorCode(error: unknown): string | null {
   if (!(error instanceof HttpErrorResponse)) {

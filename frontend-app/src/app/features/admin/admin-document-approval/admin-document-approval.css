@@ -75,18 +75,6 @@
   font-size: 11.5px;
 }
 
-.approval-card__avatar {
-  display: grid;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--color-foam);
-  color: var(--color-muted);
-  font-size: 9px;
-  font-weight: 600;
-}
-
 .approval-file-chip {
   border-radius: 5px;
   background: var(--color-foam);

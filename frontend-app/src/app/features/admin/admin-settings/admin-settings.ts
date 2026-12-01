@@ -46,7 +46,7 @@ export class AdminSettings implements OnInit {
           this.loading.set(false);
         },
         error: (error: unknown) => {
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
           this.loading.set(false);
         },
       });
@@ -82,7 +82,7 @@ export class AdminSettings implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.toasts.error(getApiErrorMessages(error).join(' '));
+          this.toasts.errorFrom(getApiErrorMessages(error));
         },
       });
   }

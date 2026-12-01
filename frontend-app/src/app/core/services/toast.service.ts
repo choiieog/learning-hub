@@ -37,6 +37,15 @@ export class ToastService {
     this.push(message, 'error', duration);
   }
 
+  /** Lỗi từ API (mảng message) → một toast gộp, bỏ message rỗng. */
+  errorFrom(messages: string[], duration = ERROR_TTL_MS): void {
+    const text = messages.filter(Boolean).join(' ');
+
+    if (text) {
+      this.error(text, duration);
+    }
+  }
+
   dismiss(id: number): void {
     this.clearTimer(id);
     this.items.update((current) => current.filter((toast) => toast.id !== id));
