@@ -119,6 +119,7 @@
               <span class="inline-flex items-center gap-2">
                 <app-avatar
                   [avatarUrl]="user.avatarUrl ?? null"
+                  [frameUrl]="user.avatarFrameUrl ?? null"
                   [name]="user.fullName"
                 />
               </span>
@@ -208,11 +209,12 @@
       @for (user of selectedUsers(); track user.id) {
       <div class="users-detail__body">
       <div class="flex items-start gap-3">
-        <span
-          class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-foam text-base font-semibold text-tide-deep"
-          aria-hidden="true"
-          >{{ userInitials(user.fullName) }}</span
-        >
+        <app-avatar
+          [avatarUrl]="user.avatarUrl ?? null"
+          [frameUrl]="user.avatarFrameUrl ?? null"
+          [name]="user.fullName"
+          [size]="48"
+        />
         <div class="min-w-0">
           <h2 class="truncate text-base font-semibold text-ink">{{ user.fullName }}</h2>
           <p class="mt-0.5 truncate text-sm text-muted">{{ user.email }}</p>

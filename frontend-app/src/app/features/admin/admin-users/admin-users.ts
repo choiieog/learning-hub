@@ -16,7 +16,6 @@ import { AdminUserDetail, AdminUserSummary, PaginationMeta } from '../../../core
 import { AdminService } from '../../../core/services/admin.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { apiErrorMessage, getApiErrorMessages } from '../../../core/utils/api-error.util';
-import { initials } from '../../../core/utils/format.util';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 
 const PAGE_SIZE = 6;
@@ -116,10 +115,6 @@ export class AdminUsers implements OnInit {
 
         this.writeUrl(1);
       });
-  }
-
-  protected userInitials(fullName: string): string {
-    return initials(fullName);
   }
 
   protected statusLabel(status: string): string {

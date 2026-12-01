@@ -43,6 +43,7 @@ const ADMIN_USER_SELECT = {
   email: true,
   fullName: true,
   avatarUrl: true,
+  avatarFrame: { select: { assetUrl: true } },
   role: true,
   status: true,
   warningCount: true,
@@ -85,6 +86,8 @@ export interface AdminUserSummary {
   email: string;
   fullName: string;
   avatarUrl: string | null;
+  /** Khung avatar đang dùng — null khi sinh viên chưa chọn khung. */
+  avatarFrameUrl: string | null;
   role: string;
   status: string;
   warningCount: number;
@@ -490,6 +493,7 @@ function toAdminUserSummary(user: {
   email: string;
   fullName: string;
   avatarUrl: string | null;
+  avatarFrame: { assetUrl: string } | null;
   role: string;
   status: string;
   warningCount: number;
@@ -498,6 +502,10 @@ function toAdminUserSummary(user: {
   createdAt: Date;
   _count: { documents: number };
 }): AdminUserSummary {
-  const { _count, ...rest } = user;
-  return { ...rest, documentCount: _count.documents };
+  const { _count, avatarFrame, ...rest } = user;
+  return {
+    ...rest,
+    avatarFrameUrl: avatarFrame?.assetUrl ?? null,
+    documentCount: _count.documents,
+  };
 }

@@ -34,6 +34,8 @@ export interface AdminUserSummary {
   email: string;
   fullName: string;
   avatarUrl?: string | null;
+  /** Khung avatar đang dùng — null khi sinh viên chưa chọn khung. */
+  avatarFrameUrl?: string | null;
   role: UserRole;
   status: UserStatus;
   warningCount: number;
