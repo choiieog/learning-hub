@@ -1,19 +1,23 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
+import type { AnimationItem } from 'lottie-web';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { AiCitation, AiCitationCard, AiHistoryMessage } from '../../core/models';
 import { AiChatError, AiService } from '../../core/services/ai.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { getApiErrorMessages } from '../../core/utils/api-error.util';
 
@@ -34,19 +38,38 @@ interface ChatMessageVm {
 /** Code backend trả khi user hết lượt hỏi trong ngày. */
 const DAILY_LIMIT_CODE = 'AI_DAILY_LIMIT';
 
-/** Vị trí panel người dùng đã kéo, để lần tải trang sau mở đúng chỗ. */
-const PLACEMENT_STORAGE_KEY = 'ai-chat-placement';
+interface FabPosition {
+  x: number;
+  y: number;
+}
 
-/** Cách mép khi kéo panel; trùng với 8px trong `clamp` của CSS. */
+/** Cách mép khi kéo; trùng với 8px trong `clamp` của CSS. */
 const PANEL_MARGIN = 8;
+const PANEL_WIDTH = 384;
 /** `max-height` của panel — trùng với giá trị trong `ai-chat.css`. */
 const PANEL_MAX_HEIGHT = 620;
 const PANEL_MIN_HEIGHT = 240;
 
-/** Đọc vị trí đã lưu; dữ liệu hỏng/không có thì trả `null` (panel dính góc như mặc định). */
-function loadPlacement(): PanelPlacement | null {
+/** Vùng bấm quanh con bot (trùng `.ai-fab` trong `ai-chat.css`). */
+const FAB_SIZE = 112;
+const FAB_MARGIN = 8;
+/**
+ * Vị trí bot chỉ nhớ trong **phiên đăng nhập hiện tại**: `sessionStorage` (đóng tab là quên)
+ * và kèm `userId`, nên đăng xuất / đăng nhập tài khoản khác là bot về góc mặc định.
+ */
+const FAB_STORAGE_KEY = 'ai-fab-position';
+
+interface StoredFabPosition extends FabPosition {
+  userId: string;
+}
+
+function loadFabPosition(userId: string | null): FabPosition | null {
+  if (!userId) {
+    return null;
+  }
+
   try {
-    const raw = window.localStorage.getItem(PLACEMENT_STORAGE_KEY);
+    const raw = window.sessionStorage.getItem(FAB_STORAGE_KEY);
 
     if (!raw) {
       return null;
@@ -58,15 +81,13 @@ function loadPlacement(): PanelPlacement | null {
       return null;
     }
 
-    const { left, top, maxHeight } = value as Record<string, unknown>;
+    const { userId: storedId, x, y } = value as Record<string, unknown>;
 
-    if (typeof left !== 'number' || typeof top !== 'number' || typeof maxHeight !== 'number') {
+    if (storedId !== userId || typeof x !== 'number' || typeof y !== 'number') {
       return null;
     }
 
-    return Number.isFinite(left) && Number.isFinite(top) && Number.isFinite(maxHeight)
-      ? { left, top, maxHeight }
-      : null;
+    return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
   } catch {
     return null;
   }
@@ -94,6 +115,7 @@ function loadPlacement(): PanelPlacement | null {
 })
 export class AiChat {
   private readonly ai = inject(AiService);
+  private readonly auth = inject(AuthService);
   private readonly toasts = inject(ToastService);
 
   private readonly injector = inject(Injector);
@@ -101,8 +123,19 @@ export class AiChat {
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly composer = viewChild<ElementRef<HTMLTextAreaElement>>('composer');
   private readonly fab = viewChild<ElementRef<HTMLButtonElement>>('fab');
+  private readonly botSlot = viewChild<ElementRef<HTMLElement>>('bot');
+  private readonly destroyRef = inject(DestroyRef);
   private abort: AbortController | null = null;
   private historyLoaded = false;
+  private botAnimation: AnimationItem | null = null;
+  /** Panel lớn lên (lịch sử về, câu trả lời dài ra) thì neo lại để không tràn lên con bot. */
+  private panelObserver: ResizeObserver | null = null;
+  private panelHeight = 0;
+  /** `false` sau khi người dùng tự kéo panel: đừng tự neo lại làm mất chỗ họ đặt. */
+  private panelAnchored = true;
+
+  /** Animation Lottie đã vẽ xong chưa — chưa xong thì giữ icon tia sáng cũ. */
+  protected readonly botReady = signal(false);
 
   protected readonly open = signal(false);
   protected readonly messages = signal<ChatMessageVm[]>([]);
@@ -112,9 +145,24 @@ export class AiChat {
   protected readonly error = signal<string | null>(null);
   protected readonly quotaExhausted = signal(false);
   protected readonly confirmClear = signal(false);
-  /** Vị trí panel sau khi người dùng kéo; `null` = vẫn dính góc dưới phải như mặc định. */
-  protected readonly placement = signal<PanelPlacement | null>(loadPlacement());
-  private drag: {
+  /** Vị trí panel; mỗi lần mở đều được đặt cạnh con bot. */
+  protected readonly placement = signal<PanelPlacement | null>(null);
+  /** Vị trí con bot; `null` = giữ mặc định góc dưới phải của CSS. */
+  protected readonly fabPos = signal<FabPosition | null>(
+    loadFabPosition(this.auth.currentUser()?.id ?? null),
+  );
+  /** Tài khoản đang giữ vị trí bot — đổi tài khoản/đăng xuất thì xoá vị trí đã nhớ. */
+  private fabUserId: string | null = this.auth.currentUser()?.id ?? null;
+  private fabDrag: {
+    pointerId: number;
+    startX: number;
+    startY: number;
+    x: number;
+    y: number;
+    moved: boolean;
+  } | null = null;
+  /** Vừa kéo xong thì cú `click` đi kèm không được mở panel. */
+  private fabMoved = false;  private drag: {
     pointerId: number;
     startX: number;
     startY: number;
@@ -124,17 +172,53 @@ export class AiChat {
     moved: boolean;
   } | null = null;
 
-  protected readonly suggestions = [
-    'Tài liệu ôn thi môn Giải tích 2 có những chương nào?',
-    'Tìm đề cương môn Cấu trúc dữ liệu và giải thuật',
-    'Có tài liệu nào về đạo hàm riêng không?',
-  ];
+  /** Cùng một panel cho hai vai trò: chỉ khác lời chào, gợi ý và cách mở trích dẫn. */
+  protected readonly isAdmin = this.auth.isAdmin;
+
+  protected readonly suggestions = computed(() =>
+    this.isAdmin()
+      ? [
+          'Tài liệu đang chờ duyệt nào thiếu mô tả?',
+          'Tìm tài liệu trùng chủ đề Giải tích 2',
+          'Tóm tắt nội dung bài đang chờ duyệt',
+        ]
+      : [
+          'Tài liệu ôn thi môn Giải tích 2 có những chương nào?',
+          'Tìm đề cương môn Cấu trúc dữ liệu và giải thuật',
+          'Có tài liệu nào về đạo hàm riêng không?',
+        ],
+  );
 
   protected readonly canSend = computed(
     () => this.draft().trim().length >= 2 && !this.sending() && !this.quotaExhausted(),
   );
 
+  constructor() {
+    afterNextRender(() => void this.mountBot(), { injector: this.injector });
+    this.destroyRef.onDestroy(() => {
+      this.botAnimation?.destroy();
+      this.panelObserver?.disconnect();
+    });
+
+    // Đăng xuất hoặc đăng nhập tài khoản khác = phiên mới → bot về góc mặc định.
+    effect(() => {
+      const userId = this.auth.currentUser()?.id ?? null;
+
+      if (userId !== this.fabUserId) {
+        this.fabUserId = userId;
+        this.clearFabPosition();
+      }
+    });
+  }
+
+  /** Một cú bấm lên bot: mở chat, hoặc đóng nếu đang mở. */
   protected toggle(): void {
+    // Kéo thả xong trình duyệt vẫn bắn `click`; bỏ qua để không mở panel ngoài ý muốn.
+    if (this.fabMoved) {
+      this.fabMoved = false;
+      return;
+    }
+
     if (this.open()) {
       this.close();
     } else {
@@ -142,10 +226,71 @@ export class AiChat {
     }
   }
 
+  /** Giữ chuột/ngón tay trên con bot để kéo nó đi bất kỳ đâu. */
+  protected startFabDrag(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+
+    const element = this.fab()?.nativeElement;
+
+    if (!element) {
+      return;
+    }
+
+    const rect = element.getBoundingClientRect();
+    this.fabMoved = false;
+    this.fabDrag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: rect.left,
+      y: rect.top,
+      moved: false,
+    };
+    element.setPointerCapture(event.pointerId);
+  }
+
+  protected dragFab(event: PointerEvent): void {
+    const drag = this.fabDrag;
+
+    if (!drag || event.pointerId !== drag.pointerId) {
+      return;
+    }
+
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+
+    // Dưới ngưỡng này vẫn là một cú bấm mở chat, không phải kéo.
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) {
+      return;
+    }
+
+    drag.moved = true;
+    this.fabMoved = true;
+    this.fabPos.set(this.clampFab(drag.x + dx, drag.y + dy));
+  }
+
+  protected endFabDrag(event: PointerEvent): void {
+    const drag = this.fabDrag;
+
+    if (drag?.pointerId !== event.pointerId) {
+      return;
+    }
+
+    this.fabDrag = null;
+
+    if (drag.moved) {
+      this.saveFabPosition();
+    }
+  }
+
   protected close(): void {
     this.open.set(false);
     this.confirmClear.set(false);
     this.drag = null;
+    this.panelObserver?.disconnect();
+    this.panelObserver = null;
     this.fab()?.nativeElement.focus();
   }
 
@@ -197,6 +342,7 @@ export class AiChat {
     }
 
     drag.moved = true;
+    this.panelAnchored = false;
     this.placement.set(this.clamp(drag.left + dx, drag.top + dy, drag.width));
   }
 
@@ -207,31 +353,28 @@ export class AiChat {
       return;
     }
 
+    // Panel chỉ nhớ trong phiên: mở lại sẽ tự căn theo chỗ con bot.
     this.drag = null;
-
-    if (drag.moved) {
-      this.savePlacement();
-    }
   }
 
-  /** Nhấp đúp phần đầu: trả panel về góc dưới phải và quên vị trí đã lưu. */
+  /** Nhấp đúp phần đầu: căn lại panel cạnh con bot (bỏ chỗ đã kéo). */
   protected resetPlacement(event: MouseEvent): void {
     if ((event.target as HTMLElement).closest('button')) {
       return;
     }
 
     this.drag = null;
-    this.placement.set(null);
-
-    try {
-      window.localStorage.removeItem(PLACEMENT_STORAGE_KEY);
-    } catch {
-      // Storage bị chặn: bỏ vị trí trong phiên là đủ.
-    }
+    this.placeNearBot();
   }
 
   /** Thu nhỏ cửa sổ không được đẩy panel ra ngoài màn hình. */
   protected onViewportResize(): void {
+    const position = this.fabPos();
+
+    if (position) {
+      this.fabPos.set(this.clampFab(position.x, position.y));
+    }
+
     const placement = this.placement();
     const element = this.panel()?.nativeElement;
 
@@ -239,8 +382,23 @@ export class AiChat {
       return;
     }
 
-    // Không cần ghi lại: mỗi lần mở panel đều kẹp lại từ vị trí đã lưu.
-    this.placement.set(this.clamp(placement.left, placement.top, element.offsetWidth));
+    const clamped = this.clamp(placement.left, placement.top, element.offsetWidth);
+    const fab = this.fab()?.nativeElement?.getBoundingClientRect();
+    // Thu nhỏ cửa sổ có thể đẩy panel lên đúng chỗ con bot → neo lại cạnh bot.
+    const overlaps =
+      !!fab &&
+      !(
+        clamped.left + element.offsetWidth <= fab.left ||
+        clamped.left >= fab.right ||
+        clamped.top + element.offsetHeight <= fab.top ||
+        clamped.top >= fab.bottom
+      );
+
+    if (overlaps) {
+      this.placeNearBot();
+    } else {
+      this.placement.set(clamped);
+    }
   }
 
   protected onDraft(event: Event): void {
@@ -257,6 +415,16 @@ export class AiChat {
 
   protected useSuggestion(text: string): void {
     void this.send(text);
+  }
+
+  /**
+   * Bài PENDING chưa có trang công khai: admin mở thẳng hàng chờ duyệt
+   * (`?documentId=` mở sẵn chi tiết) thay vì `/documents/:id`.
+   */
+  protected citeLink(document: AiCitationCard): string {
+    return document.status === 'PENDING'
+      ? `/admin/documents?documentId=${document.id}`
+      : `/documents/${document.id}`;
   }
 
   protected stop(): void {
@@ -367,26 +535,186 @@ export class AiChat {
     };
   }
 
-  private savePlacement(): void {
-    const placement = this.placement();
+  /**
+   * Nạp animation Lottie cho nút mở chat (`public/chatbot.json` — bodymovin 5.9.6).
+   *
+   * - Nạp lười để `lottie-web` (CJS, ~250 kB) không nằm trong bundle khởi động.
+   * - Thiếu file/hỏng mạng: `botReady` vẫn false nên icon tia sáng cũ hiển thị, app không lỗi.
+   * - `prefers-reduced-motion`: không lặp, đứng ở khung 60 (lúc các bong bóng đã hiện đủ).
+   */
+  private async mountBot(): Promise<void> {
+    const slot = this.botSlot()?.nativeElement;
 
-    if (!placement) {
+    if (!slot) {
+      return;
+    }
+
+    const { default: lottie } = await import('lottie-web');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animation = lottie.loadAnimation({
+      container: slot,
+      renderer: 'svg',
+      loop: !reducedMotion,
+      autoplay: !reducedMotion,
+      path: '/chatbot.json',
+    });
+
+    this.botAnimation = animation;
+    animation.addEventListener('DOMLoaded', () => {
+      this.botReady.set(true);
+
+      if (reducedMotion) {
+        animation.goToAndStop(60, true);
+      }
+    });
+  }
+
+  private saveFabPosition(): void {
+    const position = this.fabPos();
+    const userId = this.auth.currentUser()?.id;
+
+    if (!position || !userId) {
       return;
     }
 
     try {
-      window.localStorage.setItem(PLACEMENT_STORAGE_KEY, JSON.stringify(placement));
+      const stored: StoredFabPosition = { userId, x: position.x, y: position.y };
+      window.sessionStorage.setItem(FAB_STORAGE_KEY, JSON.stringify(stored));
     } catch {
-      // Chế độ riêng tư/chặn storage: vị trí chỉ nhớ trong phiên, không làm hỏng kéo.
+      // Storage bị chặn: vị trí chỉ nhớ trong bộ nhớ, kéo vẫn chạy bình thường.
     }
   }
 
-  private openPanel(): void {
-    this.open.set(true);
+  /** Về góc mặc định: đăng xuất/đổi tài khoản, hoặc khi không đọc được storage. */
+  private clearFabPosition(): void {
+    this.fabPos.set(null);
+    this.fabDrag = null;
+    this.fabMoved = false;
 
-    if (this.placement()) {
-      afterNextRender(() => this.onViewportResize(), { injector: this.injector });
+    try {
+      window.sessionStorage.removeItem(FAB_STORAGE_KEY);
+    } catch {
+      // Không xoá được thì lần đọc sau `userId` khác cũng bỏ qua giá trị cũ.
     }
+  }
+
+  private clampFab(x: number, y: number): FabPosition {
+    const maxX = Math.max(FAB_MARGIN, window.innerWidth - FAB_SIZE - FAB_MARGIN);
+    const maxY = Math.max(FAB_MARGIN, window.innerHeight - FAB_SIZE - FAB_MARGIN);
+
+    return {
+      x: Math.min(Math.max(FAB_MARGIN, x), maxX),
+      y: Math.min(Math.max(FAB_MARGIN, y), maxY),
+    };
+  }
+
+  /**
+   * Chỗ mở panel: sát cạnh con bot, chọn phía đủ chỗ (ưu tiên phía nhiều chỗ hơn), và
+   * `max-height` chỉ lấy đúng khoảng trống của phía đó để panel không trùm lên con bot.
+   * `height` bỏ trống thì coi như panel cao tối đa (đặt chỗ trước khi panel render).
+   */
+  private plannedNearBot(height?: number): PanelPlacement | null {
+    const element = this.fab()?.nativeElement;
+
+    if (!element) {
+      return null;
+    }
+
+    const rect = element.getBoundingClientRect();
+    const margin = PANEL_MARGIN;
+    const width = Math.min(PANEL_WIDTH, Math.max(240, window.innerWidth - margin * 2));
+    const left = Math.min(
+      Math.max(margin, rect.left + rect.width / 2 > window.innerWidth / 2 ? rect.right - width : rect.left),
+      Math.max(margin, window.innerWidth - width - margin),
+    );
+    const spaceAbove = Math.max(0, rect.top - margin * 2);
+    const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - margin * 2);
+    const panelHeight = height ?? Math.min(PANEL_MAX_HEIGHT, window.innerHeight - margin * 2);
+
+    // Đủ chỗ cả hai phía thì mở về phía nửa màn hình đối diện; chỉ một phía đủ thì theo phía đó;
+    // không đủ cả hai (màn hình thấp) thì chọn phía rộng hơn và cắt `max-height` theo phía đó.
+    const fitAbove = spaceAbove >= panelHeight;
+    const fitBelow = spaceBelow >= panelHeight;
+    const above = fitAbove === fitBelow ? spaceAbove > spaceBelow : fitAbove;
+    const room = above ? spaceAbove : spaceBelow;
+    const maxHeight = Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, room));
+    const top = above
+      ? Math.max(margin, rect.top - margin - Math.min(panelHeight, maxHeight))
+      : Math.min(rect.bottom + margin, Math.max(margin, window.innerHeight - maxHeight - margin));
+
+    return { left, top, maxHeight };
+  }
+
+  /** Căn panel theo chiều cao thật (gọi sau khi panel đã render). */
+  private placeNearBot(): void {
+    const panel = this.panel()?.nativeElement;
+
+    if (!panel) {
+      return;
+    }
+
+    this.panelHeight = panel.offsetHeight;
+    const placement = this.plannedNearBot(this.panelHeight);
+
+    if (placement) {
+      this.panelAnchored = true;
+      this.placement.set(placement);
+    }
+  }
+
+  /**
+   * Panel đổi chiều cao sau khi đã đặt chỗ (lịch sử tải xong, câu trả lời dài thêm):
+   * neo lại để panel mở phía trên không tràn xuống đè con bot.
+   */
+  private observePanel(): void {
+    const panel = this.panel()?.nativeElement;
+
+    if (!panel || this.panelObserver) {
+      return;
+    }
+
+    this.panelHeight = panel.offsetHeight;
+    this.panelObserver = new ResizeObserver(() => {
+      const element = this.panel()?.nativeElement;
+
+      if (!element || !this.open()) {
+        return;
+      }
+
+      const height = element.offsetHeight;
+
+      // Bỏ qua thay đổi nhỏ và vòng lặp do chính việc neo lại gây ra.
+      if (Math.abs(height - this.panelHeight) < 1 || Math.abs(height - this.panelHeight) > 400) {
+        return;
+      }
+
+      this.panelHeight = height;
+
+      // Người dùng đã kéo panel đi chỗ khác thì tôn trọng vị trí đó.
+      if (this.panelAnchored) {
+        this.placeNearBot();
+      }
+    });
+    this.panelObserver.observe(panel);
+  }
+
+  private openPanel(): void {
+    // Đặt chỗ trước khi render (ước lượng bằng chiều cao tối đa) để panel không nháy ở góc
+    // cũ, rồi căn lại theo chiều cao thật ngay sau lần render đầu.
+    const planned = this.plannedNearBot();
+
+    if (planned) {
+      this.placement.set(planned);
+    }
+
+    this.open.set(true);
+    afterNextRender(
+      () => {
+        this.placeNearBot();
+        this.observePanel();
+      },
+      { injector: this.injector },
+    );
 
     if (!this.historyLoaded) {
       this.loadHistory();
@@ -497,6 +825,7 @@ function toViewModel(message: AiHistoryMessage): ChatMessageVm {
       title: document.title,
       subjectName: document.subjectName,
       ratingAvg: document.ratingAvg,
+      status: document.status,
     })),
   };
 }
@@ -506,6 +835,7 @@ function toCitationCard(citation: AiCitation): AiCitationCard {
     id: citation.documentId,
     title: citation.title,
     subjectName: citation.subject.name,
+    status: citation.documentStatus,
   };
 }
 

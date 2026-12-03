@@ -2,17 +2,26 @@
   #fab
   type="button"
   class="ai-fab"
-  [class.ai-fab--open]="open()"
+  [class.ai-fab--hidden]="open()"
+  [style.left.px]="fabPos()?.x"
+  [style.top.px]="fabPos()?.y"
+  [style.right]="fabPos() ? 'auto' : null"
+  [style.bottom]="fabPos() ? 'auto' : null"
   [attr.aria-expanded]="open()"
   aria-controls="ai-chat-panel"
-  aria-label="Trợ lý AI"
+  aria-label="Trợ lý AI — kéo để di chuyển, bấm để mở"
+  title="Bấm để mở chat · Kéo để di chuyển"
   (click)="toggle()"
+  (pointerdown)="startFabDrag($event)"
+  (pointermove)="dragFab($event)"
+  (pointerup)="endFabDrag($event)"
+  (pointercancel)="endFabDrag($event)"
 >
-  @if (open()) {
-    <svg viewBox="0 0 20 20" fill="none" class="h-[18px] w-[18px]" aria-hidden="true">
-      <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-    </svg>
-  } @else {
+  <!-- Bot Lottie luôn gắn sẵn (không bị @if tháo khỏi DOM) để kéo không làm nó chớp lại. -->
+  <span #bot class="ai-fab__bot" aria-hidden="true"></span>
+
+  @if (!botReady()) {
+    <!-- Fallback trong lúc tải Lottie (hoặc khi thiếu public/chatbot.json). -->
     <svg viewBox="0 0 20 20" fill="none" class="h-[19px] w-[19px]" aria-hidden="true">
       <path
         d="M10 3.5l1.4 3.4 3.4 1.4-3.4 1.4L10 13.1 8.6 9.7 5.2 8.3l3.4-1.4L10 3.5Z"
@@ -41,7 +50,7 @@
   >
     <header
       class="ai-panel__head cursor-grab touch-none select-none active:cursor-grabbing"
-      title="Kéo để di chuyển · nhấp đúp để về góc dưới phải"
+      title="Kéo để di chuyển · nhấp đúp để về cạnh con bot"
       (dblclick)="resetPlacement($event)"
       (pointerdown)="startDrag($event)"
       (pointermove)="dragTo($event)"
@@ -50,8 +59,12 @@
     >
       <span class="ai-mark" aria-hidden="true">AI</span>
       <div class="min-w-0 flex-1">
-        <p id="ai-chat-title" class="text-[13px] font-semibold text-ink">Trợ lý học tập</p>
-        <p class="text-[11px] leading-tight text-muted">Trả lời từ tài liệu đã duyệt</p>
+        <p id="ai-chat-title" class="text-[13px] font-semibold text-ink">
+          {{ isAdmin() ? 'Trợ lý kiểm duyệt' : 'Trợ lý học tập' }}
+        </p>
+        <p class="text-[11px] leading-tight text-muted">
+          {{ isAdmin() ? 'Tài liệu đã duyệt và đang chờ duyệt' : 'Trả lời từ tài liệu đã duyệt' }}
+        </p>
       </div>
 
       <button
@@ -88,12 +101,19 @@
         <p class="py-5 text-center text-xs text-muted">Đang tải hội thoại…</p>
       } @else if (messages().length === 0) {
         <div class="ai-empty">
-          <p class="ai-empty__title">Hỏi về tài liệu trong kho</p>
+          <p class="ai-empty__title">
+            {{ isAdmin() ? 'Hỏi về tài liệu cần kiểm duyệt' : 'Hỏi về tài liệu trong kho' }}
+          </p>
           <p class="ai-empty__text">
-            Mình tìm theo ngữ nghĩa trong tài liệu đã duyệt và luôn trích dẫn nguồn để bạn mở lại.
+            @if (isAdmin()) {
+              Mình đọc cả tài liệu đang chờ duyệt và đã duyệt, tóm tắt và chỉ ra chỗ thiếu — quyết định
+              duyệt vẫn thuộc về bạn.
+            } @else {
+              Mình tìm theo ngữ nghĩa trong tài liệu đã duyệt và luôn trích dẫn nguồn để bạn mở lại.
+            }
           </p>
           <ul class="space-y-2">
-            @for (suggestion of suggestions; track suggestion) {
+            @for (suggestion of suggestions(); track suggestion) {
               <li>
                 <button type="button" class="ai-chip" (click)="useSuggestion(suggestion)">
                   {{ suggestion }}
@@ -120,7 +140,7 @@
                   @for (document of message.documents; track document.id) {
                     <a
                       class="ai-cite"
-                      [routerLink]="['/documents', document.id]"
+                      [routerLink]="citeLink(document)"
                       (click)="close()"
                     >
                       <span class="ai-cite__title">{{ document.title }}</span>
@@ -167,7 +187,7 @@
         class="ai-input"
         [value]="draft()"
         [disabled]="quotaExhausted()"
-        placeholder="Hỏi về tài liệu, môn học…"
+        [placeholder]="isAdmin() ? 'Hỏi về bài đang chờ duyệt…' : 'Hỏi về tài liệu, môn học…'"
         aria-label="Câu hỏi cho trợ lý AI"
         (input)="onDraft($event)"
         (keydown)="onKeydown($event)"

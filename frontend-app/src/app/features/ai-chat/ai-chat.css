@@ -7,38 +7,53 @@
 .ai-fab {
   position: fixed;
   z-index: 40;
-  right: 26px;
-  bottom: calc(26px + var(--ai-toast-offset));
+  right: 12px;
+  bottom: calc(12px + var(--ai-toast-offset));
   display: grid;
-  width: 48px;
-  height: 48px;
+  /* Không khung nền: chính animation bot là nút. Vùng bấm 112px bao quanh bot. */
+  width: 112px;
+  height: 112px;
   place-items: center;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--color-tide), var(--color-tide-deep));
-  color: #fff;
-  box-shadow: 0 16px 32px -14px rgb(14 42 50 / 55%);
-  transition:
-    transform 180ms ease,
-    bottom 220ms ease;
+  background: none;
+  color: var(--color-tide-deep);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
-.ai-fab:hover {
-  transform: translateY(-2px);
+.ai-fab:active {
+  cursor: grabbing;
 }
 
-.ai-fab--open {
-  background: #fff;
-  color: var(--color-ink);
-  border: 1px solid var(--color-line);
+/* Panel mở: ẩn bot nhưng giữ trong DOM để animation Lottie không khởi tạo lại. */
+.ai-fab--hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
+
+/* Nút có hai lớp con (bot Lottie + icon đóng/fallback) — cho chúng chồng lên nhau
+   thay vì tạo hai hàng trong grid. */
+.ai-fab > * {
+  grid-area: 1 / 1;
+}
+
+.ai-fab__bot {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  place-items: center;
+  pointer-events: none;
+}
+
 
 .ai-panel {
   position: fixed;
   z-index: 41;
   right: 26px;
-  bottom: calc(26px + var(--ai-toast-offset) + 60px);
+  bottom: calc(12px + var(--ai-toast-offset) + 126px);
   display: flex;
   width: var(--ai-panel-width);
+  max-width: calc(100vw - 16px);
   max-height: min(620px, max(240px, 100vh - 220px - var(--ai-toast-offset)));
   flex-direction: column;
   overflow: hidden;
