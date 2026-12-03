@@ -58,11 +58,12 @@ export class AiController {
     return {
       query: query.q,
       // `context` chỉ dùng để dựng prompt; không gửi xuống client cho nhẹ payload.
-      items: items.map(({ documentId, title, subject, score, snippet }) => ({
+      items: items.map(({ documentId, title, subject, score, documentStatus, snippet }) => ({
         documentId,
         title,
         subject,
         score,
+        documentStatus,
         snippet,
       })),
     };
@@ -113,7 +114,17 @@ export class AiController {
 
       sendEvent(res, 'done', {
         messageId: assistantMessageId,
-        citations: prepared.citations,
+        // Cùng shape với card ở trang tìm kiếm; không đẩy `context` (≈2.000 ký tự/hit)
+        // xuống client vì client không dùng.
+        citations: prepared.citations.map(
+          ({ documentId, title, subject, score, documentStatus }) => ({
+            documentId,
+            title,
+            subject,
+            score,
+            documentStatus,
+          }),
+        ),
       });
     } catch (error) {
       this.logger.error(

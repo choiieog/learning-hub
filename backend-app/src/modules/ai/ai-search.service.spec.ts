@@ -9,6 +9,7 @@ function row(overrides: Partial<Row>): Row {
     distance: 0.2,
     title: 'Đề cương',
     ratingAvg: 4.5,
+    status: 'APPROVED',
     subjectId: 'subject-1',
     subjectCode: 'INT2204',
     subjectName: 'Giải tích 2',
@@ -33,6 +34,7 @@ describe('dedupeSearchHits', () => {
     expect(hits[0].score).toBe(0.9);
     expect(hits[0].snippet).toBe('chunk gần');
     expect(hits[0].context).toBe('chunk gần');
+    expect(hits[0].documentStatus).toBe('APPROVED');
     expect(hits[1].documentId).toBe('doc-2');
   });
 
@@ -60,6 +62,12 @@ describe('dedupeSearchHits', () => {
 
     expect(hits).toHaveLength(1);
     expect(hits[0].documentId).toBe('doc-2');
+  });
+
+  it('giữ trạng thái PENDING để admin mở đúng trang duyệt', () => {
+    const [hit] = dedupeSearchHits([row({ status: 'PENDING' })], 1);
+
+    expect(hit.documentStatus).toBe('PENDING');
   });
 
   it('rút gọn snippet dài và bỏ xuống dòng', () => {

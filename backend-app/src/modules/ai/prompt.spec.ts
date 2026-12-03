@@ -1,5 +1,6 @@
 import type { AiSearchHit } from './ai.types';
 import {
+  ADMIN_SYSTEM_INSTRUCTION,
   buildChatRequest,
   buildContextBlock,
   CONTEXT_CHAR_LIMIT,
@@ -13,6 +14,7 @@ function hit(overrides: Partial<AiSearchHit> = {}): AiSearchHit {
     title: 'Đề cương Giải tích 2',
     subject: { id: 'subject-1', code: 'INT2204', name: 'Giải tích 2' },
     score: 0.8,
+    documentStatus: 'APPROVED',
     snippet: 'Đạo hàm riêng và tích phân bội.',
     context: 'Đạo hàm riêng và tích phân bội.',
     ...overrides,
@@ -97,6 +99,20 @@ describe('buildChatRequest', () => {
     expect(request.contents[2].role).toBe('user');
     expect(request.contents[2].parts[0].text).toContain('Đạo hàm riêng là gì?');
     expect(request.contents[2].parts[0].text).toContain('<context>');
+  });
+
+  it('admin nhận prompt kiểm duyệt và nhãn câu hỏi riêng', () => {
+    const request = buildChatRequest({
+      question: 'Bài này có thiếu mô tả không?',
+      hits: [hit({ documentStatus: 'PENDING' })],
+      history: [],
+      audience: 'ADMIN',
+    });
+
+    expect(request.systemInstruction).toBe(ADMIN_SYSTEM_INSTRUCTION);
+    expect(request.systemInstruction).toContain('trợ lý kiểm duyệt');
+    expect(request.systemInstruction).toContain('PENDING');
+    expect(request.contents.at(-1)?.parts[0].text).toContain('Câu hỏi của admin:');
   });
 
   it(`chỉ gửi ${HISTORY_MESSAGE_LIMIT} lượt gần nhất`, () => {

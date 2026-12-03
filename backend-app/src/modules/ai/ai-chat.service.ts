@@ -55,12 +55,16 @@ export class AiChatService {
       );
     }
 
-    await this.assertWithinDailyLimit(user.id);
+    const isAdmin = user.role === Role.ADMIN;
+
+    await this.assertWithinDailyLimit(user, isAdmin);
 
     const citations = await this.search.search(question, {
       limit: this.config.topK,
       // Admin cần hỏi cả tài liệu đang chờ duyệt; sinh viên chỉ thấy bài đã duyệt.
-      includePending: user.role === Role.ADMIN,
+      includePending: isAdmin,
+      // Dưới ngưỡng = câu hỏi lạc đề: trả câu cố định thay vì đưa chunk rác cho model.
+      minScore: this.config.minScore,
     });
 
     if (citations.length === 0) {
@@ -74,7 +78,12 @@ export class AiChatService {
     }
 
     const history = await this.loadRecentHistory(user.id);
-    const request = buildChatRequest({ question, hits: citations, history });
+    const request = buildChatRequest({
+      question,
+      hits: citations,
+      history,
+      audience: isAdmin ? 'ADMIN' : 'USER',
+    });
 
     return { ...request, citations };
   }
@@ -146,6 +155,7 @@ export class AiChatService {
               id: true,
               title: true,
               ratingAvg: true,
+              status: true,
               subject: { select: { name: true } },
             },
           })
@@ -159,6 +169,10 @@ export class AiChatService {
           title: document.title,
           subjectName: document.subject.name,
           ratingAvg: document.ratingAvg,
+          status:
+            document.status === 'PENDING'
+              ? ('PENDING' as const)
+              : ('APPROVED' as const),
         },
       ]),
     );
@@ -206,12 +220,24 @@ export class AiChatService {
   /**
    * Hạn mức ngày đếm từ chính dữ liệu đã lưu (không cần Redis/bộ đếm riêng):
    * một tin role=user = một lượt hỏi. Qua 00:00 giờ Việt Nam là reset.
+   *
+   * Admin mặc định không giới hạn (`AI_ADMIN_DAILY_LIMIT=0`), vẫn qua rate limit theo IP.
    */
-  private async assertWithinDailyLimit(userId: string): Promise<void> {
-    const limit = this.config.dailyMessageLimit;
+  private async assertWithinDailyLimit(
+    user: AuthenticatedUser,
+    isAdmin: boolean,
+  ): Promise<void> {
+    const limit = isAdmin
+      ? this.config.adminDailyMessageLimit
+      : this.config.dailyMessageLimit;
+
+    if (limit <= 0) {
+      return;
+    }
+
     const used = await this.prisma.chatMessage.count({
       where: {
-        userId,
+        userId: user.id,
         role: 'user',
         createdAt: { gte: startOfVietnamDay() },
       },

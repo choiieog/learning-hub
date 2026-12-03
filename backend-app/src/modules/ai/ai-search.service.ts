@@ -18,6 +18,11 @@ export interface SearchOptions {
   subjectId?: string | null;
   /** Admin: cho phép tài liệu PENDING (admin hỏi về bài đang chờ duyệt). */
   includePending?: boolean;
+  /**
+   * Bỏ hit dưới ngưỡng tương đồng này (0..1). Chat truyền vào để câu hỏi lạc đề không
+   * lọt vào prompt chỉ vì trong DB luôn có chunk gần nhất; `/search` không truyền.
+   */
+  minScore?: number;
 }
 
 /** Một dòng SQL: chunk khớp + metadata tài liệu. */
@@ -28,6 +33,7 @@ interface ChunkRow {
   distance: number | string;
   title: string;
   ratingAvg: number | string;
+  status: string;
   subjectId: string;
   subjectCode: string;
   subjectName: string;
@@ -65,8 +71,12 @@ export class AiSearchService {
       subjectId: options.subjectId ?? null,
       includePending: options.includePending ?? false,
     });
+    const hits = dedupeSearchHits(rows, options.limit);
+    const minScore = options.minScore ?? 0;
 
-    return dedupeSearchHits(rows, options.limit);
+    return minScore > 0
+      ? hits.filter((hit) => hit.score >= minScore)
+      : hits;
   }
 
   /**
@@ -127,6 +137,7 @@ export class AiSearchService {
              c.embedding <=> ${literal}::vector AS distance,
              d.title,
              d."ratingAvg",
+             d.status,
              s.id AS "subjectId",
              s.code AS "subjectCode",
              s.name AS "subjectName"
@@ -175,6 +186,7 @@ export function dedupeSearchHits(
         name: row.subjectName,
       },
       score: Number(score.toFixed(4)),
+      documentStatus: row.status === 'PENDING' ? 'PENDING' : 'APPROVED',
       snippet: makeSnippet(row.content),
       context: makeContext(row.content),
     });

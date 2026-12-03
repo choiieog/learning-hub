@@ -15,6 +15,12 @@ const student: AuthenticatedUser = {
   role: Role.USER,
 };
 
+const admin: AuthenticatedUser = {
+  id: 'admin-1',
+  email: 'admin@example.test',
+  role: Role.ADMIN,
+};
+
 function createDeps(options: { enabled?: boolean; hitCount?: number } = {}) {
   // Mocks giữ type thật của hàm (không cast về `never`) để `mockResolvedValue` nhận đúng kiểu.
   const prisma = {
@@ -52,6 +58,7 @@ function createDeps(options: { enabled?: boolean; hitCount?: number } = {}) {
         title: 'Đề cương Giải tích 2',
         subject: { id: 's1', code: 'INT2204', name: 'Giải tích 2' },
         score: 0.9,
+        documentStatus: 'APPROVED',
         snippet: 'Đạo hàm riêng',
         context: 'Đạo hàm riêng, vi phân toàn phần, tích phân bội.',
       },
@@ -91,6 +98,30 @@ describe('AiChatService', () => {
     expect((error as HttpException).getResponse()).toMatchObject({
       code: 'AI_DAILY_LIMIT',
     });
+  });
+
+  it('admin không bị chặn hạn mức ngày và tìm cả tài liệu PENDING', async () => {
+    const { service, prisma, search } = createDeps({ hitCount: 999 });
+
+    const prepared = await service.prepare(admin, 'tóm tắt bài đang chờ duyệt');
+
+    expect(prisma.chatMessage.count).not.toHaveBeenCalled();
+    expect(search.search).toHaveBeenCalledWith(
+      'tóm tắt bài đang chờ duyệt',
+      expect.objectContaining({ includePending: true, minScore: expect.any(Number) }),
+    );
+    expect(prepared.systemInstruction).toContain('trợ lý kiểm duyệt');
+  });
+
+  it('sinh viên chỉ tìm tài liệu đã duyệt và áp ngưỡng điểm', async () => {
+    const { service, search } = createDeps();
+
+    await service.prepare(student, 'đạo hàm riêng là gì');
+
+    expect(search.search).toHaveBeenCalledWith(
+      'đạo hàm riêng là gì',
+      expect.objectContaining({ includePending: false, minScore: expect.any(Number) }),
+    );
   });
 
   it('không gọi model khi không tìm thấy tài liệu liên quan', async () => {
@@ -177,6 +208,7 @@ describe('AiChatService', () => {
         id: 'doc-1',
         title: 'Đề cương',
         ratingAvg: 4.2,
+        status: 'APPROVED',
         subject: { name: 'Giải tích 2' },
       },
     ]);
@@ -185,7 +217,13 @@ describe('AiChatService', () => {
 
     expect(history.map((message) => message.id)).toEqual(['m1', 'm2']);
     expect(history[1].documents).toEqual([
-      { id: 'doc-1', title: 'Đề cương', subjectName: 'Giải tích 2', ratingAvg: 4.2 },
+      {
+        id: 'doc-1',
+        title: 'Đề cương',
+        subjectName: 'Giải tích 2',
+        ratingAvg: 4.2,
+        status: 'APPROVED',
+      },
     ]);
     expect(prisma.chatMessage.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: 'user-1' }, take: 20 }),

@@ -52,8 +52,18 @@ export interface AppConfiguration {
     chatModel: string;
     /** Số tin mỗi user được gửi mỗi ngày. */
     dailyMessageLimit: number;
+    /**
+     * Hạn mức ngày của admin; 0 = không giới hạn. Admin ít người nhưng hỏi nhiều
+     * khi kiểm duyệt nên mặc định không chặn; rate limit theo IP vẫn giữ.
+     */
+    adminDailyMessageLimit: number;
     /** Số chunk đưa vào context của một câu trả lời. */
     topK: number;
+    /**
+     * Ngưỡng điểm tương đồng tối thiểu (0..1) để một chunk được coi là "có liên quan".
+     * Dưới ngưỡng ⇒ trả câu "không tìm thấy" cố định, không gọi model và không tốn quota.
+     */
+    minScore: number;
   };
   /** Giới hạn request theo IP cho các route nhạy cảm (xem `RateLimitGuard`). */
   rateLimit: {
@@ -80,6 +90,15 @@ function positiveInt(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
 
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** Số thực trong khoảng 0..1 (ngưỡng điểm); sai/thiếu/ngoài khoảng thì dùng mặc định. */
+function fraction(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1
+    ? parsed
+    : fallback;
 }
 
 /** Số phút → ms; sai/thiếu thì dùng mặc định. */
@@ -199,7 +218,10 @@ function loadConfiguration(): AppConfiguration {
       embedDimensions: positiveInt(process.env.AI_EMBED_DIM, 1536),
       chatModel: process.env.AI_CHAT_MODEL?.trim() || 'gemini-3.5-flash-lite',
       dailyMessageLimit: positiveInt(process.env.AI_DAILY_MESSAGE_LIMIT, 20),
+      // 0 = không giới hạn (mặc định cho admin); đặt > 0 để có trần an toàn.
+      adminDailyMessageLimit: Number(process.env.AI_ADMIN_DAILY_LIMIT ?? 0) || 0,
       topK: positiveInt(process.env.AI_TOP_K, 6),
+      minScore: fraction(process.env.AI_MIN_SCORE, 0.55),
     },
     rateLimit: {
       trustProxy: process.env.TRUST_PROXY === 'true',

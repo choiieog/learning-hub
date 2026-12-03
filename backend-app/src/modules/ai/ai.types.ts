@@ -7,6 +7,11 @@ export interface AiSearchHit {
   subject: { id: string; code: string; name: string };
   /** Độ tương đồng cosine 0..1 (1 = trùng khít). */
   score: number;
+  /**
+   * Trạng thái tài liệu tại thời điểm tìm. Sinh viên chỉ nhận `APPROVED`; admin nhận
+   * cả `PENDING` nên frontend cần biết để mở đúng trang (duyệt bài thay vì trang công khai).
+   */
+  documentStatus: 'PENDING' | 'APPROVED';
   /** Đoạn văn gần nhất để hiển thị trên card trích dẫn, đã cắt ngắn (~240 ký tự). */
   snippet: string;
   /**
@@ -29,6 +34,7 @@ export interface AiHistoryMessage {
     title: string;
     subjectName: string;
     ratingAvg: number;
+    status: 'PENDING' | 'APPROVED';
   }[];
 }
 
