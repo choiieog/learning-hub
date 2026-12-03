@@ -357,16 +357,6 @@ export class AiChat {
     this.drag = null;
   }
 
-  /** Nhấp đúp phần đầu: căn lại panel cạnh con bot (bỏ chỗ đã kéo). */
-  protected resetPlacement(event: MouseEvent): void {
-    if ((event.target as HTMLElement).closest('button')) {
-      return;
-    }
-
-    this.drag = null;
-    this.placeNearBot();
-  }
-
   /** Thu nhỏ cửa sổ không được đẩy panel ra ngoài màn hình. */
   protected onViewportResize(): void {
     const position = this.fabPos();
