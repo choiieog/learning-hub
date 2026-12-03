@@ -1,4 +1,7 @@
-import { dedupeSearchHits } from './ai-search.service';
+import { jest } from '@jest/globals';
+import type { PrismaService } from '../../infra/prisma/prisma.service';
+import { AiSearchService, dedupeSearchHits } from './ai-search.service';
+import type { GeminiClient } from './gemini.client';
 
 type Row = Parameters<typeof dedupeSearchHits>[0][number];
 
@@ -79,5 +82,50 @@ describe('dedupeSearchHits', () => {
     expect(hit.snippet).not.toContain('\n');
     expect(hit.snippet.length).toBeLessThanOrEqual(241);
     expect(hit.snippet.endsWith('…')).toBe(true);
+  });
+});
+
+/** Mock Prisma trả đúng các dòng SQL đã cho; Gemini trả vector cố định. */
+function createService(rows: Row[]): AiSearchService {
+  // Service gọi `$queryRaw` như tagged template; mock bỏ qua tham số, trả dòng đã cho.
+  const prisma = { $queryRaw: jest.fn<() => Promise<Row[]>>().mockResolvedValue(rows) };
+  const gemini = {
+    embedTexts: jest.fn<() => Promise<number[][]>>().mockResolvedValue([[1, 0]]),
+  };
+
+  return new AiSearchService(
+    prisma as unknown as PrismaService,
+    gemini as unknown as GeminiClient,
+  );
+}
+
+describe('AiSearchService.search — ngưỡng điểm', () => {
+  // distance 0.6 → score 0.4, dưới AI_MIN_SCORE mặc định (0.55).
+  const weak = row({ documentId: 'doc-weak', distance: 0.6 });
+  const strong = row({ documentId: 'doc-strong', distance: 0.1 });
+
+  it('loại hit điểm 0.4 khi có ngưỡng, giữ hit điểm 0.9', async () => {
+    const service = createService([strong, weak]);
+
+    const hits = await service.search('chuỗi số', { limit: 5, minScore: 0.55 });
+
+    expect(hits.map((hit) => hit.documentId)).toEqual(['doc-strong']);
+    expect(hits[0].score).toBe(0.9);
+  });
+
+  it('đúng ngưỡng thì giữ lại (score >= minScore)', async () => {
+    const service = createService([weak]);
+
+    const hits = await service.search('chuỗi số', { limit: 5, minScore: 0.4 });
+
+    expect(hits.map((hit) => hit.documentId)).toEqual(['doc-weak']);
+  });
+
+  it('không truyền ngưỡng (/search) thì vẫn trả hit điểm thấp', async () => {
+    const service = createService([weak]);
+
+    const hits = await service.search('chuỗi số', { limit: 5 });
+
+    expect(hits.map((hit) => hit.documentId)).toEqual(['doc-weak']);
   });
 });
