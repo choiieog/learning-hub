@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationStateService } from '../../core/services/notification-state.service';
@@ -20,6 +28,7 @@ export class AccountMenu {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notificationState = inject(NotificationStateService);
+  private readonly host = inject(ElementRef<HTMLElement>);
 
   protected readonly user = this.auth.currentUser;
   protected readonly isAdmin = this.auth.isAdmin;
@@ -36,6 +45,25 @@ export class AccountMenu {
   }
 
   protected close(): void {
+    this.open.set(false);
+  }
+
+  /**
+   * Bấm ra ngoài thì đóng menu.
+   *
+   * Không dùng lớp phủ `fixed inset-0`: `.topbar` có animation còn giữ `transform`, nên
+   * lớp phủ fixed bị neo vào topbar thay vì cả viewport và bấm ra ngoài không trúng nó.
+   */
+  @HostListener('document:pointerdown', ['$event'])
+  protected onDocumentPointerDown(event: PointerEvent): void {
+    if (!this.open()) {
+      return;
+    }
+
+    if (event.target instanceof Node && this.host.nativeElement.contains(event.target)) {
+      return;
+    }
+
     this.open.set(false);
   }
 

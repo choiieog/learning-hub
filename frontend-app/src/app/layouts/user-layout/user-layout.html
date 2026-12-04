@@ -141,7 +141,7 @@
             </a>
           }
 
-          <div class="relative">
+          <div class="relative" #panelRoot>
             <button
               type="button"
               class="topbar-btn relative"
@@ -162,7 +162,6 @@
             </button>
 
             @if (panelOpen()) {
-              <div class="fixed inset-0 z-30" (click)="panelOpen.set(false)" aria-hidden="true"></div>
               <div class="topbar-popover absolute right-0 top-full z-40 mt-3 w-[360px] overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_18px_40px_-18px_rgba(14,42,50,0.35)]">
                 <div class="flex items-center justify-between gap-2 border-b border-line-soft px-4 py-3">
                   <p class="text-sm font-semibold text-ink">Thông báo</p>

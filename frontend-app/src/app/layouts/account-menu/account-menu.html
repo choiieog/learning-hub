@@ -33,7 +33,6 @@
   </button>
 
   @if (open()) {
-    <div class="fixed inset-0 z-30" (click)="close()" aria-hidden="true"></div>
     <div class="account-menu-panel absolute right-0 top-full z-40 mt-3 w-[272px] overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_18px_40px_-18px_rgba(14,42,50,0.35)]">
       <div class="border-b border-line-soft px-4 py-3">
         <p class="truncate text-[13px] font-semibold text-ink">{{ user()?.fullName }}</p>

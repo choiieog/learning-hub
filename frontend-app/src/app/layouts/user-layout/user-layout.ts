@@ -3,8 +3,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  HostListener,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -32,6 +35,7 @@ export class UserLayout {
   private readonly notificationState = inject(NotificationStateService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly panelRoot = viewChild<ElementRef<HTMLElement>>('panelRoot');
 
   protected readonly panelOpen = signal(false);
   protected readonly notifications = signal<AppNotification[]>([]);
@@ -50,6 +54,28 @@ export class UserLayout {
     if (next) {
       this.load();
     }
+  }
+
+  /**
+   * Bấm ra ngoài thì đóng popover.
+   *
+   * Không dùng lớp phủ `fixed inset-0`: `.topbar` có animation còn giữ `transform`, nên
+   * lớp phủ fixed bị neo vào topbar (chỉ cao 72px) thay vì cả viewport và bấm ra ngoài
+   * không trúng nó.
+   */
+  @HostListener('document:pointerdown', ['$event'])
+  protected onDocumentPointerDown(event: PointerEvent): void {
+    if (!this.panelOpen()) {
+      return;
+    }
+
+    const root = this.panelRoot()?.nativeElement;
+
+    if (root && event.target instanceof Node && root.contains(event.target)) {
+      return;
+    }
+
+    this.panelOpen.set(false);
   }
 
   /**
