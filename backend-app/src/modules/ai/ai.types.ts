@@ -38,6 +38,120 @@ export interface AiHistoryMessage {
   }[];
 }
 
+/**
+ * Dữ liệu cá nhân của **chính người đang hỏi**, dựng bởi `StudentProfileService`.
+ * Mọi trường đều đã ở dạng hiển thị (ngày `dd/mm/yyyy`, chuỗi đã cắt ngắn) để prompt chỉ
+ * việc ghép chữ, và để test prompt không cần DB hay đồng hồ.
+ */
+export interface AiStudentProfile {
+  fullName: string;
+  level: number;
+  exp: number;
+  /** EXP đã có trong cấp hiện tại / EXP cần cho cấp đó. */
+  levelExp: number;
+  levelStep: number;
+  remaining: number;
+  warningCount: number;
+  /** Tài khoản đang bị khoá (đủ cảnh báo) — chỉ đọc cờ, không đoán từ số cảnh báo. */
+  accountLocked: boolean;
+  warnings: { reason: string; at: string }[];
+  /** Hạng trên bảng xếp hạng sinh viên; `null` khi bảng chưa có ai. */
+  rank: number | null;
+  totalStudents: number;
+  topStudents: { rank: number; fullName: string; exp: number }[];
+  documents: {
+    total: number;
+    approved: number;
+    pending: number;
+    recent: {
+      title: string;
+      status: 'PENDING' | 'APPROVED';
+      viewCount: number;
+      at: string;
+    }[];
+  };
+  notifications: {
+    unread: number;
+    recent: {
+      type: string;
+      label: string;
+      title: string;
+      message: string;
+      unread: boolean;
+      at: string;
+    }[];
+  };
+}
+
+/** Số bài gửi trong các khung thời gian cố định, đủ cho câu hỏi thường gặp của admin. */
+export interface AiSubmissionCounts {
+  today: number;
+  last7Days: number;
+  last14Days: number;
+  last30Days: number;
+  /** Từ ngày 1 của tháng hiện tại (giờ VN) đến hôm nay. */
+  thisMonth: number;
+}
+
+/**
+ * Số liệu toàn hệ thống cho admin, dựng bởi `AdminOverviewService` (khối `<admin>`).
+ *
+ * Chỉ admin nhận khối này. Dữ liệu là ảnh chụp tại thời điểm hỏi, đã ở dạng hiển thị
+ * (ngày `dd/mm/yyyy`) để prompt chỉ việc ghép chữ.
+ */
+export interface AiAdminOverview {
+  /** Thời điểm dựng số liệu, `dd/mm/yyyy HH:mm` giờ Việt Nam. */
+  generatedAt: string;
+  students: { total: number; warned: number; banned: number };
+  documents: { total: number; approved: number; pending: number };
+  submissions: AiSubmissionCounts & {
+    /** `dd/mm` đầu tháng hiện tại, để model không đoán "tháng này" từ đâu. */
+    thisMonthFrom: string;
+    /** 30 ngày gần nhất, cũ → mới; ngày không có bài vẫn có dòng với `count: 0`. */
+    byDay: { at: string; count: number }[];
+  };
+  pending: {
+    /** Tổng số bài đang chờ duyệt (có thể nhiều hơn số bài liệt kê). */
+    total: number;
+    items: {
+      title: string;
+      author: string;
+      email: string;
+      subject: string;
+      at: string;
+      description: string;
+      /** Mô tả ngắn các tệp: tên, loại, dung lượng. */
+      files: string;
+      /** Đoạn đầu nội dung trích từ file; rỗng khi không trích được chữ. */
+      excerpt: string;
+    }[];
+  };
+  studentsList: {
+    fullName: string;
+    email: string;
+    /** Nhãn trạng thái tài khoản: hoạt động / bị cảnh báo / bị khoá. */
+    status: string;
+    total: number;
+    approved: number;
+    pending: number;
+    warningCount: number;
+    exp: number;
+    /** Số bài gửi theo các khung thời gian, đủ để trả lời "2 ngày qua", "tháng này". */
+    submitted: AiSubmissionCounts;
+    /**
+     * Các ngày có bài trong 30 ngày gần nhất, mới → cũ, tối đa 8 ngày.
+     * Dùng cho khoảng tuỳ ý (vd. "từ 20/11 đến 25/11").
+     */
+    days: { at: string; count: number }[];
+    /** Số ngày có bài không nằm trong `days` vì danh sách bị cắt. */
+    daysHidden: number;
+    /** Tối đa 2 bài gần nhất (có thể cũ hơn 7 ngày). */
+    recent: { title: string; status: 'PENDING' | 'APPROVED'; at: string }[];
+  }[];
+  /** Số sinh viên không nằm trong `studentsList` (danh sách bị rút gọn). */
+  studentsListMore: number;
+}
+
 /** Phần nội dung gửi cho model — tách khỏi `AiSearchHit` để prompt test được không cần DB. */
 export interface ChatTurn {
   role: 'user' | 'model';
@@ -49,9 +163,4 @@ export interface PreparedChat {
   systemInstruction: string;
   contents: ChatTurn[];
   citations: AiSearchHit[];
-  /**
-   * Có sẵn khi không tìm thấy tài liệu nào: trả luôn câu này, không gọi model
-   * để tiết kiệm hạn mức (và để câu trả lời "không có trong kho" luôn nhất quán).
-   */
-  fallbackAnswer?: string;
 }

@@ -6,8 +6,73 @@ import type { PrismaService } from '../../infra/prisma/prisma.service';
 import { AiChatService } from './ai-chat.service';
 import type { AiSearchService } from './ai-search.service';
 import type { GeminiClient } from './gemini.client';
-import { NO_RESULTS_ANSWER } from './prompt';
-import type { AiSearchHit } from './ai.types';
+import type { AdminOverviewService } from './admin-overview.service';
+import type { AiAdminOverview, AiSearchHit, AiStudentProfile } from './ai.types';
+import type { StudentProfileService } from './student-profile.service';
+
+const studentProfile: AiStudentProfile = {
+  fullName: 'Nguyễn Văn A',
+  level: 3,
+  exp: 420,
+  levelExp: 120,
+  levelStep: 300,
+  remaining: 180,
+  warningCount: 1,
+  accountLocked: false,
+  warnings: [{ reason: 'Đăng tài liệu sai môn', at: '12/11/2026' }],
+  rank: 7,
+  totalStudents: 58,
+  topStudents: [{ rank: 1, fullName: 'Trần B', exp: 1250 }],
+  documents: { total: 2, approved: 1, pending: 1, recent: [] },
+  notifications: { unread: 3, recent: [] },
+};
+
+const adminOverview: AiAdminOverview = {
+  generatedAt: '04/12/2026 09:00',
+  students: { total: 12, warned: 1, banned: 0 },
+  documents: { total: 8, approved: 6, pending: 2 },
+  submissions: {
+    today: 1,
+    last7Days: 3,
+    last14Days: 3,
+    last30Days: 4,
+    thisMonth: 2,
+    thisMonthFrom: '01/12',
+    byDay: [{ at: '04/12/2026', count: 1 }],
+  },
+  pending: {
+    total: 2,
+    items: [
+      {
+        title: 'Đề cương Giải tích 2',
+        author: 'Nguyễn Văn A',
+        email: 'a@example.test',
+        subject: 'Giải tích 2 (INT2204)',
+        at: '03/12/2026',
+        description: 'Đề cương ôn tập',
+        files: 'de.pdf (PDF, 120 KB)',
+        excerpt: 'Chương 1: Đạo hàm riêng',
+      },
+    ],
+  },
+  studentsList: [
+    {
+      fullName: 'Nguyễn Văn A',
+      email: 'a@example.test',
+      status: 'hoạt động',
+      total: 3,
+      approved: 2,
+      pending: 1,
+      warningCount: 0,
+      exp: 120,
+      submitted: { today: 0, last7Days: 2, last14Days: 2, last30Days: 3, thisMonth: 2 },
+      days: [{ at: '03/12/2026', count: 2 }],
+      daysHidden: 0,
+      recent: [{ title: 'Đề cương Giải tích 2', status: 'PENDING', at: '03/12/2026' }],
+    },
+  ],
+  studentsListMore: 11,
+};
 
 const student: AuthenticatedUser = {
   id: 'user-1',
@@ -65,14 +130,30 @@ function createDeps(options: { enabled?: boolean; hitCount?: number } = {}) {
     ]),
   };
 
+  const profile = {
+    load: jest
+      .fn<(userId: string) => Promise<AiStudentProfile | null>>()
+      .mockResolvedValue(studentProfile),
+  };
+
+  const overview = {
+    load: jest
+      .fn<() => Promise<AiAdminOverview>>()
+      .mockResolvedValue(adminOverview),
+  };
+
   return {
     prisma,
     gemini,
     search,
+    profile,
+    overview,
     service: new AiChatService(
       prisma as unknown as PrismaService,
       gemini as unknown as GeminiClient,
       search as unknown as AiSearchService,
+      profile as unknown as StudentProfileService,
+      overview as unknown as AdminOverviewService,
     ),
   };
 }
@@ -124,22 +205,70 @@ describe('AiChatService', () => {
     );
   });
 
-  it('không gọi model khi không tìm thấy tài liệu liên quan', async () => {
+  it('chỉ đọc dữ liệu cá nhân của chính sinh viên đang hỏi', async () => {
+    const { service, profile } = createDeps();
+
+    const prepared = await service.prepare(student, 'mình xếp thứ mấy?');
+
+    expect(profile.load).toHaveBeenCalledWith('user-1');
+    expect(prepared.contents.at(-1)?.parts[0].text).toContain('<profile>');
+    expect(prepared.contents.at(-1)?.parts[0].text).toContain('hạng 7/58 sinh viên');
+  });
+
+  it('admin không có <profile> trong prompt (chỉ prompt kiểm duyệt)', async () => {
+    const { service, profile } = createDeps();
+
+    const prepared = await service.prepare(admin, 'bài này thiếu gì?');
+
+    expect(profile.load).not.toHaveBeenCalled();
+    expect(prepared.contents.at(-1)?.parts[0].text).not.toContain('<profile>');
+  });
+
+  it('admin nhận <admin> với số bài, hàng chờ duyệt và danh sách sinh viên', async () => {
+    const { service, overview } = createDeps();
+
+    const prepared = await service.prepare(admin, '2 ngày qua sinh viên A đăng mấy bài?');
+    const turn = prepared.contents.at(-1)?.parts[0].text ?? '';
+
+    expect(overview.load).toHaveBeenCalledTimes(1);
+    expect(turn).toContain('<admin>');
+    expect(turn).toContain('hôm nay 1; 7 ngày 3; 14 ngày 3; 30 ngày 4; tháng này (từ 01/12) 2');
+    expect(turn).toContain('Hàng chờ duyệt: 2 bài');
+    expect(turn).toContain('Nguyễn Văn A');
+    expect(turn).toContain('03/12/2026×2');
+    expect(turn).toContain('còn 11 sinh viên chưa liệt kê');
+  });
+
+  it('sinh viên không nhận <admin> và không đọc số liệu hệ thống', async () => {
+    const { service, overview } = createDeps();
+
+    const prepared = await service.prepare(student, 'mình xếp thứ mấy?');
+
+    expect(overview.load).not.toHaveBeenCalled();
+    expect(prepared.contents.at(-1)?.parts[0].text).not.toContain('<admin>');
+  });
+
+  it('không có tài liệu vẫn gửi quy tắc và gọi model để trả lời theo kịch bản', async () => {
     const { service, search, gemini } = createDeps();
     search.search.mockResolvedValueOnce([]);
 
-    const prepared = await service.prepare(student, 'môn không tồn tại trong kho');
+    const prepared = await service.prepare(student, 'làm sao để đăng tài liệu?');
 
-    expect(prepared.fallbackAnswer).toBe(NO_RESULTS_ANSWER);
+    // Không có tài liệu: context rỗng nhưng `<rules>` vẫn được gửi kèm.
     expect(prepared.citations).toEqual([]);
+    expect(prepared.systemInstruction).toContain('<rules>');
+    expect(prepared.systemInstruction).toContain('Quy tắc và kịch bản');
+    expect(prepared.contents.at(-1)?.parts[0].text).toContain(
+      'Không tìm thấy đoạn tài liệu nào khớp câu hỏi này.',
+    );
 
     const chunks: string[] = [];
     for await (const text of service.streamAnswer(prepared)) {
       chunks.push(text);
     }
 
-    expect(chunks.join('')).toBe(NO_RESULTS_ANSWER);
-    expect(gemini.streamAnswer).not.toHaveBeenCalled();
+    expect(chunks.join('')).toBe('Chào bạn');
+    expect(gemini.streamAnswer).toHaveBeenCalledTimes(1);
   });
 
   it('dựng prompt từ tài liệu tìm được và stream câu trả lời', async () => {

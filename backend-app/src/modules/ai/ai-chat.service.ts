@@ -9,14 +9,17 @@ import { Role } from '../../common/enums/role.enum';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { vietnamDayKey } from '../../common/utils/day-key.util';
 import { PrismaService } from '../../infra/prisma/prisma.service';
+import { AdminOverviewService } from './admin-overview.service';
 import { AiSearchService } from './ai-search.service';
 import type { AiHistoryMessage, PreparedChat } from './ai.types';
 import { GeminiClient } from './gemini.client';
 import {
   buildChatRequest,
   HISTORY_MESSAGE_LIMIT,
-  NO_RESULTS_ANSWER,
+  stripDataLabels,
 } from './prompt';
+import { loadAssistantRules } from './rules';
+import { StudentProfileService } from './student-profile.service';
 
 /**
  * Chat với trợ lý AI (RAG).
@@ -24,7 +27,8 @@ import {
  * Luồng một câu hỏi:
  * 1. kiểm tra cấu hình + hạn mức ngày (đếm `ChatMessage` role=user trong ngày VN);
  * 2. truy hồi top-k tài liệu (chỉ APPROVED với sinh viên);
- * 3. dựng prompt rồi stream câu trả lời;
+ * 3. dựng prompt (quy tắc trong `rules/assistant-rules.md` + `<context>` + dữ liệu vai trò) rồi
+ *    stream câu trả lời; sinh viên nhận `<profile>`, admin nhận `<admin>`;
  * 4. lưu cả câu hỏi và câu trả lời vào lịch sử của user.
  *
  * Tách `prepare` (có thể ném 429/503 trước khi mở SSE) khỏi `streamAnswer` để
@@ -42,6 +46,8 @@ export class AiChatService {
     private readonly prisma: PrismaService,
     private readonly gemini: GeminiClient,
     private readonly search: AiSearchService,
+    private readonly studentProfile: StudentProfileService,
+    private readonly adminOverview: AdminOverviewService,
   ) {}
 
   /** Kiểm tra quyền dùng + hạn mức, truy hồi tài liệu và dựng prompt. */
@@ -67,34 +73,31 @@ export class AiChatService {
       minScore: this.config.minScore,
     });
 
-    if (citations.length === 0) {
-      // Không có tài liệu liên quan: trả lời cố định, không gọi model (đỡ tốn hạn mức).
-      return {
-        systemInstruction: '',
-        contents: [],
-        citations: [],
-        fallbackAnswer: NO_RESULTS_ANSWER,
-      };
-    }
-
+    // Không có tài liệu khớp vẫn gọi model: câu hỏi kiểu "làm sao đăng tài liệu" phải được trả
+    // lời theo `<rules>`. Model được dặn nói "chưa tìm thấy" khi cả rules lẫn context đều trống.
     const history = await this.loadRecentHistory(user.id);
+
+    // Chỉ sinh viên nhận `<profile>`: dữ liệu đọc theo đúng id người đang hỏi, không có
+    // đường nào để bot thấy dữ liệu riêng của sinh viên khác.
+    const profile = isAdmin ? null : await this.studentProfile.load(user.id);
+    // Admin nhận `<admin>`: số liệu tổng hợp toàn hệ thống (đếm bài, hàng chờ duyệt, hoạt
+    // động từng sinh viên). Cả hai khối đều đi vào lượt người dùng như dữ liệu.
+    const admin = isAdmin ? await this.adminOverview.load() : null;
     const request = buildChatRequest({
       question,
       hits: citations,
       history,
       audience: isAdmin ? 'ADMIN' : 'USER',
+      rules: await loadAssistantRules(),
+      profile: profile ?? undefined,
+      admin: admin ?? undefined,
     });
 
     return { ...request, citations };
   }
 
-  /** Stream text; câu trả lời "không tìm thấy" không đi qua model. */
+  /** Stream text của model (prompt đã gồm `<rules>` và `<context>`). */
   async *streamAnswer(prepared: PreparedChat): AsyncGenerator<string> {
-    if (prepared.fallbackAnswer) {
-      yield prepared.fallbackAnswer;
-      return;
-    }
-
     yield* this.gemini.streamAnswer({
       contents: prepared.contents,
       systemInstruction: prepared.systemInstruction,
@@ -114,8 +117,15 @@ export class AiChatService {
       data: { userId, role: 'user', content: question, documentIds: [] },
     });
 
+    // Lưu bản sạch: nhãn `[profile]`/`[admin]` và thẻ dữ liệu model đôi khi chèn vào không có
+    // nghĩa với người đọc và không phải trích dẫn tài liệu.
     const assistant = await this.prisma.chatMessage.create({
-      data: { userId, role: 'assistant', content: answer, documentIds },
+      data: {
+        userId,
+        role: 'assistant',
+        content: stripDataLabels(answer),
+        documentIds,
+      },
       select: { id: true },
     });
 

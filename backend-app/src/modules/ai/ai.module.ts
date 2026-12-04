@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../infra/prisma/prisma.module';
+import { AdminOverviewService } from './admin-overview.service';
 import { AiChatService } from './ai-chat.service';
 import { AiController } from './ai.controller';
 import { AiIndexService } from './ai-index.service';
 import { AiReviewService } from './ai-review.service';
 import { AiSearchService } from './ai-search.service';
 import { GeminiClient } from './gemini.client';
+import { StudentProfileService } from './student-profile.service';
 
 /**
  * Trợ lý AI.
@@ -24,6 +26,8 @@ import { GeminiClient } from './gemini.client';
     AiSearchService,
     AiChatService,
     AiReviewService,
+    StudentProfileService,
+    AdminOverviewService,
   ],
   exports: [GeminiClient, AiIndexService, AiSearchService, AiReviewService],
 })
