@@ -497,6 +497,11 @@ export class AiChat {
     return content
       .replace(/\*\*(.+?)\*\*/g, '$1')
       .replace(/`([^`]+)`/g, '$1')
+      // Số trích dẫn [1] và link tài liệu đã có card bên dưới câu trả lời: bỏ khỏi câu chữ.
+      .replace(/\s*\[\d+\]/g, '')
+      .replace(/\s*\/documents\/[0-9a-f-]{36}/gi, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .replace(/[ \t]+([.,;:!?])/g, '$1')
       // Đường kẻ ngang kiểu `---` của markdown không có nghĩa trong bubble.
       .replace(/^\s*[-*_]{3,}\s*$/gm, '')
       .replace(/^\s*[-*]\s+/gm, '• ')
