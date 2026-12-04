@@ -152,7 +152,9 @@ describe('AiChatService', () => {
     }
 
     expect(prepared.citations).toHaveLength(1);
-    expect(prepared.contents.at(-1)?.parts[0].text).toContain('/documents/doc-1');
+    // Nhãn tài liệu có số thứ tự để model trích dẫn, không kèm link/ID.
+    expect(prepared.contents.at(-1)?.parts[0].text).toContain('[1] Đề cương Giải tích 2');
+    expect(prepared.contents.at(-1)?.parts[0].text).not.toContain('/documents/');
     expect(chunks.join('')).toBe('Chào bạn');
   });
 

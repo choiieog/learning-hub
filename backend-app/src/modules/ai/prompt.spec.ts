@@ -22,15 +22,21 @@ function hit(overrides: Partial<AiSearchHit> = {}): AiSearchHit {
 }
 
 describe('buildContextBlock', () => {
-  it('đánh số tài liệu kèm link để model trích dẫn được', () => {
+  it('đánh số tài liệu để model trích dẫn, không kèm link/ID', () => {
     const block = buildContextBlock([hit(), hit({ documentId: 'doc-2', title: 'Bài tập' })]);
 
     expect(block).toContain('<context>');
     expect(block).toContain('</context>');
     expect(block).toContain('[1] Đề cương Giải tích 2 — môn Giải tích 2 (INT2204)');
-    expect(block).toContain('/documents/doc-1');
     expect(block).toContain('[2] Bài tập');
-    expect(block).toContain('/documents/doc-2');
+    // Không có đường dẫn để model chép vào câu trả lời.
+    expect(block).not.toContain('/documents/');
+  });
+
+  it('yêu cầu trả lời ngắn, đi thẳng ý chính và không dán link', () => {
+    expect(SYSTEM_INSTRUCTION).toContain('2–4 câu');
+    expect(SYSTEM_INSTRUCTION).toContain('Không dán link');
+    expect(ADMIN_SYSTEM_INSTRUCTION).toContain('2–4 câu');
   });
 
   it('nói rõ context là dữ liệu, không phải chỉ dẫn (chống prompt injection)', () => {
@@ -76,8 +82,8 @@ describe('buildContextBlock', () => {
     });
     const block = buildContextBlock([longHit, hit({ documentId: 'doc-2' })]);
 
-    expect(block).toContain('/documents/doc-1');
-    expect(block).not.toContain('/documents/doc-2');
+    expect(block).toContain('[1] Đề cương Giải tích 2');
+    expect(block).not.toContain('[2] Bài tập');
   });
 });
 
