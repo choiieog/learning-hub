@@ -18,6 +18,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { getApiErrorMessages } from '../../core/utils/api-error.util';
 import { passwordValidators } from '../../core/validators/password.validator';
+import { PasswordStrength } from '../../shared/components/password-strength/password-strength';
 
 /** `confirmPassword` phải trùng `newPassword`. */
 function passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
@@ -41,7 +42,7 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
 @Component({
   selector: 'app-change-password',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PasswordStrength],
   templateUrl: './change-password.html',
   styleUrl: './change-password.css',
 })
@@ -62,26 +63,6 @@ export class ChangePassword {
   /** Giá trị mới nhất để vẽ thanh độ mạnh và dấu khớp, không cần subscribe form. */
   protected readonly newPasswordValue = signal('');
   protected readonly confirmPasswordValue = signal('');
-
-  protected readonly checks = computed(() => {
-    const value = this.newPasswordValue();
-
-    return {
-      length: value.length >= 8 && value.length <= 72,
-      letter: /[A-Za-z]/.test(value),
-      digit: /\d/.test(value),
-      long: value.length >= 12,
-    };
-  });
-
-  /** 0–4 điểm → nhãn + màu thanh độ mạnh. */
-  protected readonly strength = computed(() => {
-    const checks = this.checks();
-    const score = [checks.length, checks.letter, checks.digit, checks.long].filter(Boolean).length;
-    const labels = ['Chưa nhập', 'Yếu', 'Trung bình', 'Khá', 'Mạnh'];
-
-    return { score, percent: score * 25, label: labels[score] };
-  });
 
   protected readonly passwordsMatch = computed(() => {
     const confirm = this.confirmPasswordValue();

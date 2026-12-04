@@ -11,6 +11,7 @@ import { RegisterPayload } from '../../../core/models';
 import { AuthService } from '../../../core/services/auth.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
 import { passwordValidators } from '../../../core/validators/password.validator';
+import { PasswordStrength } from '../../../shared/components/password-strength/password-strength';
 
 /** Cross-field check: the confirmation must equal the password. */
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -27,7 +28,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-register',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PasswordStrength],
   templateUrl: './register.html',
   styleUrl: './register.css',
 })
@@ -45,12 +46,19 @@ export class Register {
     { validators: passwordsMatch },
   );
 
+  /** Giá trị ô mật khẩu để thanh độ mạnh cập nhật ngay khi gõ. */
+  protected readonly passwordValue = signal('');
+
   protected readonly submitting = signal(false);
   protected readonly errorMessages = signal<string[]>([]);
   protected readonly registeredEmail = signal<string | null>(null);
   protected readonly resending = signal(false);
   protected readonly resendMessage = signal<string | null>(null);
   protected readonly resendError = signal<string | null>(null);
+
+  protected onPasswordInput(event: Event): void {
+    this.passwordValue.set((event.target as HTMLInputElement).value);
+  }
 
   protected showError(control: 'fullName' | 'email' | 'password' | 'confirmPassword'): boolean {
     const field = this.form.controls[control];
