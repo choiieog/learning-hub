@@ -343,7 +343,10 @@ export class AiChat {
 
     drag.moved = true;
     this.panelAnchored = false;
-    this.placement.set(this.clamp(drag.left + dx, drag.top + dy, drag.width));
+    const element = this.panel()?.nativeElement;
+    const height = element?.offsetHeight ?? this.panelHeight;
+    const cap = this.placement()?.maxHeight ?? Math.min(PANEL_MAX_HEIGHT, window.innerHeight - PANEL_MARGIN * 2);
+    this.placement.set(this.clamp(drag.left + dx, drag.top + dy, drag.width, height, cap));
   }
 
   protected endDrag(event: PointerEvent): void {
@@ -372,7 +375,13 @@ export class AiChat {
       return;
     }
 
-    const clamped = this.clamp(placement.left, placement.top, element.offsetWidth);
+    const clamped = this.clamp(
+      placement.left,
+      placement.top,
+      element.offsetWidth,
+      element.offsetHeight,
+      placement.maxHeight,
+    );
     const fab = this.fab()?.nativeElement?.getBoundingClientRect();
     // Thu nhỏ cửa sổ có thể đẩy panel lên đúng chỗ con bot → neo lại cạnh bot.
     const overlaps =
@@ -499,6 +508,9 @@ export class AiChat {
       .replace(/`([^`]+)`/g, '$1')
       // Số trích dẫn [1] và link tài liệu đã có card bên dưới câu trả lời: bỏ khỏi câu chữ.
       .replace(/\s*\[\d+\]/g, '')
+      // Model đôi khi gắn nhãn nguồn cho số liệu cá nhân — không có nghĩa với người đọc.
+      .replace(/\s*\[\s*(profile|admin)\s*\]/gi, '')
+      .replace(/<\/?\s*(profile|admin)\s*>/gi, '')
       .replace(/\s*\/documents\/[0-9a-f-]{36}/gi, '')
       .replace(/[ \t]{2,}/g, ' ')
       .replace(/[ \t]+([.,;:!?])/g, '$1')
@@ -512,21 +524,29 @@ export class AiChat {
   /**
    * Giữ nguyên cả panel trong khung nhìn, cách mép `PANEL_MARGIN`.
    *
-   * Dùng chiều cao tối đa (không phải chiều cao hiện tại) để panel còn chỗ lớn thêm khi lịch sử
-   * tải xong, thay vì bị đẩy tràn mép dưới.
+   * `top` cắt theo **chiều cao thật** của panel: cắt theo 620px tối đa thì một panel chỉ cao
+   * 400px bị chặn từ rất sớm, không kéo xuống sát mép dưới được. `maxHeight` nhận từ ngoài vào
+   * để panel không tự phình ra trong lúc kéo.
    */
-  private clamp(left: number, top: number, width: number): PanelPlacement {
-    const maxHeight = Math.max(
-      PANEL_MIN_HEIGHT,
-      Math.min(PANEL_MAX_HEIGHT, window.innerHeight - PANEL_MARGIN * 2),
-    );
+  private clamp(
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+    maxHeight: number,
+  ): PanelPlacement {
     const maxLeft = Math.max(PANEL_MARGIN, window.innerWidth - width - PANEL_MARGIN);
-    const maxTop = Math.max(PANEL_MARGIN, window.innerHeight - maxHeight - PANEL_MARGIN);
+    const visibleHeight = Math.max(height, PANEL_MIN_HEIGHT);
+    const maxTop = Math.max(PANEL_MARGIN, window.innerHeight - visibleHeight - PANEL_MARGIN);
+    const cap = Math.max(
+      PANEL_MIN_HEIGHT,
+      Math.min(maxHeight, window.innerHeight - PANEL_MARGIN * 2),
+    );
 
     return {
       left: Math.min(Math.max(PANEL_MARGIN, left), maxLeft),
       top: Math.min(Math.max(PANEL_MARGIN, top), maxTop),
-      maxHeight,
+      maxHeight: cap,
     };
   }
 
