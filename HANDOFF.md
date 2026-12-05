@@ -236,7 +236,8 @@ fix); all checks listed in §5.6 are green on this tree.
 - **Admin review**: `AiReviewService.reviewText()` extracts text on demand (pending documents are
   not indexed), asks Gemini for JSON (`review-prompt.ts` parses/validates) and adds local checks
   (missing description/file, very short text, vague title) plus duplicate candidates from
-  `AiSearchService.findSimilarDocuments()` (cosine ≥ 0.8, top 3, approved documents only).
+  `AiSearchService.findSimilarDocuments()` (vector cosine ≥ 0.5 only narrows candidates; the shown
+  percentage is the shared 3-token shingle ratio ≥ 0.1, top 3, approved documents only).
 - **Frontend**: `core/services/ai.service.ts` (fetch + `ReadableStream` SSE parser in
   `core/utils/sse.util.ts`), `features/ai-chat/` FAB + panel mounted in `user-layout`, citation
   cards linking to `/documents/:id`, quota/error handling via `ToastService`; admin block

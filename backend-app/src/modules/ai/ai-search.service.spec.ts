@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 import type { PrismaService } from '../../infra/prisma/prisma.service';
-import { AiSearchService, dedupeSearchHits } from './ai-search.service';
+import { AiSearchService, contentOverlap, dedupeSearchHits } from './ai-search.service';
 import type { GeminiClient } from './gemini.client';
 
 type Row = Parameters<typeof dedupeSearchHits>[0][number];
@@ -19,6 +19,16 @@ function row(overrides: Partial<Row>): Row {
     ...overrides,
   };
 }
+
+describe('contentOverlap', () => {
+  it('trùng khít là 1, khác chủ đề là 0, chung vài cụm thì thấp', () => {
+    const text = 'chuẩn hóa dữ liệu giảm dư thừa và dị thường';
+
+    expect(contentOverlap(text, text)).toBe(1);
+    expect(contentOverlap(text, 'đạo hàm riêng và tích phân bội')).toBe(0);
+    expect(contentOverlap('một hai ba bốn năm sáu', 'một hai ba bảy tám chín')).toBeCloseTo(0.25);
+  });
+});
 
 describe('dedupeSearchHits', () => {
   it('giữ chunk gần nhất của mỗi tài liệu và sắp theo điểm giảm dần', () => {

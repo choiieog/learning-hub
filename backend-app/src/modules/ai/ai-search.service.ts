@@ -48,8 +48,17 @@ const CONTEXT_CHARS = 2000;
 /** Số ký tự tối đa đem embed khi so trùng tài liệu (đủ đại diện, không tốn hạn mức). */
 const SIMILARITY_TEXT_CHARS = 6000;
 
-/** Số ứng viên thô lấy từ SQL trước khi lọc theo ngưỡng điểm. */
+/** Số ứng viên thô lấy từ SQL trước khi lọc theo tỉ lệ trùng nội dung. */
 const SIMILARITY_CANDIDATES = 12;
+
+/**
+ * Sàn tương đồng embedding để lọt vào vòng đo nội dung. Cosine giữa hai văn bản cùng chủ
+ * đề luôn cao, nên chỉ dùng nó để lấy ứng viên, không dùng làm phần trăm hiển thị.
+ */
+const SIMILARITY_VECTOR_FLOOR = 0.5;
+
+/** Số token liên tiếp trong một shingle khi đo trùng nội dung. */
+const SHINGLE_TOKENS = 3;
 
 @Injectable()
 export class AiSearchService {
@@ -85,7 +94,7 @@ export class AiSearchService {
    */
   async findSimilarDocuments(
     text: string,
-    options: { excludeDocumentId: string; limit: number; minScore: number },
+    options: { excludeDocumentId: string; limit: number; minOverlap: number },
   ): Promise<{ documentId: string; title: string; score: number }[]> {
     const excerpt = text.trim().slice(0, SIMILARITY_TEXT_CHARS);
 
@@ -102,17 +111,44 @@ export class AiSearchService {
       includePending: false,
       excludeDocumentId: options.excludeDocumentId,
     });
-    const hits = dedupeSearchHits(rows, SIMILARITY_CANDIDATES);
+    const candidates = dedupeSearchHits(rows, SIMILARITY_CANDIDATES).filter(
+      (hit) => hit.score >= SIMILARITY_VECTOR_FLOOR,
+    );
+    const texts = await this.documentTexts(candidates.map((hit) => hit.documentId));
 
-    // Ngưỡng "trùng" là quyết định nghiệp vụ của nơi gọi (admin review), không phải của search.
-    return hits
-      .filter((hit) => hit.score >= options.minScore)
-      .slice(0, options.limit)
+    // Cosine embedding không phải "phần trăm nội dung trùng": hai tài liệu cùng chủ đề
+    // nhưng khác câu chữ vẫn ~0,8. Phần trăm trả về đo shingle nội dung thật sự chung.
+    return candidates
       .map((hit) => ({
         documentId: hit.documentId,
         title: hit.title,
-        score: hit.score,
-      }));
+        score: Number(contentOverlap(excerpt, texts.get(hit.documentId) ?? '').toFixed(2)),
+      }))
+      .filter((hit) => hit.score >= options.minOverlap)
+      .sort((left, right) => right.score - left.score)
+      .slice(0, options.limit);
+  }
+
+  /** Toàn bộ text đã index của các tài liệu ứng viên, ghép theo thứ tự chunk. */
+  private async documentTexts(documentIds: string[]): Promise<Map<string, string>> {
+    const byDocument = new Map<string, string>();
+
+    if (documentIds.length === 0) {
+      return byDocument;
+    }
+
+    const rows = await this.prisma.$queryRaw<{ documentId: string; content: string }[]>`
+      SELECT "documentId", content
+      FROM "DocumentChunk"
+      WHERE "documentId" = ANY(${documentIds}::text[])
+      ORDER BY "documentId", "chunkIndex"
+    `;
+
+    for (const row of rows) {
+      byDocument.set(row.documentId, `${byDocument.get(row.documentId) ?? ''} ${row.content}`);
+    }
+
+    return byDocument;
   }
 
   /**
@@ -195,6 +231,44 @@ export function dedupeSearchHits(
   return [...byDocument.values()]
     .sort((left, right) => right.score - left.score)
     .slice(0, Math.max(1, limit));
+}
+
+/**
+ * Tỉ lệ nội dung chung giữa hai văn bản (0..1).
+ *
+ * So bộ shingle 3 token và chia cho bộ nhỏ hơn: tài liệu ngắn nằm trọn trong tài liệu dài
+ * vẫn tính là trùng nhiều, còn hai bài cùng chủ đề nhưng khác câu chữ thì điểm thấp.
+ */
+export function contentOverlap(left: string, right: string): number {
+  const a = tokenShingles(left);
+  const b = tokenShingles(right);
+
+  if (a.size === 0 || b.size === 0) {
+    return 0;
+  }
+
+  let shared = 0;
+  for (const shingle of a) {
+    if (b.has(shingle)) {
+      shared += 1;
+    }
+  }
+
+  return shared / Math.min(a.size, b.size);
+}
+
+function tokenShingles(text: string): Set<string> {
+  const tokens = text
+    .toLowerCase()
+    .slice(0, SIMILARITY_TEXT_CHARS)
+    .match(/[\p{L}\p{N}]+/gu) ?? [];
+  const shingles = new Set<string>();
+
+  for (let index = 0; index + SHINGLE_TOKENS <= tokens.length; index += 1) {
+    shingles.add(tokens.slice(index, index + SHINGLE_TOKENS).join(' '));
+  }
+
+  return shingles;
 }
 
 /** Nội dung cho prompt: giữ xuống dòng (dễ đọc) và cắt theo `CONTEXT_CHARS`. */

@@ -23,7 +23,7 @@ import {
  * - `summary`: tài liệu thực sự chứa gì;
  * - `descriptionMismatch`: mô tả/tiêu đề lệch nội dung;
  * - `missingFields`: thông tin còn thiếu;
- * - `duplicateCandidates`: tài liệu đã duyệt có nội dung gần giống (cosine ≥ 0.8);
+ * - `duplicateCandidates`: tài liệu đã duyệt có nội dung chung (tỉ lệ shingle, không phải cosine);
  * - `subjectSuggestion`: môn phù hợp hơn nếu chọn sai;
  * - `riskFlags`: dấu hiệu cần admin xem tay.
  *
@@ -34,7 +34,8 @@ import {
 /** Trần ký tự gửi model: đủ 4 chunk đầu, tránh đốt hạn mức với file dài. */
 const MAX_REVIEW_CHARS = 12_000;
 const REVIEW_CHUNKS = 4;
-const DUPLICATE_MIN_SCORE = 0.8;
+/** Tỉ lệ nội dung chung tối thiểu (10%) mới đáng báo là có thể trùng. */
+const DUPLICATE_MIN_OVERLAP = 0.1;
 const DUPLICATE_LIMIT = 3;
 const SHORT_TEXT_CHARS = 200;
 
@@ -151,7 +152,7 @@ export class AiReviewService {
     const duplicateCandidates = await this.search.findSimilarDocuments(text, {
       excludeDocumentId: document.id,
       limit: DUPLICATE_LIMIT,
-      minScore: DUPLICATE_MIN_SCORE,
+      minOverlap: DUPLICATE_MIN_OVERLAP,
     });
 
     // Lỗi gọi model (503/timeout) để nổi lên thành lỗi API — admin cần biết AI không chạy.

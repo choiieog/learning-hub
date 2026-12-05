@@ -187,7 +187,7 @@ model ChatMessage {
 - [x] **6.1** `POST /api/admin/documents/:id/review` (ADMIN): trả JSON có cấu trúc, không phải chat tự do:
       `{ summary, descriptionMismatch[], missingFields[], subjectSuggestion, riskFlags[], duplicateCandidates[{documentId, title, score}], chunksAnalyzed, model, generatedAt }`.
       Đặt trong `AdminDocumentsController` để dùng chung `JwtAuthGuard` + `RolesGuard` + `@Roles(ADMIN)`; giới hạn 10 lượt/phút theo IP (`RateLimitGuard`).
-- [x] **6.2** Trùng lặp: embed văn bản tài liệu (`RETRIEVAL_DOCUMENT`, 6.000 ký tự đầu), so với chunk của tài liệu `APPROVED` khác, cosine ≥ 0.8, trả top 3.
+- [x] **6.2** Trùng lặp: embed văn bản tài liệu (`RETRIEVAL_DOCUMENT`, 6.000 ký tự đầu) để lấy ứng viên `APPROVED` khác (cosine ≥ 0.5); phần trăm hiển thị là tỉ lệ shingle 3 token nội dung chung (≥ 0.1), trả top 3. Cosine embedding không dùng làm phần trăm vì hai bài cùng chủ đề luôn ~0.8 dù khác câu chữ.
 - [x] **6.3** UI: khối "Trợ lý duyệt bài" trong `features/admin/admin-document-approval` — tóm tắt, mô tả lệch nội dung, thông tin thiếu, gợi ý môn, cảnh báo cần xem tay, tài liệu có thể trùng (link sang tab Đã duyệt). Không tự duyệt/từ chối.
 - [x] **6.4** Chỉ chạy khi admin bấm (không tự chạy khi mở trang / đổi tài liệu) để kiểm soát chi phí.
 

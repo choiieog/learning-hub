@@ -117,7 +117,7 @@ describe('AiReviewService', () => {
     expect(review.model).toBe('gemini-3.5-flash-lite');
     expect(search.findSimilarDocuments).toHaveBeenCalledWith(
       LONG_TEXT,
-      expect.objectContaining({ excludeDocumentId: 'doc-1', minScore: 0.8 }),
+      expect.objectContaining({ excludeDocumentId: 'doc-1', minOverlap: 0.1 }),
     );
   });
 
