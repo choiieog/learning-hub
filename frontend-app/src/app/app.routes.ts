@@ -6,6 +6,21 @@ import { studentGuard } from './core/guards/student.guard';
 import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 /**
+ * Chi tiết tài liệu mở từ trang "Đã chia sẻ" (bài của chính mình) mang `?from=my-documents`,
+ * để mắt cha của breadcrumb là "Đã chia sẻ" thay vì "Thư viện tài liệu".
+ */
+const openedFromMyDocuments = (route: ActivatedRouteSnapshot): boolean =>
+  route.queryParamMap.get('from') === 'my-documents';
+
+/** Mắt cha dùng chung cho chi tiết tài liệu và trang xem tệp. */
+const documentsParentCrumb = {
+  label: (route: ActivatedRouteSnapshot): string =>
+    openedFromMyDocuments(route) ? 'Đã chia sẻ' : 'Thư viện tài liệu',
+  link: (route: ActivatedRouteSnapshot): string =>
+    openedFromMyDocuments(route) ? '/my-documents' : '/documents',
+};
+
+/**
  * Sơ đồ route:
  *   /                                → Landing      (công khai, khách xem được)
  *   /auth/login, /auth/register      → AuthLayout  (guestGuard)
@@ -97,10 +112,7 @@ export const routes: Routes = [
         path: 'documents/:id',
         title: 'Chi tiết tài liệu · Learning Hub',
         data: {
-          breadcrumb: [
-            { label: 'Thư viện tài liệu', link: '/documents' },
-            { label: 'Chi tiết tài liệu' },
-          ],
+          breadcrumb: [documentsParentCrumb, { label: 'Chi tiết tài liệu' }],
         },
         loadComponent: () =>
           import('./features/documents/document-detail/document-detail').then(
@@ -112,12 +124,18 @@ export const routes: Routes = [
         title: 'Xem tệp · Learning Hub',
         data: {
           breadcrumb: [
-            { label: 'Thư viện tài liệu', link: '/documents' },
+            documentsParentCrumb,
             {
               label: 'Chi tiết tài liệu',
               link: (route: ActivatedRouteSnapshot) => {
                 const docId = route.queryParamMap.get('doc');
-                return docId ? `/documents/${docId}` : null;
+                if (!docId) {
+                  return null;
+                }
+
+                return openedFromMyDocuments(route)
+                  ? { path: `/documents/${docId}`, queryParams: { from: 'my-documents' } }
+                  : `/documents/${docId}`;
               },
             },
             { label: 'Xem tệp' },

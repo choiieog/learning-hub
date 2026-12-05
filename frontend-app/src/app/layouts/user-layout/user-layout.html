@@ -28,8 +28,8 @@
           </a>
           <a
             routerLink="/documents"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
+            [class.is-active]="libraryActive()"
+            [attr.aria-current]="libraryActive() ? 'page' : null"
             aria-label="Thư viện tài liệu"
             class="rail-item"
           >
@@ -56,8 +56,8 @@
           <p class="rail-label">Của bạn</p>
           <a
             routerLink="/my-documents"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
+            [class.is-active]="myDocumentsActive()"
+            [attr.aria-current]="myDocumentsActive() ? 'page' : null"
             aria-label="Đã chia sẻ"
             class="rail-item"
           >

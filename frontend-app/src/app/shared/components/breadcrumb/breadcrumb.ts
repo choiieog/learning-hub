@@ -17,19 +17,31 @@ import {
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../core/services/auth.service';
 
+/** Đường dẫn kèm query, để `routerLink` không mã hoá dấu `?` thành `%3F` trong path. */
+export interface BreadcrumbTarget {
+  path: string;
+  queryParams?: Record<string, string>;
+}
+
 /** Link tĩnh, hoặc hàm nhận route hiện tại khi link phụ thuộc tham số URL (`?doc=...`). */
-export type BreadcrumbLink = string | ((route: ActivatedRouteSnapshot) => string | null);
+export type BreadcrumbLink =
+  | string
+  | BreadcrumbTarget
+  | ((route: ActivatedRouteSnapshot) => string | BreadcrumbTarget | null);
+
+/** Nhãn tĩnh, hoặc hàm khi nhãn phụ thuộc tham số URL (`?from=my-documents`). */
+export type BreadcrumbLabel = string | ((route: ActivatedRouteSnapshot) => string);
 
 /** Một mắt của đường dẫn; mắt cuối (trang hiện tại) không có `link`. */
 export interface BreadcrumbCrumb {
-  label: string;
+  label: BreadcrumbLabel;
   link?: BreadcrumbLink;
 }
 
-/** Mắt sau khi `link` đã được chốt thành chuỗi để template bind được `routerLink`. */
+/** Mắt sau khi `label`/`link` đã được chốt để template bind được `routerLink`. */
 interface ResolvedCrumb {
   label: string;
-  link?: string;
+  link?: BreadcrumbTarget;
 }
 
 /**
@@ -70,7 +82,8 @@ interface ResolvedCrumb {
 
               @if (item.link && !last) {
                 <a
-                  [routerLink]="item.link"
+                  [routerLink]="item.link.path"
+                  [queryParams]="item.link.queryParams"
                   class="truncate rounded px-1 py-0.5 text-muted transition hover:text-tide"
                 >
                   {{ item.label }}
@@ -124,7 +137,7 @@ export class Breadcrumb {
       const crumbs = Array.isArray(data) ? data : [data];
       trail.push(
         ...crumbs.map((crumb) => ({
-          label: crumb.label,
+          label: this.resolveLabel(crumb.label, route),
           link: this.resolveLink(crumb.link, route),
         })),
       );
@@ -133,10 +146,20 @@ export class Breadcrumb {
     this.trail.set(trail);
   }
 
+  private resolveLabel(label: BreadcrumbLabel, route: ActivatedRouteSnapshot): string {
+    return typeof label === 'function' ? label(route) : label;
+  }
+
   private resolveLink(
     link: BreadcrumbLink | undefined,
     route: ActivatedRouteSnapshot,
-  ): string | undefined {
-    return typeof link === 'function' ? (link(route) ?? undefined) : link;
+  ): BreadcrumbTarget | undefined {
+    const target = typeof link === 'function' ? (link(route) ?? undefined) : link;
+
+    if (!target) {
+      return undefined;
+    }
+
+    return typeof target === 'string' ? { path: target } : target;
   }
 }

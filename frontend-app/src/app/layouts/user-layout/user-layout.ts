@@ -5,12 +5,20 @@ import {
   DestroyRef,
   ElementRef,
   HostListener,
+  computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { AppNotification } from '../../core/models';
 import { AiChat } from '../../features/ai-chat/ai-chat';
 import { Breadcrumb } from '../../shared/components/breadcrumb/breadcrumb';
@@ -43,8 +51,38 @@ export class UserLayout {
   protected readonly unreadCount = this.notificationState.unreadCount;
   protected readonly loading = signal(false);
 
+  /** URL hiện tại, cập nhật sau mỗi lần điều hướng để rail sáng đúng mục. */
+  private readonly currentUrl = signal(this.router.url);
+
+  /**
+   * Bài đang mở từ "Đã chia sẻ" (`?from=my-documents`): rail phải sáng "Đã chia sẻ",
+   * dù đường dẫn vẫn nằm dưới `/documents`.
+   */
+  private readonly openedFromMyDocuments = computed(() => {
+    const [, query = ''] = this.currentUrl().split('?');
+    return new URLSearchParams(query).get('from') === 'my-documents';
+  });
+
+  protected readonly libraryActive = computed(() => {
+    const url = this.currentUrl();
+
+    // `/viewer` không nằm dưới `/documents` nhưng vẫn thuộc luồng đọc tài liệu thư viện.
+    return (url.startsWith('/documents') || url.startsWith('/viewer')) && !this.openedFromMyDocuments();
+  });
+
+  protected readonly myDocumentsActive = computed(
+    () => this.currentUrl().startsWith('/my-documents') || this.openedFromMyDocuments(),
+  );
+
   constructor() {
     this.load();
+
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.currentUrl.set(this.router.url));
   }
 
   protected togglePanel(): void {

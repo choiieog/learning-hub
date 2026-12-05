@@ -318,8 +318,11 @@ export class DocumentUpload implements OnInit {
           this.selectedSubjectId.set('');
           this.finish();
           this.toasts.success('Đã gửi tài liệu để duyệt');
-          // Chủ bài xem được tài liệu PENDING của mình ở trang chi tiết.
-          void this.router.navigate(['/documents', document.id]);
+          // Chủ bài xem được tài liệu PENDING của mình ở trang chi tiết; `from` để breadcrumb
+          // là "Đã chia sẻ" (bài vừa đăng nằm trong mục đó), không phải "Thư viện tài liệu".
+          void this.router.navigate(['/documents', document.id], {
+            queryParams: { from: 'my-documents' },
+          });
         },
         error: (error: unknown) => {
           const keepFiles =

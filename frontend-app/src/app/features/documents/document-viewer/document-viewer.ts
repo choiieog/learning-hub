@@ -83,6 +83,8 @@ export class DocumentViewerPage {
   private readonly docId = signal<string | null>(null);
   /** Tab trạng thái của trang duyệt (admin) để quay lại đúng tab vừa xem. */
   private readonly docStatus = signal<string | null>(null);
+  /** Mục đã mở tài liệu (`?from=my-documents`), để nút quay lại giữ đúng breadcrumb. */
+  private readonly from = signal<string | null>(null);
   protected readonly fileType = computed(() => fileExtension(this.fileName()) || 'định dạng này');
 
   /** Quay lại đúng chỗ vừa mở tệp: chi tiết tài liệu (sinh viên) hoặc tài liệu đang chọn (quản trị). */
@@ -99,7 +101,14 @@ export class DocumentViewerPage {
   protected readonly backQuery = computed<Record<string, string>>((): Record<string, string> => {
     const docId = this.docId();
 
-    if (!this.isAdmin() || !docId) {
+    if (!this.isAdmin()) {
+      // Quay lại chi tiết của bài mở từ "Đã chia sẻ" phải giữ `from`, nếu không breadcrumb
+      // lại nhảy về "Thư viện tài liệu".
+      const from = this.from();
+      return from === 'my-documents' ? { from } : {};
+    }
+
+    if (!docId) {
       return {};
     }
 
@@ -150,6 +159,7 @@ export class DocumentViewerPage {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.docId.set(params.get('doc'));
       this.docStatus.set(params.get('status'));
+      this.from.set(params.get('from'));
       this.open(params.get('src'), params.get('name') ?? '');
     });
 

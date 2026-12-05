@@ -1,5 +1,5 @@
 <a
-  routerLink="/documents"
+  [routerLink]="fromMyDocuments() ? '/my-documents' : '/documents'"
   class="detail-back inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-tide"
 >
   <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4" aria-hidden="true">
@@ -9,7 +9,7 @@
       clip-rule="evenodd"
     />
   </svg>
-  Tất cả tài liệu
+  {{ fromMyDocuments() ? 'Đã chia sẻ' : 'Tất cả tài liệu' }}
 </a>
 
 @if (loading()) {

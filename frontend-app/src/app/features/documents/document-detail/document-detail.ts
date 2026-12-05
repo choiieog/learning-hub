@@ -44,12 +44,18 @@ export class DocumentDetailPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly errors = signal<string[]>([]);
   private readonly documentId = signal<string | null>(null);
+  /** Bài mở từ "Đã chia sẻ": nút quay lại phải về đúng mục đó, không phải thư viện. */
+  protected readonly fromMyDocuments = signal(false);
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.documentId.set(params.get('id'));
       this.load();
     });
+
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.fromMyDocuments.set(params.get('from') === 'my-documents'));
   }
 
   protected retry(): void {
@@ -69,11 +75,20 @@ export class DocumentDetailPage implements OnInit {
     return formatFileSize(bytes);
   }
 
-  /** Query param cho trang đọc nội dung tệp — xem `DocumentViewerPage`. `doc` để breadcrumb quay lại đây. */
+  /**
+   * Query param cho trang đọc nội dung tệp — xem `DocumentViewerPage`. `doc` để breadcrumb quay lại
+   * đây; `from` giữ nguyên mục cha ("Đã chia sẻ" khi mở bài của chính mình từ đó).
+   */
   protected viewerParams(file: DocumentFile): Record<string, string> {
     const id = this.documentId();
+    const from = this.route.snapshot.queryParamMap.get('from');
 
-    return { src: file.url, name: file.name, ...(id ? { doc: id } : {}) };
+    return {
+      src: file.url,
+      name: file.name,
+      ...(id ? { doc: id } : {}),
+      ...(from === 'my-documents' ? { from } : {}),
+    };
   }
 
   protected statusLabel(status: DocumentStatus): string {

@@ -65,7 +65,11 @@
           <span class="text-xs text-muted">{{ item.createdAt | date: 'dd/MM/yyyy' }}</span>
         </div>
 
-        <a [routerLink]="['/documents', item.id]" class="mt-3 flex flex-1 flex-col">
+        <a
+          [routerLink]="['/documents', item.id]"
+          [queryParams]="{ from: 'my-documents' }"
+          class="mt-3 flex flex-1 flex-col"
+        >
           <h2
             class="line-clamp-2 text-base font-semibold text-ink transition group-hover:text-tide-deep"
           >

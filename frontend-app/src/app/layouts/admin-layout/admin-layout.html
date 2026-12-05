@@ -28,8 +28,8 @@
           </a>
           <a
             routerLink="/admin/documents"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
+            [class.is-active]="approvalActive()"
+            [attr.aria-current]="approvalActive() ? 'page' : null"
             aria-label="Phê duyệt bài viết"
             class="rail-item"
           >
