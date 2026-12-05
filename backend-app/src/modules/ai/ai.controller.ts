@@ -17,7 +17,7 @@ import { RateLimit } from '../../common/decorators/rate-limit.decorator';
 import { Role } from '../../common/enums/role.enum';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
-import { AiChatService } from './ai-chat.service';
+import { AiChatService, citedHits } from './ai-chat.service';
 import { AiSearchService } from './ai-search.service';
 import { AiChatDto } from './dto/ai-chat.dto';
 import { AiHistoryQueryDto } from './dto/ai-history-query.dto';
@@ -105,18 +105,21 @@ export class AiController {
         sendEvent(res, 'delta', { text: answer });
       }
 
+      // Card chỉ hiện tài liệu câu trả lời thực sự dẫn `[n]` — câu chào hỏi hay câu ngoài
+      // chủ đề không kéo theo "tài liệu liên quan" nào.
+      const citations = citedHits(answer, prepared.citations);
       const { assistantMessageId } = await this.chat.saveExchange(
         user.id,
         dto.message,
         answer,
-        prepared.citations.map((citation) => citation.documentId),
+        citations.map((citation) => citation.documentId),
       );
 
       sendEvent(res, 'done', {
         messageId: assistantMessageId,
         // Cùng shape với card ở trang tìm kiếm; không đẩy `context` (≈2.000 ký tự/hit)
         // xuống client vì client không dùng.
-        citations: prepared.citations.map(
+        citations: citations.map(
           ({ documentId, title, subject, score, documentStatus }) => ({
             documentId,
             title,

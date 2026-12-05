@@ -61,7 +61,8 @@ export interface AppConfiguration {
     topK: number;
     /**
      * Ngưỡng điểm tương đồng tối thiểu (0..1) để một chunk được coi là "có liên quan".
-     * Dưới ngưỡng ⇒ trả câu "không tìm thấy" cố định, không gọi model và không tốn quota.
+     * Dưới ngưỡng ⇒ bỏ chunk khỏi context; model vẫn được gọi và trả lời theo <rules>.
+     * Ngưỡng này không quyết định card trích dẫn — card theo đúng `[n]` trong câu trả lời.
      */
     minScore: number;
   };

@@ -109,6 +109,13 @@ context và model dễ bị dụ trả lời lan man.
 - Đặt quá cao ⇒ câu hỏi đúng nhưng diễn đạt lạ bị chặn oan.
 - `/api/ai/search` (trang tìm kiếm) **không** áp ngưỡng, vì người dùng đang chủ động tìm.
 
+Ngưỡng cosine một mình vẫn không đủ với câu rất ngắn: embedding của "hi", "cảm ơn" khá gần mọi
+tài liệu cùng ngôn ngữ. Vì vậy card "Tài liệu liên quan" **không** lấy theo hit tìm được mà theo
+đúng số `[n]` model đã dẫn trong câu trả lời (`citedHits` trong `ai-chat.service.ts`). Câu chào
+hỏi hay câu ngoài chủ đề không dẫn gì ⇒ không có card; câu đúng chủ đề dù diễn đạt khác từ ngữ
+vẫn giữ card vì model đã đọc context và dẫn nó. Cách này không cần từ điển từ dừng, không có
+ngưỡng cosine thứ hai, và `[n]` vốn đã bị ẩn khỏi câu chữ (đã có card bên dưới).
+
 ### 4.3. Có chunk liên quan nhưng câu hỏi lạc đề
 
 Model nhận rule 3 và 5 ở trên và phải từ chối ngắn gọn. Đây là lớp duy nhất phụ thuộc model, nên

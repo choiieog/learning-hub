@@ -11,7 +11,7 @@ import { vietnamDayKey } from '../../common/utils/day-key.util';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { AdminOverviewService } from './admin-overview.service';
 import { AiSearchService } from './ai-search.service';
-import type { AiHistoryMessage, PreparedChat } from './ai.types';
+import type { AiHistoryMessage, AiSearchHit, PreparedChat } from './ai.types';
 import { GeminiClient } from './gemini.client';
 import {
   buildChatRequest,
@@ -69,7 +69,7 @@ export class AiChatService {
       limit: this.config.topK,
       // Admin cần hỏi cả tài liệu đang chờ duyệt; sinh viên chỉ thấy bài đã duyệt.
       includePending: isAdmin,
-      // Dưới ngưỡng = câu hỏi lạc đề: trả câu cố định thay vì đưa chunk rác cho model.
+      // Dưới ngưỡng = câu hỏi lạc đề: bỏ chunk khỏi context; model vẫn trả lời theo <rules>.
       minScore: this.config.minScore,
     });
 
@@ -265,6 +265,29 @@ export class AiChatService {
       );
     }
   }
+}
+
+/**
+ * Lọc còn đúng những tài liệu mà câu trả lời đã dẫn `[n]`.
+ *
+ * Card "Tài liệu liên quan" là thứ người dùng thấy, nên nó phải phản ánh câu trả lời thực tế:
+ * model được dặn dẫn `[n]` cho mọi thông tin lấy từ tài liệu, câu chào hỏi hay câu ngoài chủ đề
+ * không dẫn gì thì không có card. Cách này không phụ thuộc ngưỡng cosine ("hi" vẫn ~0,6 với
+ * mọi tài liệu) và không cần từ điển từ dừng, nên câu hỏi diễn đạt khác từ ngữ vẫn giữ được
+ * context mà nó thực sự dùng.
+ */
+export function citedHits(answer: string, citations: AiSearchHit[]): AiSearchHit[] {
+  const used = new Set<number>();
+
+  for (const match of answer.matchAll(/\[(\d+)\]/g)) {
+    const index = Number(match[1]) - 1;
+
+    if (index >= 0 && index < citations.length) {
+      used.add(index);
+    }
+  }
+
+  return citations.filter((_, index) => used.has(index));
 }
 
 /** 00:00 giờ Việt Nam của ngày hiện tại, đổi về Date UTC để so với `createdAt`. */

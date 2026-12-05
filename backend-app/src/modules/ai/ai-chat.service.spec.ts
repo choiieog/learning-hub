@@ -3,7 +3,7 @@ import { HttpException, ServiceUnavailableException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { Role } from '../../common/enums/role.enum';
 import type { PrismaService } from '../../infra/prisma/prisma.service';
-import { AiChatService } from './ai-chat.service';
+import { AiChatService, citedHits } from './ai-chat.service';
 import type { AiSearchService } from './ai-search.service';
 import type { GeminiClient } from './gemini.client';
 import type { AdminOverviewService } from './admin-overview.service';
@@ -359,5 +359,31 @@ describe('AiChatService', () => {
     expect(prisma.chatMessage.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: 'user-1' }, take: 20 }),
     );
+  });
+});
+
+describe('citedHits', () => {
+  const hits: AiSearchHit[] = ['doc-1', 'doc-2', 'doc-3'].map((documentId) => ({
+    documentId,
+    title: documentId,
+    subject: { id: 's1', code: 'INT2204', name: 'Giải tích 2' },
+    score: 0.9,
+    documentStatus: 'APPROVED',
+    snippet: '',
+    context: '',
+  }));
+
+  it('chỉ giữ tài liệu được dẫn, đúng thứ tự và bỏ số trùng', () => {
+    const answer = 'Đạo hàm riêng [1], tích phân bội [3], nhắc lại [1].';
+
+    expect(citedHits(answer, hits).map((hit) => hit.documentId)).toEqual(['doc-1', 'doc-3']);
+  });
+
+  it('câu chào hỏi hay câu ngoài chủ đề không dẫn gì thì không có card', () => {
+    expect(citedHits('Chào bạn, mình cần hỗ trợ gì hôm nay?', hits)).toEqual([]);
+  });
+
+  it('bỏ số trích dẫn không tồn tại và vẫn giữ tài liệu khớp', () => {
+    expect(citedHits('Xem [9] và [2]', hits).map((hit) => hit.documentId)).toEqual(['doc-2']);
   });
 });
