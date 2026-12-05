@@ -205,6 +205,7 @@
             <p class="mt-4 text-sm text-muted">Tài liệu không có file đính kèm.</p>
           }
 
+          @if (item.status === 'PENDING') {
           <!-- Trợ lý duyệt bài: chỉ chạy khi admin bấm, không tự duyệt/từ chối. -->
           <section class="mt-4 rounded-xl border border-line bg-wash px-3 py-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -309,6 +310,7 @@
               </div>
             }
           </section>
+          }
 
           <footer class="approval-preview__foot">
             @if (item.status !== 'APPROVED') {

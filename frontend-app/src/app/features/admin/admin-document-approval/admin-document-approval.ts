@@ -91,15 +91,20 @@ export class AdminDocumentApproval implements OnInit {
   private readonly pendingSelectId = signal<string | null>(null);
 
   ngOnInit(): void {
-    // Link từ Tổng quan: mở tab đã duyệt và chọn đúng tài liệu vừa bấm.
-    const params = this.route.snapshot.queryParamMap;
-    const status = params.get('status');
-    if (status === 'APPROVED' || status === 'PENDING') {
-      this.status.set(status);
-    }
+    // Link từ Tổng quan và từ "Có thể trùng tài liệu đã duyệt" (đang đứng sẵn ở trang này)
+    // đều truyền `status` + `documentId`: nghe query thay vì đọc snapshot để chuyển tab và
+    // chọn đúng tài liệu cả khi component không bị tạo lại.
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const status = params.get('status');
+        if (status === 'APPROVED' || status === 'PENDING') {
+          this.status.set(status);
+        }
 
-    this.pendingSelectId.set(params.get('documentId'));
-    this.fetch(1);
+        this.pendingSelectId.set(params.get('documentId'));
+        this.fetch(1);
+      });
   }
 
   protected setStatus(status: DocumentStatus): void {
