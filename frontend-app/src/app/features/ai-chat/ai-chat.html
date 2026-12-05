@@ -139,7 +139,8 @@
                   @for (document of message.documents; track document.id) {
                     <a
                       class="ai-cite"
-                      [routerLink]="citeLink(document)"
+                      [routerLink]="citePath(document)"
+                      [queryParams]="citeQuery(document)"
                       (click)="close()"
                     >
                       <span class="ai-cite__title">{{ document.title }}</span>

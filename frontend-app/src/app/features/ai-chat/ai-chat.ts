@@ -417,13 +417,23 @@ export class AiChat {
   }
 
   /**
-   * Bài PENDING chưa có trang công khai: admin mở thẳng hàng chờ duyệt
-   * (`?documentId=` mở sẵn chi tiết) thay vì `/documents/:id`.
+   * Admin luôn mở trích dẫn trong trang duyệt bài: `/documents/:id` nằm sau `studentGuard`
+   * nên admin bị đá về `/admin/dashboard`. Sinh viên mở trang chi tiết tài liệu.
    */
-  protected citeLink(document: AiCitationCard): string {
-    return document.status === 'PENDING'
-      ? `/admin/documents?documentId=${document.id}`
-      : `/documents/${document.id}`;
+  protected citePath(document: AiCitationCard): string {
+    return this.isAdmin() ? '/admin/documents' : `/documents/${document.id}`;
+  }
+
+  /** Query mở đúng tab + chọn sẵn tài liệu trong trang duyệt bài; sinh viên không cần. */
+  protected citeQuery(document: AiCitationCard): Record<string, string> | null {
+    if (!this.isAdmin()) {
+      return null;
+    }
+
+    return {
+      status: document.status === 'PENDING' ? 'PENDING' : 'APPROVED',
+      documentId: document.id,
+    };
   }
 
   protected stop(): void {
