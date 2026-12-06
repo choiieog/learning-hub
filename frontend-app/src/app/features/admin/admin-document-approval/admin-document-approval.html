@@ -44,7 +44,7 @@
       {{ status() === 'PENDING' ? 'Không có bài nào chờ duyệt' : 'Chưa có tài liệu ở trạng thái này' }}
     </p>
     <p class="mt-1 text-sm text-muted">
-      {{ status() === 'PENDING' ? 'Bài mới gửi sẽ xuất hiện ở đây.' : 'Chuyển tab để xem trạng thái khác.' }}
+      {{ status() === 'PENDING' ? 'Bài mới gửi sẽ xuất hiện ở đây' : 'Chuyển tab để xem trạng thái khác' }}
     </p>
   </div>
 } @else {
@@ -304,8 +304,7 @@
                 }
 
                 <p class="text-[10px] text-muted">
-                  {{ result.chunksAnalyzed }} đoạn đã đọc · {{ result.model }} · AI có thể sai,
-                  kiểm tra file gốc trước khi duyệt.
+                  {{ result.chunksAnalyzed }} đoạn đã đọc · kiểm tra file gốc trước khi duyệt
                 </p>
               </div>
             }

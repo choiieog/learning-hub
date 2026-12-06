@@ -1,0 +1,619 @@
+app-pinned-stepper {
+  --ps-bg: #fafafa;
+  --ps-ink: #0f2d33;
+  --ps-mute: #4d6468;
+  --ps-faint: #84979a;
+  --ps-line: rgba(15, 45, 51, 0.14);
+  --ps-card: #ffffff;
+  --ps-card-ink: #0f2d33;
+  --ps-card-mute: #5d7377;
+  --ps-card-line: rgba(15, 45, 51, 0.1);
+  --ps-dark: #0f2a30;
+  --ps-accent: #25626b;
+  --ps-agent: #25626b;
+  --ps-radius: 28px;
+  --ps-sans: "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ps-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ps-sp: 1;
+  --ps-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: block;
+  position: relative;
+  background: var(--ps-bg);
+  color: var(--ps-ink);
+  font-family: var(--ps-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+app-pinned-stepper *,
+app-pinned-stepper *::before,
+app-pinned-stepper *::after {
+  box-sizing: border-box;
+}
+
+app-pinned-stepper :where(h3, p, ol, ul, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+app-pinned-stepper :where(ol, ul) {
+  list-style: none;
+}
+
+app-pinned-stepper :where(button) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+
+app-pinned-stepper :where(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--ps-agent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+app-pinned-stepper .ps-svg {
+  display: block;
+  max-width: none;
+  flex: none;
+}
+
+/* ---------- Nền tối cố định (vista) ---------- */
+
+app-pinned-stepper .ps-vista {
+  /* Tâm đốm sáng, cũng là điểm mũi tên bắn tới: cách mép phải 9%, cách mép trên 44px */
+  --ps-gx: 9%;
+  --ps-gy: 44px;
+
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ps-radius);
+  background: #0f2d33;
+  box-shadow: 0 0 0 1px rgba(15, 45, 51, 0.06);
+  isolation: isolate;
+  contain: paint;
+}
+
+app-pinned-stepper .ps-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Đốm sáng nằm im ở góc trên phải; chỉ có độ rộng thay đổi theo từng lần mũi tên bắn trúng */
+app-pinned-stepper .ps-glow,
+app-pinned-stepper .ps-ring {
+  position: absolute;
+  right: var(--ps-gx);
+  top: var(--ps-gy);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(50%, -50%);
+  pointer-events: none;
+}
+
+app-pinned-stepper .ps-glow {
+  width: var(--ps-gw, 26%);
+  transition: width 1.8s cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+app-pinned-stepper .ps-glow > * {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+app-pinned-stepper .ps-glow-halo {
+  background: radial-gradient(
+    closest-side,
+    rgb(176 204 208 / 0.82),
+    rgb(112 156 164 / 0.5) 30%,
+    rgb(52 100 110 / 0.22) 62%,
+    transparent
+  );
+  will-change: transform;
+  animation: ps-breathe 7s ease-in-out infinite;
+}
+
+/* Lưới chấm li ti: neo ở tâm đốm nên khi đốm nở ra, lưới đứng yên và chỉ lộ thêm chấm */
+app-pinned-stepper .ps-glow-dots {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.7) 1.2px, transparent 1.9px);
+  background-size: 16px 16px;
+  background-position: center;
+  opacity: 0.6;
+  -webkit-mask-image: radial-gradient(closest-side, #000 14%, transparent);
+  mask-image: radial-gradient(closest-side, #000 14%, transparent);
+}
+
+/* Điểm sáng nhỏ ở tâm: chớp lên mỗi khi mũi tên trúng */
+app-pinned-stepper .ps-glow-core {
+  inset: 0;
+  margin: auto;
+  width: 9%;
+  aspect-ratio: 1;
+  height: auto;
+  background: radial-gradient(circle, rgb(240 252 252 / 0.95), rgb(200 235 238 / 0.35) 45%, transparent 70%);
+  opacity: 0.5;
+}
+
+/* Gợn sóng lan ra theo cỡ đốm lúc trúng */
+app-pinned-stepper .ps-ring {
+  width: var(--ps-gw, 26%);
+  transition: width 1.8s cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+app-pinned-stepper .ps-ring > i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgb(190 228 232 / 0.7);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+@keyframes ps-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+/* ---------- Mũi tên ">>>" ---------- */
+
+app-pinned-stepper .ps-arrow {
+  position: absolute;
+  left: 30px;
+  top: var(--ps-gy);
+  z-index: 1;
+  width: 40px;
+  height: 24px;
+  color: #d3ecee;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Lúc nghỉ: ba mũi tên sáng lần lượt như sóng chạy. Khoảng cách 12px phải khớp GAP trong component */
+app-pinned-stepper .ps-chev {
+  position: absolute;
+  left: calc(var(--i, 0) * 12px);
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 24px;
+  opacity: 0.28;
+  will-change: transform, opacity;
+  animation: ps-chev-wave 1.9s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 0.24s);
+}
+
+app-pinned-stepper .ps-arrow.is-firing .ps-chev {
+  animation: none;
+}
+
+/* Vệt sáng kéo sau mũi tên dẫn đầu khi bay */
+app-pinned-stepper .ps-trail {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  width: 170px;
+  height: 1.5px;
+  margin-top: -0.75px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgb(205 240 242 / 0.95));
+  transform-origin: 100% 50%;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+@keyframes ps-chev-wave {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  35% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.28;
+  }
+}
+
+/* ---------- Bố cục ---------- */
+
+app-pinned-stepper .ps-stepper {
+  position: relative;
+}
+
+app-pinned-stepper .ps-stepper-pin {
+  display: grid;
+  grid-template-columns: minmax(0, 4.6fr) minmax(0, 7.4fr);
+  gap: 56px;
+  align-items: center;
+  padding: 100px 48px 70px 48px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+app-pinned-stepper .ps-stepper-name {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+app-pinned-stepper .ps-stepper-name h3 {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+app-pinned-stepper .ps-logo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--ps-dark);
+  color: #fff;
+  flex: none;
+  box-shadow: 0 6px 16px -8px rgba(15, 42, 48, 0.55);
+}
+
+app-pinned-stepper .ps-stepper-text {
+  margin-top: 24px;
+  max-width: 40ch;
+  font-size: 14.5px;
+  line-height: 1.85;
+  color: var(--ps-mute);
+}
+
+app-pinned-stepper .ps-steps {
+  margin-top: 44px;
+}
+
+app-pinned-stepper .ps-steps li {
+  position: relative;
+  border-top: 1px solid var(--ps-line);
+}
+
+app-pinned-stepper .ps-steps li:last-child {
+  border-bottom: 1px solid var(--ps-line);
+}
+
+app-pinned-stepper .ps-step-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+app-pinned-stepper .ps-step-bar i {
+  display: block;
+  height: 100%;
+  background: var(--ps-ink);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform 0.2s linear;
+}
+
+app-pinned-stepper .ps-steps li.is-on .ps-step-bar i {
+  transform: scaleX(var(--ps-sp, 1));
+}
+
+app-pinned-stepper .ps-step-btn {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 18px 0;
+  font-size: 15px;
+  color: var(--ps-mute);
+  transition: color 0.3s;
+}
+
+app-pinned-stepper .ps-step-btn:hover,
+app-pinned-stepper .ps-steps li.is-on .ps-step-btn {
+  color: var(--ps-ink);
+}
+
+app-pinned-stepper .ps-step-num {
+  font: 400 13px/1 var(--ps-mono);
+  color: var(--ps-faint);
+  transition: color 0.3s;
+}
+
+app-pinned-stepper .ps-steps li.is-on .ps-step-num {
+  color: var(--ps-accent);
+}
+
+app-pinned-stepper .ps-step-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.55s var(--ps-ease);
+}
+
+app-pinned-stepper .ps-step-body > div {
+  overflow: hidden;
+}
+
+app-pinned-stepper .ps-step-body p,
+app-pinned-stepper .ps-step-cta {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.4s, transform 0.5s var(--ps-ease);
+}
+
+app-pinned-stepper .ps-step-body p {
+  padding: 0 0 16px 0;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ps-mute);
+  max-width: 44ch;
+}
+
+app-pinned-stepper .ps-step-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding-bottom: 3px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ps-ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ps-ink);
+}
+
+app-pinned-stepper .ps-step-cta .ps-svg {
+  transition: transform 0.3s var(--ps-ease);
+}
+
+app-pinned-stepper .ps-step-cta:hover .ps-svg {
+  transform: translateX(3px);
+}
+
+app-pinned-stepper .ps-steps li.is-on .ps-step-body {
+  grid-template-rows: 1fr;
+}
+
+app-pinned-stepper .ps-steps li.is-on .ps-step-body p,
+app-pinned-stepper .ps-steps li.is-on .ps-step-cta {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.12s;
+}
+
+/* ---------- Ảnh chụp trong khung trình duyệt giả ---------- */
+
+app-pinned-stepper .ps-stepper-vista {
+  height: 620px;
+}
+
+app-pinned-stepper .ps-shot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(640px, calc(100% - 56px));
+  transform: translate(-50%, -50%);
+  background: var(--ps-card);
+  color: var(--ps-card-ink);
+  z-index: 2;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+app-pinned-stepper .ps-shot-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 38px;
+  padding: 0 14px;
+  background: #f3f7f7;
+  border-bottom: 1px solid var(--ps-card-line);
+}
+
+app-pinned-stepper .ps-dots {
+  display: flex;
+  gap: 6px;
+}
+
+app-pinned-stepper .ps-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #cbd8da;
+}
+
+app-pinned-stepper .ps-shot-page {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  animation: ps-roll-in 0.55s var(--ps-ease) both;
+}
+
+app-pinned-stepper .ps-shot-step {
+  justify-self: end;
+  font: 500 10.5px/1 var(--ps-mono);
+  color: var(--ps-card-mute);
+  letter-spacing: 0.04em;
+}
+
+app-pinned-stepper .ps-shot-stage {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #fff;
+}
+
+app-pinned-stepper .ps-shot-fig {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(12px) scale(0.985);
+  filter: blur(4px);
+  pointer-events: none;
+  transition: opacity 0.55s ease, transform 0.7s var(--ps-ease), filter 0.55s ease;
+}
+
+app-pinned-stepper .ps-shot-fig.is-on {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  pointer-events: auto;
+}
+
+app-pinned-stepper .ps-shot-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: top left;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+app-pinned-stepper .ps-shot-img[data-ok="true"] {
+  opacity: 1;
+}
+
+/* Ô giữ chỗ: hiện cho đến khi ảnh thật được tải xong */
+app-pinned-stepper .ps-shot-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 40px;
+  text-align: center;
+  background:
+    linear-gradient(rgba(15, 45, 51, 0.045) 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(135deg, #f7fbfb, #e8f1f2);
+}
+
+app-pinned-stepper .ps-shot-ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ps-accent);
+  box-shadow: 0 0 0 1px var(--ps-card-line), 0 8px 20px -10px rgba(15, 45, 51, 0.35);
+}
+
+app-pinned-stepper .ps-shot-empty b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+app-pinned-stepper .ps-shot-empty > span:not(.ps-shot-ico) {
+  max-width: 44ch;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ps-card-mute);
+}
+
+app-pinned-stepper .ps-shot-empty code {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(15, 45, 51, 0.07);
+  font: 500 11px/1.3 var(--ps-mono);
+  color: var(--ps-ink);
+}
+
+/* ---------- Hoạt ảnh ---------- */
+
+@keyframes ps-roll-in {
+  from {
+    transform: translateY(60%);
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    transform: none;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1023px) {
+  app-pinned-stepper .ps-stepper-pin {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding: 20px 24px;
+  }
+
+  app-pinned-stepper .ps-stepper-vista {
+    height: 520px;
+  }
+}
+
+@media (max-width: 640px) {
+  app-pinned-stepper .ps-stepper-pin {
+    padding: 12px 16px;
+  }
+
+  app-pinned-stepper .ps-stepper-vista {
+    height: 400px;
+  }
+
+  app-pinned-stepper .ps-shot {
+    width: calc(100% - 28px);
+  }
+
+  app-pinned-stepper .ps-shot-empty {
+    padding: 12px 16px;
+    gap: 4px;
+  }
+
+  app-pinned-stepper .ps-shot-empty > span:not(.ps-shot-ico),
+  app-pinned-stepper .ps-shot-ico {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-pinned-stepper .ps-arrow {
+    display: none;
+  }
+
+  app-pinned-stepper .ps-glow-halo {
+    animation: none;
+  }
+
+  app-pinned-stepper .ps-shot-page {
+    animation-duration: 0.01ms;
+  }
+
+  app-pinned-stepper .ps-glow,
+  app-pinned-stepper .ps-ring,
+  app-pinned-stepper .ps-shot-fig,
+  app-pinned-stepper .ps-shot-img,
+  app-pinned-stepper .ps-step-body,
+  app-pinned-stepper .ps-step-body p,
+  app-pinned-stepper .ps-step-cta,
+  app-pinned-stepper .ps-step-cta .ps-svg {
+    transition: none;
+  }
+}

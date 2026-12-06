@@ -5,7 +5,7 @@ name: learning-hub
 
 services:
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -53,6 +53,18 @@ services:
       MAX_UPLOAD_SIZE_MB: 20
       # Sau nginx: lấy IP thật từ X-Forwarded-For để rate limit đúng người dùng.
       TRUST_PROXY: 'true'
+      # --- Thêm các biến AI bên dưới ---
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      AI_EMBED_MODEL: ${AI_EMBED_MODEL:-gemini-embedding-001}
+      AI_EMBED_DIM: ${AI_EMBED_DIM:-1536}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-gemini-3.5-flash-lite}
+      AI_DAILY_MESSAGE_LIMIT: ${AI_DAILY_MESSAGE_LIMIT:-20}
+      AI_ADMIN_DAILY_LIMIT: ${AI_ADMIN_DAILY_LIMIT:-0}
+      AI_TOP_K: ${AI_TOP_K:-6}
+      AI_MIN_SCORE: ${AI_MIN_SCORE:-0.55}
+      CHAT_MESSAGE_RETENTION_DAYS: ${CHAT_MESSAGE_RETENTION_DAYS:-90}
+      RATE_LIMIT_AI_CHAT_MAX: ${RATE_LIMIT_AI_CHAT_MAX:-10}
+      RATE_LIMIT_AI_CHAT_WINDOW_MIN: ${RATE_LIMIT_AI_CHAT_WINDOW_MIN:-1}
     ports:
       - '3000:3000'
     volumes:

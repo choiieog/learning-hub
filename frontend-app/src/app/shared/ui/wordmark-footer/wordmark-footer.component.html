@@ -1,0 +1,59 @@
+<footer #root class="wf-root" [class.wf-transparent]="transparent()" [class]="className()" [style]="styleMap()">
+  <div class="wf-wrap">
+    <div class="wf-grid">
+      <div class="wf-brand-col">
+        <a class="wf-brand" [href]="brandHref()" (click)="go(brandHref(), $event)">
+          @if (logo(); as l) {
+            <ng-container [ngTemplateOutlet]="l" />
+          } @else {
+            <span class="wf-logo" aria-hidden="true">{{ initial() }}</span>
+          }
+          <span>{{ brand() }}</span>
+        </a>
+        @if (tagline()) {
+          <p class="wf-tagline">{{ tagline() }}</p>
+        }
+      </div>
+      @for (col of columns(); track col.title) {
+        <nav class="wf-col" [attr.aria-label]="col.title">
+          <b>{{ col.title }}</b>
+          @for (l of col.links; track l.label) {
+            <a [href]="l.href ?? '#'" (click)="go(l.href, $event)">{{ l.label }}</a>
+          }
+        </nav>
+      }
+    </div>
+
+    <div class="wf-bar">
+      <div class="wf-bar-links">
+        @for (l of legalLinks(); track l.label) {
+          <a [href]="l.href ?? '#'" (click)="go(l.href, $event)">{{ l.label }}</a>
+        }
+        <span>{{ copyrightText() }}</span>
+      </div>
+      @if (social().length) {
+        <div class="wf-social">
+          @for (s of social(); track s.label) {
+            <a target="_blank" [href]="s.href ?? '#'" [attr.aria-label]="s.label" (click)="s.href ? go(s.href, $event) : block($event)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path [attr.d]="s.d" />
+              </svg>
+            </a>
+          }
+        </div>
+      }
+    </div>
+
+    @if (legal()) {
+      <p class="wf-legal">{{ legal() }}</p>
+    }
+  </div>
+
+  @if (letters().length) {
+    <div class="wf-mark" aria-hidden="true">
+      @for (ch of letters(); track $index) {
+        <span>{{ ch }}</span>
+      }
+    </div>
+  }
+</footer>

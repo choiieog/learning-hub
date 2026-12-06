@@ -1,0 +1,139 @@
+<section class="cta" data-sec="talk">
+  <div class="stage" #stage [style.height]="height()">
+    <app-tubes-background
+      [colors]="tubeColors()"
+      [lightColors]="lightColors()"
+      [lightIntensity]="lightIntensity()"
+    >
+      <div class="in">
+        @if (kicker()) {
+          <p class="kicker rise">{{ kicker() }}</p>
+        }
+        <h2 class="rise" [class.is-serif]="serif()" style="animation-delay: 0.08s">
+          @for (l of lines(); track $index) {
+            <span>{{ l }}</span>
+          }
+        </h2>
+        @if (text()) {
+          <p class="sec-text rise" style="animation-delay: 0.16s">{{ text() }}</p>
+        }
+
+        @if (primary(); as p) {
+          <div class="actions rise" style="animation-delay: 0.24s">
+            <a class="btn" [routerLink]="p.link">{{ p.label }}</a>
+            @if (secondary(); as s) {
+              <a class="btn is-ghost" [routerLink]="s.link">{{ s.label }}</a>
+            }
+          </div>
+        } @else {
+          @if (state() === 'sent') {
+            <div class="sent" role="status">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+              We'll call {{ email().trim() }} within one business day.
+            </div>
+          } @else {
+            <form class="form rise" style="animation-delay: 0.24s" [class.is-error]="state() === 'error'" (submit)="submit($event)" novalidate>
+              <label class="sr" for="cta-email">Work email</label>
+              <input
+                id="cta-email"
+                type="email"
+                autocomplete="email"
+                placeholder="you@company.com"
+                [value]="email()"
+                [attr.aria-invalid]="state() === 'error'"
+                aria-describedby="cta-msg"
+                (input)="onEmail($event)"
+              />
+              <button class="pill is-light" type="submit" [disabled]="state() === 'busy'">
+                <span class="roll" [attr.data-t]="state() === 'busy' ? 'Sending…' : action()"><span>{{ state() === 'busy' ? 'Sending…' : action() }}</span></span>
+              </button>
+            </form>
+            <p class="form-msg" id="cta-msg" aria-live="polite">
+              @if (state() === 'error') {
+                That doesn't look like a work email.
+              } @else if (state() === 'failed') {
+                Something went wrong. Try again in a moment.
+              } @else {
+                Rather pick a time?
+                <button class="link" type="button" (click)="openDialog()">Book a call</button>
+              }
+            </p>
+          }
+
+          @if (assurances().length) {
+            <ul class="assure rise" style="animation-delay: 0.32s">
+              @for (a of assurances(); track a) {
+                <li>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z" /></svg>
+                  {{ a }}
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    </app-tubes-background>
+  </div>
+</section>
+
+@if (dialogOpen()) {
+  <div class="dialog" (mousedown)="onBackdrop($event)" (keydown)="onKey($event)">
+    <div class="dialog-box" #box role="dialog" aria-modal="true" aria-labelledby="cta-dlg-t">
+      <button class="dialog-close" type="button" aria-label="Close" (click)="closeDialog()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+      @if (dState() === 'sent') {
+        <div class="done" role="status">
+          <i>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+          </i>
+          <h2 id="cta-dlg-t">Talk soon, {{ firstName() }}.</h2>
+          <p>A {{ brand() }} engineer will reach {{ f().email.trim() }} within one business day with a sandbox built on your own call recordings.</p>
+          <div style="margin-top: 20px">
+            <button class="pill" type="button" (click)="closeDialog()"><span class="roll" data-t="Done"><span>Done</span></span></button>
+          </div>
+        </div>
+      } @else {
+        <form (submit)="submitTalk($event)" novalidate>
+          <h2 id="cta-dlg-t">Talk to us</h2>
+          <p class="dialog-sub">Tell us a little about your support line. We'll come back with a working agent, trained on your docs.</p>
+          <div class="fields">
+            <label class="field" [class.is-bad]="tried() && bad().name">
+              Name
+              <input [value]="f().name" (input)="setField('name', $event)" autocomplete="name" [attr.aria-invalid]="tried() && bad().name" />
+            </label>
+            <label class="field" [class.is-bad]="tried() && bad().company">
+              Company
+              <input [value]="f().company" (input)="setField('company', $event)" autocomplete="organization" [attr.aria-invalid]="tried() && bad().company" />
+            </label>
+            <label class="field is-wide" [class.is-bad]="tried() && bad().email">
+              Work email
+              <input type="email" [value]="f().email" (input)="setField('email', $event)" autocomplete="email" [attr.aria-invalid]="tried() && bad().email" />
+              @if (tried() && bad().email) {
+                <em>Enter an address like you&#64;company.com</em>
+              }
+            </label>
+            <div class="field is-wide">
+              <span id="cta-vol-l">Calls per month</span>
+              <div class="vol" role="radiogroup" aria-labelledby="cta-vol-l">
+                @for (v of volumes(); track v) {
+                  <button type="button" role="radio" [attr.aria-checked]="f().volume === v" (click)="setVolume(v)">{{ v }}</button>
+                }
+              </div>
+            </div>
+            <label class="field is-wide">
+              Anything we should know?
+              <textarea [value]="f().message" (input)="setField('message', $event)" placeholder="Peak hours, languages, the systems you use…"></textarea>
+            </label>
+          </div>
+          <div class="dialog-foot">
+            <small>{{ dState() === 'failed' ? "That didn't send. Try again." : 'No sales script. An engineer replies.' }}</small>
+            <button class="pill" type="submit" [disabled]="dState() === 'busy'">
+              <span class="roll" [attr.data-t]="dState() === 'busy' ? 'Sending…' : 'Send'"><span>{{ dState() === 'busy' ? 'Sending…' : 'Send' }}</span></span>
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  </div>
+}

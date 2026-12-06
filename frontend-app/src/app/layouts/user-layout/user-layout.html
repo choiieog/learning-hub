@@ -1,9 +1,14 @@
 <div class="min-h-screen bg-canvas text-ink">
-  <div class="app-shell">
+  <div class="app-shell" style="background: radial-gradient(rgb(143 196 200 / 1), transparent 100%);">
     <aside class="rail">
       <div class="rail-head">
         <a routerLink="/dashboard" class="flex min-w-0 items-center gap-2" aria-label="Learning Hub">
-          <span class="rail-mark">LH</span>
+          <svg class="rail-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="18" fill="currentColor"/>
+            <rect x="20" y="14" width="10" height="36" rx="5" fill="#e6eff1"/>
+            <rect x="20" y="40" width="26" height="10" rx="5" fill="#7fb3bd"/>
+            <circle cx="40" cy="22" r="5.5" fill="#7fb3bd"/>
+          </svg>
           <span class="rail-wordmark truncate">Learning Hub</span>
         </a>
       </div>
