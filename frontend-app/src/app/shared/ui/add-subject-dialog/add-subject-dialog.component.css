@@ -1,0 +1,166 @@
+/* Hộp thoại gọn, cùng bảng màu với form auth. Ô nhập/dòng lỗi/nút lấy style từ shared/components/auth-form. */
+:host {
+  --ink: #14303a;
+  --muted: #5f7378;
+  --line: #dbe5e7;
+  --foam: #eef5f6;
+  --tide: #2d6a76;
+}
+
+:host ::ng-deep .confirm-btn {
+  display: block;
+  flex: 1;
+}
+:host ::ng-deep .confirm-btn--cancel button {
+  margin-top: 1.5rem;
+}
+
+:host ::ng-deep .confirm-btn--cancel button:hover {
+  border-color: #dbe5e7;
+}
+
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 16px;
+  background: rgb(14 42 50 / 48%);
+  backdrop-filter: blur(2px);
+  animation: fade 0.2s ease-out;
+}
+
+.ring {
+  width: 100%;
+  max-width: 440px;
+  box-shadow: none;
+  animation: pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  box-shadow: 0 30px 70px -30px rgb(14 42 50 / 55%);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 6px;
+}
+
+.head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.close {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.close svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.close:hover {
+  background: var(--foam);
+  color: var(--ink);
+}
+
+.close:focus-visible {
+  outline: 2px solid #4f98a4;
+  outline-offset: 1px;
+}
+
+.body {
+  padding: 18px 22px 0;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 10px;
+  padding: 6px 22px 22px;
+}
+
+/* Hai nút cùng hàng: bỏ khoảng cách trên mặc định của nút auth */
+.actions .af-btn {
+  height: 2.9rem;
+  margin-top: 0;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .ring {
+    animation: none;
+  }
+
+  .close {
+    transition: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .head {
+    padding: 18px 18px 4px;
+  }
+
+  .body {
+    padding: 14px 18px 0;
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
+    padding: 4px 18px 18px;
+  }
+}

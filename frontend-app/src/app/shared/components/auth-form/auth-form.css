@@ -1,0 +1,691 @@
+/*
+ * Style dùng chung cho mọi form trong /auth (login, register, forgot-password, ...).
+ * Được nạp một lần qua <app-auth-page> (ViewEncapsulation.None) nên là CSS toàn cục, tiền tố `af-`.
+ * Muốn đổi màu cả khu vực auth: sửa các biến --af-* ngay bên dưới.
+ */
+app-auth-page,
+app-auth-field,
+app-auth-alert,
+app-auth-submit {
+  --af-ink: #14303a;
+  --af-ink-soft: #2f4a54;
+  --af-muted: #5f7378;
+  --af-faint: #8fa0a5;
+  --af-line: #dbe5e7;
+  --af-line-hover: #bccfd3;
+  --af-tide: #2d6a76;
+  --af-marine: #4f98a4;
+  --af-foam: #eef5f6;
+  --af-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+app-auth-page,
+app-auth-field,
+app-auth-alert,
+app-auth-submit {
+  display: block;
+}
+
+/* ---------- Vào trang: từng khối trồi lên lần lượt (đặt --i để xếp thứ tự) ---------- */
+.af-in {
+  animation: af-rise 0.65s var(--af-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 60ms);
+}
+
+@keyframes af-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* ---------- Đầu trang ---------- */
+.af-title {
+  margin: 0;
+  font-size: 2.35rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  color: var(--af-ink);
+}
+
+.af-sub {
+  margin: 0.65rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--af-muted);
+}
+
+.af-badge {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 1.25rem;
+  border-radius: 0.95rem;
+  background: var(--af-foam);
+  color: var(--af-tide);
+}
+
+.af-badge-warn {
+  background: #fbf3f1;
+  color: #9a4036;
+}
+
+.af-badge-success {
+  position: relative;
+  background: #e8f3ec;
+  color: #2b6a45;
+}
+
+/* Vòng sáng lan ra phía sau dấu tích */
+.af-badge-success::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid #8fcaa4;
+  opacity: 0;
+  animation: af-ripple 1.4s var(--af-ease) 0.5s 1 both;
+}
+
+/* Dấu tích được "vẽ" ra */
+.af-check-ring {
+  stroke-dasharray: 54;
+  stroke-dashoffset: 54;
+  animation: af-draw 0.7s var(--af-ease) 0.2s forwards;
+}
+
+.af-check-mark {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  animation: af-draw 0.45s var(--af-ease) 0.75s forwards;
+}
+
+@keyframes af-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes af-ripple {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/* Mail đang chờ: hai vòng sóng lan ra liên tục */
+.af-badge-pulse {
+  position: relative;
+}
+
+.af-badge-pulse::before,
+.af-badge-pulse::after,
+.af-badge-warn::before,
+.af-badge-warn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid #8fc4c8;
+  opacity: 0;
+  animation: af-ripple 2.8s var(--af-ease) 0.6s infinite;
+}
+
+.af-badge-pulse::after,
+.af-badge-warn::after {
+  animation-delay: 2s;
+}
+
+.af-badge-spinner {
+  animation: af-spin 0.9s linear infinite;
+}
+
+.af-badge svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.af-form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1.9rem;
+}
+
+/* Warn đang chờ: hai vòng sóng lan ra liên tục */
+.af-badge-warn::before,
+.af-badge-warn::after {
+  border: 2px solid #9a4036;
+}
+
+/* ---------- Trường nhập ---------- */
+.af-field {
+  margin-bottom: 1.15rem;
+}
+
+.af-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--af-ink-soft);
+}
+
+.af-control {
+  position: relative;
+}
+
+.af-input {
+  width: 100%;
+  height: 3rem;
+  padding: 0 1rem 0 2.75rem;
+  border: 1px solid var(--af-line);
+  border-radius: 0.9rem;
+  background: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--af-ink);
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.25s ease;
+}
+
+.af-input-pass {
+  padding-right: 3rem;
+}
+
+.af-input::placeholder {
+  color: var(--af-faint);
+}
+
+.af-input:hover {
+  border-color: var(--af-line-hover);
+}
+
+/* Focus: viền xanh + quầng sáng. Lỗi KHÔNG đổi viền input. */
+.af-input:focus {
+  border-color: var(--af-marine);
+  box-shadow: 0 0 0 4px rgb(79 152 164 / 0.16);
+}
+
+.af-input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 40px #fff inset;
+  -webkit-text-fill-color: var(--af-ink);
+}
+
+.af-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  width: 1.15rem;
+  height: 1.15rem;
+  transform: translateY(-50%);
+  color: var(--af-faint);
+  pointer-events: none;
+  transition:
+    color 0.2s ease,
+    transform 0.3s var(--af-ease);
+}
+
+.af-control:focus-within .af-icon {
+  color: var(--af-tide);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.af-eye {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--af-faint);
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.af-eye svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.af-eye:hover {
+  color: var(--af-tide);
+  background: var(--af-foam);
+}
+
+.af-eye:focus-visible {
+  outline: 2px solid var(--af-marine);
+  outline-offset: 1px;
+}
+
+/*
+ * Khối co giãn mượt: mở/đóng bằng grid-template-rows 0fr ↔ 1fr nên phần bên dưới
+ * trượt xuống/lên đều, không bị giật. Bọc nội dung trong .af-collapse-inner.
+ * Bật bằng class `is-open`.
+ */
+.af-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.4s var(--af-ease),
+    opacity 0.3s ease;
+}
+
+.af-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  animation: af-expand 0.4s var(--af-ease);
+}
+
+.af-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@keyframes af-expand {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+/* Lỗi trường: chỉ chữ + biểu tượng, không viền đỏ */
+.af-error {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: #9a4036;
+}
+
+.af-error svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+
+/* ---------- Khung thông báo ---------- */
+.af-alert {
+  display: flex;
+  gap: 0.7rem;
+  margin-bottom: 1.15rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.af-alert p {
+  margin: 0;
+}
+
+.af-alert-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.af-alert-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.af-alert-error {
+  background: #fbf3f1;
+  border-color: #efdcd8;
+  color: #8a392f;
+}
+
+.af-alert-info {
+  background: var(--af-foam);
+  border-color: #d5e5e8;
+  color: #1f4c57;
+}
+
+.af-alert-success {
+  background: #eef6f1;
+  border-color: #d6e8dc;
+  color: #2b5a3d;
+}
+
+.af-alert-title {
+  font-weight: 600;
+}
+
+.af-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+}
+
+/* Chip hiển thị email (forgot-password, register) */
+.af-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  border: 1px solid #d5e5e8;
+  border-radius: 999px;
+  background: var(--af-foam);
+  font-size: 0.88rem;
+  color: var(--af-ink);
+}
+
+.af-pill svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  color: var(--af-tide);
+}
+
+.af-pill-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ghi chú nhỏ không khung, mỗi dòng một biểu tượng */
+.af-hints {
+  margin-top: 1.25rem;
+  padding: 0 0.25rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--af-muted);
+}
+
+.af-hints p {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.af-hints p + p {
+  margin-top: 0.5rem;
+}
+
+.af-hints svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--af-faint);
+}
+
+.af-hints strong {
+  font-weight: 600;
+  color: var(--af-ink-soft);
+}
+
+/* ---------- Liên kết ---------- */
+.af-aside {
+  margin: -0.3rem 0 0;
+  text-align: right;
+  font-size: 0.85rem;
+}
+
+.af-link {
+  position: relative;
+  font-weight: 600;
+  color: var(--af-tide);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.af-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s var(--af-ease);
+}
+
+.af-link:hover {
+  color: var(--af-ink);
+}
+
+.af-link:hover::after,
+.af-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.af-link:focus-visible {
+  outline: none;
+}
+
+.af-foot {
+  margin: 1.6rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--af-muted);
+}
+
+/* ---------- Nút (primary | outline | ghost) ---------- */
+a.af-btn {
+  text-decoration: none;
+}
+
+.af-alert .af-link,
+.af-alert .af-link:hover {
+  color: inherit;
+}
+
+.af-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.25s var(--af-ease),
+    box-shadow 0.3s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.af-btn:focus-visible {
+  outline: 2px solid var(--af-marine);
+  outline-offset: 3px;
+}
+
+.af-btn-primary {
+  width: 100%;
+  height: 3.1rem;
+  margin-top: 1.5rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--af-ink);
+  font-size: 0.95rem;
+  color: #fff;
+}
+
+/* Vệt sáng quét ngang khi hover */
+.af-btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.16) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--af-ease);
+}
+
+.af-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgb(20 48 58 / 0.28);
+}
+
+.af-btn-primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+
+.af-btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  box-shadow: 0 4px 12px rgb(20 48 58 / 0.22);
+}
+
+.af-btn-primary:disabled {
+  cursor: progress;
+  background: #27474f;
+}
+
+.af-btn-outline {
+  width: 100%;
+  height: 3rem;
+  margin-top: 1.25rem;
+  border: 1px solid var(--af-line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.9rem;
+  color: var(--af-ink);
+}
+
+.af-btn-outline:hover:not(:disabled) {
+  border-color: var(--af-marine);
+  background: #f7fbfc;
+}
+
+.af-btn-outline:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.af-btn-outline:disabled {
+  cursor: default;
+  color: var(--af-muted);
+}
+
+.af-btn-ghost {
+  height: 2.25rem;
+  margin-top: 0.65rem;
+  padding: 0 0.95rem;
+  border: 1px solid #c4dadf;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.8rem;
+  color: #1f4c57;
+}
+
+.af-btn-ghost:hover:not(:disabled) {
+  border-color: var(--af-marine);
+  background: #f7fbfc;
+}
+
+.af-btn-ghost:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.af-btn-ghost:disabled {
+  cursor: progress;
+}
+
+.af-arrow {
+  width: 1.1rem;
+  height: 1.1rem;
+  transition: transform 0.3s var(--af-ease);
+}
+
+.af-btn:hover .af-arrow {
+  transform: translateX(4px);
+}
+
+/* ---------- Spinner ---------- */
+.af-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: af-spin 0.7s linear infinite;
+}
+
+.af-btn-outline .af-spinner,
+.af-btn-ghost .af-spinner {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-color: rgb(31 76 87 / 0.25);
+  border-top-color: #1f4c57;
+}
+
+@keyframes af-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Giảm chuyển động ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .af-in,
+  .af-collapse.is-open,
+  .af-badge-success::after,
+  .af-badge-pulse::before,
+  .af-badge-pulse::after {
+    animation: none;
+  }
+
+  .af-badge-spinner {
+    animation-duration: 2.4s;
+  }
+
+  .af-check-ring,
+  .af-check-mark {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .af-collapse {
+    transition: none;
+  }
+
+  .af-btn,
+  .af-btn-primary::after,
+  .af-arrow,
+  .af-icon,
+  .af-link::after {
+    transition: none;
+  }
+
+  .af-spinner {
+    animation-duration: 1.6s;
+  }
+}

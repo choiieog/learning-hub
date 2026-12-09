@@ -1,0 +1,12 @@
+/* Chỉ dùng cho trang đăng ký (màn "Kiểm tra hộp thư"). Style chung nằm ở shared/components/auth-form. */
+
+/* Nhãn "Đã gửi" bên phải chip email */
+.af-pill-tag {
+  flex: none;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: #e1f0e7;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #2b6a45;
+}

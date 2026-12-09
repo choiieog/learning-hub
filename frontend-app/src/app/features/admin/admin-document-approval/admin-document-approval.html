@@ -1,0 +1,344 @@
+<header class="approval-head page-head">
+  <h1 class="page-title">Phê duyệt bài viết</h1>
+  <p class="page-subtitle">
+    Kiểm tra nội dung và file trước khi cho tài liệu hiển thị công khai
+  </p>
+</header>
+
+<div class="approval-toolbar page-toolbar">
+  <div class="filter-pills" role="group" aria-label="Trạng thái tài liệu">
+    @for (tab of tabs; track tab.value) {
+      <button
+        type="button"
+        class="filter-pill"
+        [attr.aria-pressed]="status() === tab.value"
+        (click)="setStatus(tab.value)"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+  <p class="approval-toolbar__note">{{ meta().total }} tài liệu</p>
+</div>
+
+@if (loading()) {
+  <div class="approval-grid approval-grid--loading" aria-busy="true">
+    <div class="animate-pulse approval-list">
+      @for (placeholder of [1, 2, 3, 4]; track placeholder) {
+        <div class="panel approval-skeleton">
+          <div class="h-4 w-3/4 rounded bg-mist"></div>
+          <div class="mt-2 h-3 w-1/2 rounded bg-foam"></div>
+          <div class="mt-3 h-3 w-2/3 rounded bg-foam"></div>
+        </div>
+      }
+    </div>
+    <div class="animate-pulse panel approval-preview">
+      <div class="h-5 w-2/3 rounded bg-mist"></div>
+      <div class="mt-3 h-3 w-1/3 rounded bg-foam"></div>
+      <div class="mt-6 h-72 w-full rounded bg-foam"></div>
+    </div>
+  </div>
+} @else if (items().length === 0) {
+  <div class="approval-empty mt-6">
+    <p class="text-sm font-medium text-ink-soft">
+      {{ status() === 'PENDING' ? 'Không có bài nào chờ duyệt' : 'Chưa có tài liệu ở trạng thái này' }}
+    </p>
+    <p class="mt-1 text-sm text-muted">
+      {{ status() === 'PENDING' ? 'Bài mới gửi sẽ xuất hiện ở đây' : 'Chuyển tab để xem trạng thái khác' }}
+    </p>
+  </div>
+} @else {
+  <div class="approval-grid mt-6">
+    <!-- Danh sách -->
+    <div class="approval-column">
+      <div class="approval-list">
+        @for (item of items(); track item.id; let index = $index) {
+          <button
+            type="button"
+            class="approval-card"
+            [class.is-active]="selected()?.id === item.id"
+            [style.animation-delay.ms]="index * 30"
+            (click)="select(item)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <h2 class="line-clamp-2 text-sm font-semibold text-ink">{{ item.title }}</h2>
+              <span
+                [class]="
+                  item.status === 'PENDING'
+                    ? 'shrink-0 rounded-md bg-warning-soft px-2 py-0.5 text-[11px] font-bold text-warning'
+                    : item.status === 'APPROVED'
+                      ? 'shrink-0 rounded-md bg-success-soft px-2 py-0.5 text-[11px] font-bold text-success'
+                      : 'shrink-0 rounded-md bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger'
+                "
+              >
+                {{ statusLabel(item.status) }}
+              </span>
+            </div>
+
+            <p class="approval-card__subject">
+              {{ item.subject.code }} · {{ item.subject.name }}
+            </p>
+
+            <div class="approval-card__meta">
+              <span class="inline-flex items-center gap-2">
+                <app-avatar
+                  [avatarUrl]="item.author.avatarUrl ?? null"
+                  [frameUrl]="item.author.avatarFrameUrl ?? null"
+                  [name]="item.author.fullName"
+                  [size]="20"
+                />
+                  {{ item.author.fullName }}
+              </span>
+              <span>{{ item.createdAt | date: 'dd/MM/yyyy' }}</span>
+              <span>{{ item.viewCount }} lượt xem</span>
+            </div>
+
+            <div class="mt-2 flex flex-wrap gap-1">
+              @for (type of fileTypes(item.files); track type) {
+                <span class="approval-file-chip">{{ type }}</span>
+              }
+            </div>
+          </button>
+        }
+      </div>
+
+      <nav class="approval-pager" aria-label="Phân trang duyệt bài">
+        @if (meta().totalPages == 1) {
+          <p class="approval-pager__summary"></p>
+        } @else {
+          <span class="approval-pager__page">
+            Trang {{ meta().page }} / {{ meta().totalPages }}
+          </span>
+        }
+        <div class="approval-pager__controls">
+          @if (meta().totalPages == 1) {
+            <span class="approval-pager__page">
+              Trang {{ meta().page }} / {{ meta().totalPages }}
+            </span>
+          }
+
+          @if (meta().totalPages > 1) {
+            <button
+              type="button"
+              class="approval-page-btn"
+              [disabled]="meta().page <= 1"
+              aria-label="Trang trước"
+              (click)="goToPage(meta().page - 1)"
+            >
+              ‹
+            </button>
+
+            @for (page of pages(); track page) {
+              <button
+                type="button"
+                class="approval-page-btn"
+                [class.is-active]="page === meta().page"
+                [attr.aria-current]="page === meta().page ? 'page' : null"
+                (click)="goToPage(page)"
+              >
+                {{ page }}
+              </button>
+            }
+
+            <button
+              type="button"
+              class="approval-page-btn"
+              [disabled]="meta().page >= meta().totalPages"
+              aria-label="Trang sau"
+              (click)="goToPage(meta().page + 1)"
+            >
+              ›
+            </button>
+          }
+        </div>
+      </nav>
+    </div>
+
+    <!-- Xem trước -->
+    <div class="approval-detail">
+      @if (selected(); as item) {
+        <section class="panel approval-preview">
+          <header class="approval-preview__head">
+            <div class="min-w-0">
+              <h2 class="text-lg font-semibold text-ink">{{ item.title }}</h2>
+              <p class="mt-1 text-xs text-muted">
+                {{ item.subject.code }} · {{ item.subject.name }} ·
+                {{ item.createdAt | date: 'dd/MM/yyyy' }}
+              </p>
+            </div>
+          </header>
+
+          @if (item.description) {
+            <p class="approval-preview__description">{{ item.description }}</p>
+          }
+
+          @if (item.files.length > 0) {
+            <ul class="approval-file-list">
+              @for (file of item.files; track file.url) {
+                <li>
+                  <div class="flex min-w-0 items-center gap-3">
+                    <span class="approval-file-list__badge">{{ fileTypeName(file) }}</span>
+                    <div class="min-w-0">
+                      <a
+                        [routerLink]="['/admin/viewer']"
+                        [queryParams]="viewerParams(file)"
+                        class="approval-file-list__name"
+                        [attr.aria-label]="'Xem ' + file.name"
+                      >
+                        {{ file.name }}
+                      </a>
+                      <p class="text-xs text-muted">{{ size(file) }}</p>
+                    </div>
+                  </div>
+
+                  <a
+                    [routerLink]="['/admin/viewer']"
+                    [queryParams]="viewerParams(file)"
+                    class="btn-secondary approval-file-list__action"
+                  >
+                    Xem tệp
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="mt-4 text-sm text-muted">Tài liệu không có file đính kèm.</p>
+          }
+
+          @if (item.status === 'PENDING') {
+          <!-- Trợ lý duyệt bài: chỉ chạy khi admin bấm, không tự duyệt/từ chối. -->
+          <section class="mt-4 rounded-xl border border-line bg-wash px-3 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
+                  Trợ lý duyệt bài
+                </p>
+                <p class="mt-0.5 text-[11px] text-muted">
+                  AI đọc file và gợi ý, quyết định vẫn là của admin
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="btn-secondary w-auto text-xs"
+                [disabled]="reviewLoading()"
+                (click)="runReview(item)"
+              >
+                {{ reviewLoading() ? 'Đang kiểm tra…' : review() ? 'Kiểm tra lại' : 'Nhờ AI kiểm tra' }}
+              </button>
+            </div>
+
+            @if (review(); as result) {
+              <div class="mt-3 max-h-64 space-y-3 overflow-y-auto border-t border-line pt-3 text-xs">
+                @if (result.summary) {
+                  <div>
+                    <p class="font-semibold text-ink">Tóm tắt</p>
+                    <p class="mt-1 leading-relaxed text-ink-soft">{{ result.summary }}</p>
+                  </div>
+                }
+
+                @if (result.descriptionMismatch.length > 0) {
+                  <div>
+                    <p class="font-semibold text-ink">Mô tả lệch nội dung</p>
+                    <ul class="mt-1 list-disc space-y-0.5 pl-4 text-ink-soft">
+                      @for (item of result.descriptionMismatch; track item) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                @if (result.missingFields.length > 0) {
+                  <div>
+                    <p class="font-semibold text-ink">Thông tin còn thiếu</p>
+                    <ul class="mt-1 list-disc space-y-0.5 pl-4 text-ink-soft">
+                      @for (item of result.missingFields; track item) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                @if (result.subjectSuggestion) {
+                  <p class="text-ink-soft">
+                    Gợi ý môn phù hợp:
+                    <strong class="text-ink">{{ result.subjectSuggestion }}</strong>
+                  </p>
+                }
+
+                @if (result.duplicateCandidates.length > 0) {
+                  <div>
+                    <p class="font-semibold text-ink">Có thể trùng tài liệu đã duyệt</p>
+                    <ul class="mt-1 space-y-1">
+                      @for (duplicate of result.duplicateCandidates; track duplicate.documentId) {
+                        <li>
+                          <a
+                            class="font-medium text-tide hover:underline"
+                            [routerLink]="['/admin/documents']"
+                            [queryParams]="{ documentId: duplicate.documentId, status: 'APPROVED' }"
+                          >
+                            {{ duplicate.title }}
+                          </a>
+                          <span class="text-muted">
+                            · {{ duplicate.score * 100 | number: '1.0-0' }}% giống
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                @if (result.riskFlags.length > 0) {
+                  <div class="rounded-lg border border-warning-line bg-warning-soft px-2.5 py-2 text-warning">
+                    <p class="font-semibold">Cần xem tay</p>
+                    <ul class="mt-1 list-disc space-y-0.5 pl-4">
+                      @for (flag of result.riskFlags; track flag) {
+                        <li>{{ flag }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                <p class="text-[10px] text-muted">
+                  {{ result.chunksAnalyzed }} đoạn đã đọc · kiểm tra file gốc trước khi duyệt
+                </p>
+              </div>
+            }
+          </section>
+          }
+
+          <footer class="approval-preview__foot">
+            @if (item.status !== 'APPROVED') {
+              <button
+                type="button"
+                class="btn-primary w-auto"
+                style="cursor: pointer;"
+                [disabled]="busyId() !== null"
+                (click)="approve(item)"
+              >
+                {{ busyId() === item.id ? 'Đang duyệt…' : 'Duyệt tài liệu' }}
+              </button>
+            }
+
+            <button
+              type="button"
+              class="btn-secondary text-danger"
+              style="cursor: pointer;"
+              [disabled]="busyId() !== null"
+              (click)="openReject(item)"
+            >
+              Gỡ bỏ
+            </button>
+          </footer>
+        </section>
+      } @else {
+        <div class="approval-empty approval-empty--detail">
+          <p class="text-sm font-medium text-ink-soft">Chọn một tài liệu để xem trước</p>
+          <p class="mt-1 text-sm text-muted">
+            Bấm vào thẻ bên trái để xem file, mô tả và duyệt bài.
+          </p>
+        </div>
+      }
+    </div>
+  </div>
+}

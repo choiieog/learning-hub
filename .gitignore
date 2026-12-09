@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+.angular/
+coverage/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# uploads (file tài liệu lưu local khi STORAGE_DRIVER=local)
+backend-app/uploads/
+
+# editor / OS
+.DS_Store
+*.log
+
+# ảnh chụp UI review (giữ cục bộ, không track)
+artifacts/
+
+# tài liệu thiết kế và script vận hành (giữ cục bộ, không track)
+docs/
+# script tiện ích ở gốc repo (backend-app/scripts/ là mã nguồn, phải commit)
+/scripts/
+
+# công cụ dev cục bộ (Postgres + pgvector chạy bằng micromamba, không commit)
+.devtools/

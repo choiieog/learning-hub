@@ -1,0 +1,352 @@
+// Thiết kế dữ liệu cho Learning Hub.
+// Chạy khi đã cài Prisma:  npx prisma migrate dev --name init
+
+// Prisma 7: the generated client lives in the source tree (output is required)
+// and is created by `npm run db:generate`.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// Prisma 7: the connection URL lives in prisma.config.ts (and is passed to the
+// client through the pg driver adapter), not in this file.
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  WARNED
+  BANNED
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+}
+
+enum NotificationType {
+  DOCUMENT_APPROVED
+  DOCUMENT_REJECTED
+  DOCUMENT_DELETED
+  SYSTEM
+  /// Admin gửi cảnh báo cho tài khoản (kèm lý do, đếm tới 3 thì khoá)
+  ACCOUNT_WARNING
+}
+
+enum ExpReason {
+  VIEW
+  RATING
+  DOCUMENT_APPROVED
+  ADMIN_ADJUST
+}
+
+model User {
+  id            String     @id @default(uuid())
+  email         String     @unique
+  passwordHash  String
+  fullName      String
+  bio           String?
+  avatarUrl     String?
+  avatarFrameId String?
+  role          Role       @default(USER)
+  status        UserStatus @default(ACTIVE)
+  warningCount  Int        @default(0)
+  level         Int        @default(1)
+  exp           Int        @default(0)
+  /// null = chưa xác thực email → không được đăng nhập
+  emailVerifiedAt DateTime?
+  /// sha256 của refresh token đang hiệu lực (null = chưa/không còn phiên nào)
+  refreshTokenHash String?
+  deletedAt     DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  avatarFrame   AvatarFrame?   @relation(fields: [avatarFrameId], references: [id])
+  documents     Document[]
+  ratings       Rating[]
+  warnings      UserWarning[]  @relation("WarningTarget")
+  givenWarnings UserWarning[]  @relation("WarningAdmin")
+    notifications   Notification[]
+  notificationReads NotificationRead[]
+  expLogs         ExpLog[]
+  uploadedFiles   UploadedFile[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  chatMessages            ChatMessage[]
+
+  @@index([role, status])
+  @@index([level, exp])
+}
+
+/// Token xác thực email — chỉ lưu hash của token, token gốc chỉ nằm trong link gửi cho user.
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime // đề xuất: 24 giờ
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+/// Token đặt lại mật khẩu — chỉ lưu hash, hạn 1 giờ, dùng một lần; đổi mật khẩu xong thu hồi mọi phiên.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime // 1 giờ
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Subject {
+  id            String     @id @default(uuid())
+  code          String     @unique // vd: INT2204
+  name          String
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  documents Document[]
+
+  @@index([name])
+}
+
+model Document {
+  id           String         @id @default(uuid())
+  title        String
+  description  String?        @db.Text
+  status       DocumentStatus @default(PENDING)
+  viewCount    Int            @default(0)
+  ratingAvg    Float          @default(0)
+  ratingCount  Int            @default(0)
+  publishedAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  // Mỗi tài liệu thuộc đúng 1 môn học (đã chốt, không dùng bảng nối).
+  subjectId String
+  authorId  String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  author    User     @relation(fields: [authorId], references: [id])
+
+  files         DocumentFile[]
+  views         DocumentView[]
+  ratings       Rating[]
+  uploadedFiles UploadedFile[]
+  chunks        DocumentChunk[]
+
+  @@index([status, publishedAt])
+  @@index([subjectId, status])
+  @@index([authorId])
+  @@index([viewCount])
+}
+
+model DocumentFile {
+  id         String   @id @default(uuid())
+  url        String
+  publicId   String? // key để xóa trên storage (Cloudinary/S3)
+  name       String
+  size       Int // bytes
+  mimeType   String
+  documentId String
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+///
+/// File đã upload qua POST /api/uploads — nguồn sự thật cho metadata.
+/// Nhờ bảng này, body tạo tài liệu chỉ được tham chiếu `publicId` đã tồn tại
+/// (không tự khai name/size/mimeType), và biết được file nào chưa gắn tài liệu
+/// để dọn file mồ côi.
+///
+model UploadedFile {
+  id         String   @id @default(uuid())
+  publicId   String   @unique
+  url        String
+  name       String
+  size       Int
+  mimeType   String
+  folder     String
+  ownerId    String
+  /// Tài liệu đang dùng file này; null = chưa dùng.
+  documentId String?
+  createdAt  DateTime @default(now())
+
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId, createdAt])
+  @@index([documentId])
+}
+
+/// Log lượt xem — chống spam: 1 người / tài liệu / ngày
+model DocumentView {
+  id         String   @id @default(uuid())
+  documentId String
+  viewerKey  String // luôn là userId — khách không xem được chi tiết tài liệu
+  dayKey     String // YYYY-MM-DD theo giờ Việt Nam (Asia/Ho_Chi_Minh)
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, viewerKey, dayKey])
+  @@index([documentId, createdAt])
+}
+
+/// Đánh giá sao (phase 2)
+model Rating {
+  id         String   @id @default(uuid())
+  stars      Int // 1..5
+  comment    String?  @db.Text
+  documentId String
+  userId     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@unique([documentId, userId])
+}
+
+model UserWarning {
+  id        String   @id @default(uuid())
+  reason    String   @db.Text
+  userId    String
+  adminId   String
+  createdAt DateTime @default(now())
+
+  user  User @relation("WarningTarget", fields: [userId], references: [id])
+  admin User @relation("WarningAdmin", fields: [adminId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+/// Thông báo (phase 2). userId = null nghĩa là thông báo chung cho mọi người.
+model Notification {
+  id        String           @id @default(uuid())
+  type      NotificationType
+  title     String
+  message   String           @db.Text
+  userId    String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user  User?            @relation(fields: [userId], references: [id])
+  reads NotificationRead[]
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+}
+
+///
+/// Trạng thái riêng của từng người với **thông báo chung** (userId = null).
+/// Tin chung chỉ có một row nhưng mỗi người đọc/ẩn riêng, nên không thể dùng
+/// `Notification.readAt` hay xoá row (sẽ ảnh hưởng tất cả mọi người).
+/// `deletedAt` = người này đã ẩn tin; admin xoá row thông báo thì mọi người mất theo cascade.
+///
+model NotificationRead {
+  userId         String
+  notificationId String
+  readAt         DateTime  @default(now())
+  deletedAt      DateTime?
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, notificationId])
+  @@index([notificationId])
+}
+
+model ExpLog {
+  id        String    @id @default(uuid())
+  userId    String
+  delta     Int
+  reason    ExpReason
+  refId     String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+/// Khung avatar mở khóa theo level (phase 2)
+model AvatarFrame {
+  id        String   @id @default(uuid())
+  name      String
+  assetUrl  String
+  minLevel  Int      @default(1)
+  createdAt DateTime @default(now())
+
+  users User[]
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+///
+/// Đoạn văn bản của tài liệu đã duyệt, kèm vector embedding (pgvector) để tìm theo ngữ nghĩa.
+///
+/// `embedding` là kiểu native `vector(1536)` nên Prisma khai báo `Unsupported`: cột này
+/// không đọc/ghi được qua `create`/`update`, chỉ qua `$executeRaw`/`$queryRaw` trong
+/// `modules/ai/ai-index.service.ts` và `modules/ai/ai-search.service.ts`.
+/// Xoá tài liệu thì chunk bị dọn theo cascade.
+///
+model DocumentChunk {
+  id         String                     @id @default(uuid())
+  documentId String
+  /// 0-based, duy nhất trong một tài liệu
+  chunkIndex Int
+  /// Nội dung sạch để trích dẫn (không chứa phần tiêu đề đã ghép lúc embedding)
+  content    String                     @db.Text
+  /// Số token ước lượng (4 ký tự ≈ 1 token) — dùng để cắt context khi chat
+  tokenCount Int
+  embedding  Unsupported("vector(1536)")?
+  createdAt  DateTime                   @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+}
+
+///
+/// Một lượt hội thoại với trợ lý AI (phase 1: sinh viên hỏi đáp về tài liệu).
+/// Chỉ lưu của chính người dùng và xoá được; `documentIds` là các tài liệu đã trích dẫn
+/// để frontend dựng lại card link sau khi tải lịch sử.
+///
+model ChatMessage {
+  id          String   @id @default(uuid())
+  userId      String
+  /// 'user' | 'assistant' — để String thay vì enum để thêm loại mới không phải migrate.
+  role        String
+  content     String   @db.Text
+  documentIds String[]
+  /// Đặt khi người dùng xoá hội thoại: tin bị ẩn khỏi lịch sử nhưng vẫn đếm vào hạn mức ngày.
+  clearedAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

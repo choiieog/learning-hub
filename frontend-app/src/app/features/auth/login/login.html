@@ -1,0 +1,92 @@
+<app-auth-page title="Đăng nhập" subtitle="Dùng email đã xác thực để vào Learning Hub">
+  <form class="af-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <app-auth-alert variant="error" [open]="errorOpen()">
+      @for (message of errorMessages(); track message) {
+        <p>{{ message }}</p>
+      }
+    </app-auth-alert>
+
+    <!-- Chưa xác thực email: khung riêng, kết quả gửi lại hiện ngay bên trong khung -->
+    <div
+      class="af-collapse"
+      [class.is-open]="requiresVerification()"
+      [attr.inert]="requiresVerification() ? null : ''"
+      [attr.aria-hidden]="requiresVerification() ? null : true"
+    >
+      <div class="af-collapse-inner">
+        <section class="lg-verify" role="status">
+          <div class="lg-verify-body">
+            <span class="lg-verify-icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M3.5 6.5A1.75 1.75 0 0 1 5.25 4.75h9.5A1.75 1.75 0 0 1 16.5 6.5v7a1.75 1.75 0 0 1-1.75 1.75h-9.5A1.75 1.75 0 0 1 3.5 13.5v-7Z" stroke="currentColor" stroke-width="1.5" />
+                <path d="m4 6.5 6 4.25 6-4.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+
+            <div class="lg-verify-copy">
+              <p class="lg-verify-title">Tài khoản chưa xác thực email</p>
+              <p class="lg-verify-text">Mở link trong email đã gửi để kích hoạt, hoặc yêu cầu gửi lại.</p>
+            </div>
+          </div>
+
+          <button type="button" class="lg-verify-action" [disabled]="resending()" (click)="resend()">
+            @if (resending()) {
+              <span class="af-spinner" aria-hidden="true"></span>
+              <span>Đang gửi...</span>
+            } @else {
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M16 10a6 6 0 1 1-1.9-4.4M16 3.75v3h-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Gửi lại email xác thực</span>
+            }
+          </button>
+        </section>
+      </div>
+    </div>
+
+    <!-- Kết quả gửi lại: đẩy xuống ngay dưới khung trên; khác loại thì khung cũ thu lại rồi khung mới mới mở -->
+    <app-auth-alert [variant]="resendNotice.variant()" [open]="resendNotice.open()">
+      <p>{{ resendNotice.text() }}</p>
+    </app-auth-alert>
+
+    <app-auth-field
+      label="Email"
+      fieldId="email"
+      type="email"
+      icon="mail"
+      autocomplete="email"
+      placeholder="Nhập địa chỉ email của bạn"
+      error="Nhập địa chỉ email hợp lệ"
+      [index]="2"
+      formControlName="email"
+    />
+
+    <app-auth-field
+      label="Mật khẩu"
+      fieldId="password"
+      type="password"
+      icon="lock"
+      autocomplete="current-password"
+      placeholder="Nhập mật khẩu"
+      error="Nhập mật khẩu"
+      [index]="3"
+      formControlName="password"
+    />
+
+    <p class="af-aside af-in" style="--i: 4">
+      <a class="af-link" routerLink="/auth/forgot-password">Quên mật khẩu?</a>
+    </p>
+
+    <app-auth-submit
+      label="Đăng nhập"
+      loadingLabel="Đang đăng nhập..."
+      [loading]="submitting()"
+      [index]="5"
+    />
+  </form>
+
+  <p afFooter class="af-foot af-in" style="--i: 6">
+    Chưa có tài khoản?
+    <a class="af-link" routerLink="/auth/register">Đăng ký</a>
+  </p>
+</app-auth-page>

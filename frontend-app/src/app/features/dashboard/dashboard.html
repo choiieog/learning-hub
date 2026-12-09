@@ -1,0 +1,293 @@
+<div class="mx-auto max-w-[1380px]">
+  <header class="dash-head">
+    <div class="min-w-0">
+      <h1 class="page-title">Chào {{ greetingName() }},</h1>
+      <p class="page-subtitle">
+        Đã duyệt, đang chờ và đang đọc — trong một bàn học
+      </p>
+    </div>
+
+    <div class="dash-head__actions">
+      <a routerLink="/upload" class="dash-action">
+        <svg viewBox="0 0 20 20" fill="none" class="h-[17px] w-[17px]" aria-hidden="true">
+          <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+        Đăng tài liệu
+      </a>
+      <a routerLink="/documents" class="dash-action dash-action--ghost">
+        Mở thư viện
+        <svg viewBox="0 0 20 20" fill="none" class="h-[15px] w-[15px]" aria-hidden="true">
+          <path d="M4 10h12m-4.5-4.5L16 10l-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  @if (errors().length > 0) {
+    <div class="alert alert-error mt-6" role="alert">
+      @for (error of errors(); track error) {
+        <p>{{ error }}</p>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="mt-6" aria-busy="true">
+      <div class="dash-stats">
+        @for (placeholder of [1, 2, 3, 4]; track placeholder) {
+          <div class="dash-stat min-h-[164px] animate-pulse">
+            <div class="h-3.5 w-1/2 rounded bg-line"></div>
+            <div class="mt-auto h-10 w-2/5 rounded bg-foam"></div>
+            <div class="mt-3 h-2.5 w-3/4 rounded bg-foam"></div>
+          </div>
+        }
+      </div>
+      <div class="dash-grid">
+        <div class="dash-card dash-chart h-[390px] animate-pulse">
+          <div class="h-4 w-1/4 rounded bg-line"></div>
+          <div class="mt-8 h-[260px] rounded bg-wash"></div>
+        </div>
+        <div class="dash-card dash-health h-[390px] animate-pulse">
+          <div class="h-4 w-1/2 rounded bg-line"></div>
+          <div class="mx-auto mt-10 h-36 w-56 rounded-t-full bg-wash"></div>
+        </div>
+        <div class="dash-card dash-recent h-[340px] animate-pulse">
+          <div class="h-4 w-1/3 rounded bg-line"></div>
+          <div class="mt-6 space-y-3">
+            @for (row of [1, 2, 3, 4]; track row) {
+              <div class="h-12 rounded bg-wash"></div>
+            }
+          </div>
+        </div>
+        <div class="dash-card dash-top h-[340px] animate-pulse">
+          <div class="h-4 w-1/3 rounded bg-line"></div>
+          <div class="mt-6 space-y-3">
+            @for (row of [1, 2, 3, 4]; track row) {
+              <div class="h-12 rounded bg-wash"></div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else if (overview(); as data) {
+    <section class="dash-stats" aria-label="Số liệu tổng quan">
+      @for (card of kpis(); track card.label; let first = $first) {
+        <a
+          [routerLink]="card.link"
+          [queryParams]="card.queryParams ?? null"
+          class="dash-stat"
+          [class.dash-stat--hero]="first"
+          [class.dash-stat--warning]="card.tone === 'warning'"
+        >
+          <span class="dash-stat__top">
+            <span class="dash-stat__label">{{ card.label }}</span>
+            <span class="dash-stat__arrow" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4">
+                <path d="M6 14 14 6m0 0H7.5M14 6v6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </span>
+          <span class="dash-stat__value">{{ card.value }}</span>
+          <span class="dash-stat__hint">{{ card.hint }}</span>
+        </a>
+      }
+    </section>
+
+    <div class="dash-grid">
+      <section class="dash-card dash-chart" aria-labelledby="student-chart-title">
+        <header class="dash-card__head">
+          <div>
+            <p class="dash-eyebrow">7 ngày gần nhất</p>
+            <h2 id="student-chart-title" class="dash-card__title">Nhịp chia sẻ</h2>
+            <p class="dash-card__sub">Lượt xem tài liệu của bạn theo từng ngày</p>
+          </div>
+          <span class="dash-chip dash-chip--tide">{{ data.stats.viewsLast7Days }} lượt xem</span>
+        </header>
+
+        @if (chart().empty) {
+          <p class="dash-chart__empty">Chưa có lượt xem nào trong 7 ngày qua</p>
+        }
+
+        <div
+          class="dash-bars"
+          [class.dash-bars--empty]="chart().empty"
+          role="img"
+          [attr.aria-label]="'Biểu đồ lượt xem 7 ngày, tổng ' + data.stats.viewsLast7Days + ' lượt'"
+        >
+          @for (bar of chart().bars; track bar.key) {
+            <div class="dash-bar">
+              <span class="dash-bar__count">{{ bar.count }}</span>
+              <div class="dash-bar__track">
+                <span
+                  class="dash-bar__fill"
+                  [class.dash-bar__fill--peak]="bar.peak"
+                  [style.height.%]="bar.height"
+                  [attr.title]="bar.dateLabel + ': ' + bar.count + ' lượt xem'"
+                ></span>
+              </div>
+              <span class="dash-bar__day">{{ bar.label }}</span>
+            </div>
+          }
+        </div>
+
+        <footer class="dash-chart__foot">
+          <span>Từ cũ đến mới</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-1.5 w-1.5 rounded-full bg-tide" aria-hidden="true"></span>
+            Lượt xem
+          </span>
+        </footer>
+      </section>
+
+      <aside class="dash-card dash-health" aria-labelledby="student-health-title">
+        <header class="dash-card__head">
+          <div>
+            <p class="dash-eyebrow">Thư viện của bạn</p>
+            <h2 id="student-health-title" class="dash-card__title">Sức khoẻ thư viện</h2>
+          </div>
+          <span class="dash-chip">{{ health().total }} tài liệu</span>
+        </header>
+
+        <div class="dash-gauge">
+          <svg viewBox="0 0 240 142" class="dash-gauge__svg" aria-hidden="true">
+            <path class="dash-gauge__track" d="M22 126a98 98 0 0 1 196 0" pathLength="100" />
+            <path
+              class="dash-gauge__approved"
+              d="M22 126a98 98 0 0 1 196 0"
+              pathLength="100"
+              [attr.stroke-dasharray]="health().approvedPercent + ' ' + (100 - health().approvedPercent)"
+            />
+            <path
+              class="dash-gauge__pending"
+              d="M22 126a98 98 0 0 1 196 0"
+              pathLength="100"
+              [attr.stroke-dasharray]="health().pendingPercent + ' ' + (100 - health().pendingPercent)"
+              [attr.stroke-dashoffset]="-health().approvedPercent"
+            />
+          </svg>
+          <div class="dash-gauge__center">
+            <strong>{{ health().approvalRate }}%</strong>
+            <span>đã duyệt</span>
+          </div>
+        </div>
+
+        <div class="dash-health__legend">
+          <div>
+            <span class="dash-health__label">
+              <span class="dash-health__dot dash-health__dot--approved" aria-hidden="true"></span>
+              Đã duyệt
+            </span>
+            <strong>{{ health().approved }}</strong>
+          </div>
+          <div>
+            <span class="dash-health__label">
+              <span class="dash-health__dot dash-health__dot--pending" aria-hidden="true"></span>
+              Chờ duyệt
+            </span>
+            <strong>{{ health().pending }}</strong>
+          </div>
+        </div>
+
+        <a routerLink="/my-documents" class="dash-card__link">
+          Xem tài liệu của tôi
+          <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+            <path d="M4 10h12m-4.5-4.5L16 10l-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </aside>
+
+      <section class="dash-card dash-recent" aria-labelledby="student-recent-title">
+        <header class="dash-card__head">
+          <div>
+            <p class="dash-eyebrow">Mới nhất</p>
+            <h2 id="student-recent-title" class="dash-card__title">Tài liệu gần đây</h2>
+            <p class="dash-card__sub">Những tệp bạn vừa đưa vào thư viện</p>
+          </div>
+          <a routerLink="/my-documents" class="dash-card__head-link">Xem tất cả</a>
+        </header>
+
+        @if (data.recentDocuments.length === 0) {
+          <div class="dash-empty">
+            <span class="dash-empty__icon" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none" class="h-5 w-5">
+                <path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 13v2.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <p class="dash-empty__title">Bạn chưa chia sẻ tài liệu nào</p>
+            <p class="dash-empty__text">Tài liệu gửi lên sẽ chờ admin duyệt trước khi hiển thị công khai</p>
+            <a routerLink="/upload" class="dash-action dash-action--small">Đăng tài liệu đầu tiên</a>
+          </div>
+        } @else {
+          <ul class="dash-list">
+            @for (item of data.recentDocuments; track item.id) {
+              <li class="dash-list__row">
+                <a [routerLink]="['/documents', item.id]" class="dash-doc-row">
+                  <span class="file-mark">{{ fileType(item.files[0]?.name ?? '') }}</span>
+                  <span class="dash-doc-row__body">
+                    <span class="dash-doc-row__title">{{ item.title }}</span>
+                    <span class="dash-doc-row__meta">
+                      <span class="font-medium text-tide">{{ item.subject.code }}</span>
+                      <span class="text-mist" aria-hidden="true">·</span>
+                      <span class="truncate">{{ item.subject.name }}</span>
+                    </span>
+                  </span>
+                  <span class="dash-doc-row__aside">
+                    <span>{{ item.createdAt | date: 'dd/MM/yyyy' }}</span>
+                    <span>{{ item.viewCount }} lượt xem</span>
+                  </span>
+                  <span [class]="badgeClass(item.status)">{{ statusLabel(item.status) }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="dash-card dash-top" aria-labelledby="student-top-title">
+        <header class="dash-card__head">
+          <div>
+            <p class="dash-eyebrow">Cộng đồng</p>
+            <h2 id="student-top-title" class="dash-card__title">Đang được đọc nhiều</h2>
+            <p class="dash-card__sub">Tài liệu nổi bật trong thư viện chung</p>
+          </div>
+          <a routerLink="/documents" class="dash-card__head-link">Mở thư viện</a>
+        </header>
+
+        @if (data.topDocuments.length === 0) {
+          <div class="dash-empty dash-empty--compact">
+            <p class="dash-empty__title">Chưa có tài liệu nào được duyệt</p>
+            <p class="dash-empty__text">Hãy là người đầu tiên chia sẻ tài liệu</p>
+          </div>
+        } @else {
+          <ol class="dash-rank-list">
+            @for (item of data.topDocuments; track item.id) {
+              <li class="dash-rank">
+                <span class="dash-rank__index">{{ $index + 1 }}</span>
+                <div class="dash-rank__body min-w-0 flex-1">
+                  <div class="flex items-baseline justify-between gap-3">
+                    <a [routerLink]="['/documents', item.id]" class="dash-rank__title">{{ item.title }}</a>
+                    <span class="dash-rank__count">{{ item.viewCount }}</span>
+                  </div>
+                  <p class="dash-rank__meta">
+                    <span class="font-medium text-tide">{{ item.subject.code }}</span>
+                    · {{ item.author?.fullName ?? 'Ẩn danh' }}
+                  </p>
+                  <div
+                    class="dash-rank__bar"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="shareOfViews(item.viewCount)"
+                    [attr.aria-label]="'Tỷ lệ lượt xem của ' + item.title"
+                  >
+                    <span [style.width.%]="shareOfViews(item.viewCount)"></span>
+                  </div>
+                </div>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    </div>
+  }
+</div>

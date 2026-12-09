@@ -1,0 +1,241 @@
+<div class="min-h-screen bg-canvas text-ink">
+  <div class="app-shell" style="background: radial-gradient(rgb(143 196 200 / 1), transparent 100%);">
+    <aside class="rail">
+      <div class="rail-head">
+        <a routerLink="/dashboard" class="flex min-w-0 items-center gap-2" aria-label="Learning Hub">
+          <svg class="rail-mark" viewBox="0 0 64 64" aria-hidden="true">
+            <rect width="64" height="64" rx="18" fill="currentColor"/>
+            <rect x="20" y="14" width="10" height="36" rx="5" fill="#e6eff1"/>
+            <rect x="20" y="40" width="26" height="10" rx="5" fill="#7fb3bd"/>
+            <circle cx="40" cy="22" r="5.5" fill="#7fb3bd"/>
+          </svg>
+          <span class="rail-wordmark truncate">Learning Hub</span>
+        </a>
+      </div>
+
+      <nav class="rail-scroll" aria-label="Điều hướng sinh viên">
+        <div class="rail-group">
+          <p class="rail-label">Bàn học</p>
+          <a
+            routerLink="/dashboard"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            aria-label="Tổng quan"
+            class="rail-item"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="rail-icon" aria-hidden="true">
+              <rect x="3" y="3" width="5.5" height="5.5" rx="1.4" stroke="currentColor" stroke-width="1.5" />
+              <rect x="11.5" y="3" width="5.5" height="5.5" rx="1.4" stroke="currentColor" stroke-width="1.5" />
+              <rect x="3" y="11.5" width="5.5" height="5.5" rx="1.4" stroke="currentColor" stroke-width="1.5" />
+              <rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.4" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+            <span>Tổng quan</span>
+          </a>
+          <a
+            routerLink="/documents"
+            [class.is-active]="libraryActive()"
+            [attr.aria-current]="libraryActive() ? 'page' : null"
+            aria-label="Thư viện tài liệu"
+            class="rail-item"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="rail-icon" aria-hidden="true">
+              <path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h3.2l1.7 2h6.1A1.5 1.5 0 0 1 17 7.5v7A1.5 1.5 0 0 1 15.5 16h-11A1.5 1.5 0 0 1 3 14.5v-9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>Thư viện tài liệu</span>
+          </a>
+          <a
+            routerLink="/upload"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            aria-label="Đăng tài liệu"
+            class="rail-item"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="rail-icon" aria-hidden="true">
+              <path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 13v2.5A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5V13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Đăng tài liệu</span>
+          </a>
+        </div>
+
+        <div class="rail-group">
+          <p class="rail-label">Của bạn</p>
+          <a
+            routerLink="/my-documents"
+            [class.is-active]="myDocumentsActive()"
+            [attr.aria-current]="myDocumentsActive() ? 'page' : null"
+            aria-label="Đã chia sẻ"
+            class="rail-item"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="rail-icon" aria-hidden="true">
+              <path d="M5 3.5h6.5L15 7v9.5A1.5 1.5 0 0 1 13.5 18h-8A1.5 1.5 0 0 1 4 16.5v-12A1 1 0 0 1 5 3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M7 10.5h5M7 13.5h3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span>Đã chia sẻ</span>
+          </a>
+          <a
+            routerLink="/profile"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            aria-label="Hồ sơ cá nhân"
+            class="rail-item"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="rail-icon" aria-hidden="true">
+              <circle cx="10" cy="6.5" r="2.75" stroke="currentColor" stroke-width="1.5" />
+              <path d="M4.5 16c.8-2.5 2.8-4 5.5-4s4.7 1.5 5.5 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span>Hồ sơ cá nhân</span>
+          </a>
+        </div>
+
+        <div class="rail-group">
+          <p class="rail-label">Cộng đồng</p>
+          <a
+            routerLink="/leaderboard"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            aria-label="Bảng xếp hạng"
+            class="rail-item"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="rail-icon" aria-hidden="true">
+              <path d="M4 16V9.5M10 16V4M16 16v-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            <span>Bảng xếp hạng</span>
+          </a>
+          <a
+            routerLink="/notifications"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            aria-label="Thông báo"
+            class="rail-item"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="rail-icon" aria-hidden="true">
+              <path d="M5 8a5 5 0 0 1 10 0v2.2c0 .6.2 1.1.6 1.5l.8.9a.9.9 0 0 1-.7 1.4H4.3a.9.9 0 0 1-.7-1.4l.8-.9c.4-.4.6-.9.6-1.5V8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+              <path d="M8 16.2a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span>Thông báo</span>
+            @if (unreadCount() > 0) {
+              <span class="rail-badge" aria-label="Chưa đọc">{{ unreadCount() > 9 ? '9+' : unreadCount() }}</span>
+            }
+          </a>
+        </div>
+      </nav>
+
+      <div class="rail-foot">
+        <div class="rail-card">
+          <span class="rail-card__eyebrow">Góc học tập</span>
+          <p class="rail-card__text">Tài liệu được kiểm duyệt trước khi hiển thị</p>
+          <a routerLink="/notifications" class="rail-card__action">
+            {{ unreadCount() > 0 ? unreadCount() + ' thông báo mới' : 'Mở thông báo' }}
+            <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+              <path d="M4 10h12m-4.5-4.5L16 10l-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-workspace">
+      <header class="topbar">
+        <app-breadcrumb />
+
+        <div class="topbar-actions">
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin/dashboard" class="topbar-admin-link">
+              Quản trị
+            </a>
+          }
+
+          <div class="relative" #panelRoot>
+            <button
+              type="button"
+              class="topbar-btn relative"
+              [attr.aria-expanded]="panelOpen()"
+              aria-haspopup="true"
+              aria-label="Thông báo"
+              (click)="togglePanel()"
+            >
+              <svg viewBox="0 0 20 20" fill="none" class="h-[18px] w-[18px]" aria-hidden="true">
+                <path d="M5 8a5 5 0 0 1 10 0v2.2c0 .6.2 1.1.6 1.5l.8.9a.9.9 0 0 1-.7 1.4H4.3a.9.9 0 0 1-.7-1.4l.8-.9c.4-.4.6-.9.6-1.5V8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                <path d="M8 16.2a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              @if (unreadCount() > 0) {
+                <span class="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink px-1 text-[9px] font-semibold text-white">
+                  {{ unreadCount() > 9 ? '9+' : unreadCount() }}
+                </span>
+              }
+            </button>
+
+            @if (panelOpen()) {
+              <div class="topbar-popover absolute right-0 top-full z-40 mt-3 w-[360px] overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_18px_40px_-18px_rgba(14,42,50,0.35)]">
+                <div class="flex items-center justify-between gap-2 border-b border-line-soft px-4 py-3">
+                  <p class="text-sm font-semibold text-ink">Thông báo</p>
+                  @if (unreadCount() > 0) {
+                    <button
+                      type="button"
+                      class="text-[11px] font-semibold text-tide transition hover:text-ink"
+                      (click)="markAllRead()"
+                    >
+                      Đọc tất cả
+                    </button>
+                  }
+                </div>
+
+                <div class="app-scrollbar max-h-80 overflow-y-auto">
+                  @if (loading()) {
+                    <p class="px-4 py-6 text-center text-sm text-muted">Đang tải…</p>
+                  } @else if (notifications().length === 0) {
+                    <p class="px-4 py-6 text-center text-sm text-muted">Chưa có thông báo nào</p>
+                  } @else {
+                    <ul class="divide-y divide-line-soft">
+                      @for (item of notifications(); track item.id) {
+                        <li>
+                          <button
+                            type="button"
+                            class="w-full px-4 py-3 text-left transition hover:bg-wash"
+                            [class]="item.readAt ? '' : 'bg-foam/40'"
+                            (click)="openNotification(item)"
+                          >
+                            <div class="flex items-start justify-between gap-2">
+                              <p class="text-[13px] font-semibold text-ink">{{ item.title }}</p>
+                              @if (!item.readAt) {
+                                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-tide" aria-label="Chưa đọc"></span>
+                              }
+                            </div>
+                            <p class="mt-1 line-clamp-3 text-[11px] leading-relaxed text-muted">
+                              {{ item.message }}
+                            </p>
+                            <p class="mt-1.5 text-[10px] text-muted/70">
+                              {{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                            </p>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+
+                <a
+                  routerLink="/notifications"
+                  class="block border-t border-line-soft px-4 py-2.5 text-center text-[11px] font-semibold text-tide transition hover:bg-wash hover:text-ink"
+                  (click)="panelOpen.set(false)"
+                >
+                  Xem tất cả thông báo
+                </a>
+              </div>
+            }
+          </div>
+
+          <app-account-menu />
+        </div>
+      </header>
+
+      <main class="app-scrollbar app-main min-w-0 flex-1">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+
+  <!-- Trợ lý AI: nút nổi + panel chat, chỉ có trong giao diện sinh viên. -->
+  <app-ai-chat />
+</div>

@@ -1,0 +1,215 @@
+<div class="lh-shell">
+  <header class="lh-header fixed inset-x-0 top-0 z-50" [class.is-solid]="scrolled()"
+    [class.is-hidden]="headerHidden()"
+  >
+    <div class="mx-auto flex h-[76px] max-w-[1240px] items-center gap-4 px-5 md:gap-10 md:px-6">
+      <a routerLink="/" (click)="scrollToTop($event)" class="flex shrink-0 items-center gap-2.5" aria-label="Learning Hub — trang chủ">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0E2A32]">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="18" fill="currentColor"/>
+          <rect x="20" y="14" width="10" height="36" rx="5" fill="#e6eff1"/>
+          <rect x="20" y="40" width="26" height="10" rx="5" fill="#7fb3bd"/>
+          <circle cx="40" cy="22" r="5.5" fill="#7fb3bd"/>
+        </svg>
+        </span>
+        <span class="hidden whitespace-nowrap text-[15px] font-semibold tracking-[-0.02em] text-[#0E2A32] sm:inline">
+          Learning Hub
+        </span>
+      </a>
+
+      <nav class="hidden items-center gap-7 text-[13px] font-medium text-[#3C5A61] md:flex" >
+        <a href="#tinh-nang" class="transition-colors hover:text-[#0E2A32]">Tính năng</a>
+        <a href="#mon-hoc" class="transition-colors hover:text-[#0E2A32]">Môn học</a>
+        <a href="#bao-mat" class="transition-colors hover:text-[#0E2A32]">Bảo mật</a>
+        <a href="#cau-hoi" class="transition-colors hover:text-[#0E2A32]">Câu hỏi</a>
+      </nav>
+
+      <div class="ml-auto flex items-center gap-1.5">
+        @if (auth.isAuthenticated()) {
+          <a
+            [routerLink]="auth.isAdmin() ? '/admin/dashboard' : '/dashboard'"
+            class="rounded-full bg-[#0E2A32] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#18424C]"
+          >
+            Vào ứng dụng
+          </a>
+        } @else {
+          <a
+            routerLink="/auth/login"
+            class="whitespace-nowrap rounded-full px-2 py-2.5 text-[13px] font-medium text-[#3C5A61] transition-colors hover:bg-[#EAF4F4] hover:text-[#0E2A32] sm:px-4"
+          >
+            Đăng nhập
+          </a>
+          <a
+            routerLink="/auth/register"
+            class="whitespace-nowrap rounded-full bg-[#0E2A32] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#18424C] sm:px-5"
+          >
+            Tạo tài khoản
+          </a>
+        }
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero: copy + mockup giao diện thư viện -->
+    <section class="relative overflow-hidden">
+      <div class="hero-field pointer-events-none absolute inset-0" aria-hidden="true"></div>
+      <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true"></div>
+
+      <!-- Hero dùng chung (showcase-hero) đặt trên 2 lớp nền hero-field / hero-grid ở trên -->
+      <showcase-hero
+        class="relative block pb-24 pt-14"
+        [transparent]="true"
+        [palette]="heroPalette"
+        [title]="heroTitle"
+        [floats]="heroFloats"
+        text="Bài giảng, đề cương và đề thi của từng môn — do sinh viên chia sẻ xếp đúng chỗ và mở đọc ngay trên web"
+        [primary]="{ label: 'Bắt đầu ngay', href: '/auth/register' }"
+        [secondary]="{ label: 'Xem tài liệu', href: '/documents' }"
+        image="dashboard.png"
+        imageRatio="16 / 9"
+        imageAlt="Giao diện thư viện tài liệu Learning Hub"
+      />
+    </section>
+
+    <!-- Dải định dạng: bố cục stats 3 cột -->
+    <section class="formats" aria-label="Định dạng tài liệu hỗ trợ">
+      <app-warp-carousel 
+        class="formats__carousel" 
+        background="#fbfbfc"
+        glow="#fbfbfc">
+      </app-warp-carousel>
+    </section>
+
+    <!-- Tính năng: stage sticky đổi scene theo panel -->
+    <section id="tinh-nang" class="workflow scroll-mt-24" aria-label="Quy trình hoạt động">
+      <app-pinned-stepper class="workflow__stepper" background="#fbfbfc"></app-pinned-stepper>
+    </section>
+
+    <!-- Môn học -->
+    <section id="mon-hoc" class="landing-folders scroll-mt-24">
+      <app-glass-folder 
+        label="Lập trình cơ bản" 
+        meta="IT001"
+        art="glacier"
+        [seed]="10" 
+        [files]="archiveFiles1"
+      />
+
+      <app-glass-folder 
+        label="Xác suất thống kê" 
+        meta="XS001"
+        art="glacier"
+        [seed]="7" 
+        [files]="archiveFiles2"
+      />
+
+      <app-glass-folder 
+        label="Toán logic" 
+        meta="TL001"
+        art="glacier"
+        [seed]="5" 
+        [files]="archiveFiles3"
+      />
+    </section>
+
+    <!-- Quyền riêng tư: coverage card của spec, nội dung là quyền truy cập tệp -->
+    <section id="bao-mat" class="scroll-mt-24">
+      <div class="mx-auto max-w-[1240px] px-6 py-16 lg:py-20">
+        <div
+          class="reveal grid gap-10 rounded-2xl border border-[#0E2A32]/10 bg-white p-7 shadow-[0_30px_70px_-55px_rgba(14,42,50,0.7)] sm:p-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16 lg:p-14"
+          appReveal
+        >
+          <div>
+            <h2
+              class="max-w-[15ch] text-[clamp(1.9rem,3.2vw,2.9rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#0E2A32]"
+            >
+              Quyền truy cập riêng tư cho từng tài liệu
+            </h2>
+            <p class="mt-4 max-w-[44ch] text-[15px] leading-[1.75] text-[#3C5A61]" style="font-size: 14.5px;">
+              Mỗi lần mở tệp đều đi qua phiên đăng nhập. Người ngoài không thể dùng một đường
+              dẫn trực tiếp để tải tài liệu
+            </p>
+          </div>
+
+          <div>
+            @for (privacy of privacyPoints; track privacy.title) {
+              <div class="flex gap-4 border-t border-[#0E2A32]/12 py-5 first:border-t-0 first:pt-0 last:pb-0">
+                <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF4F4] text-[#26636C]">
+                  @switch (privacy.icon) {
+                    @case ('lock') {
+                      <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+                        <path d="M5.5 8.5V6a4.5 4.5 0 0 1 9 0v2.5M4.75 8.5h10.5A1.75 1.75 0 0 1 17 10.25v5A1.75 1.75 0 0 1 15.25 17H4.75A1.75 1.75 0 0 1 3 15.25v-5A1.75 1.75 0 0 1 4.75 8.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    }
+                    @case ('link') {
+                      <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+                        <path d="M8 12l4-4M7.5 6.5 9 5a3.5 3.5 0 0 1 5 5l-1.5 1.5M12.5 13.5 11 15a3.5 3.5 0 0 1-5-5l1.5-1.5M3 3l14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    }
+                    @default {
+                      <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+                        <path d="M3 10s2.5-4.5 7-4.5 7 4.5 7 4.5-2.5 4.5-7 4.5S3 10 3 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                        <circle cx="10" cy="10" r="2.2" stroke="currentColor" stroke-width="1.5" />
+                        <path d="M3 3l14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                      </svg>
+                    }
+                  }
+                </span>
+                <div>
+                  <p class="text-[14px] font-semibold text-[#0E2A32]">{{ privacy.title }}</p>
+                  <p class="mt-1 text-[13px] leading-[1.65] text-[#4A666C]">{{ privacy.body }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="cau-hoi" class="scroll-mt-24">
+      <app-faq-accordion
+        kicker="FAQ"
+        title="Câu hỏi thường gặp"
+        body="Mọi thứ bạn cần biết trước khi bắt đầu"
+        [faqs]="faqs"
+        [initialOpen]="0"
+        theme="auto"
+      />
+    </section>
+
+    <!-- CTA -->
+    <app-cta-tubes
+      kicker=""
+      [heading]="'Bạn muốn chia sẻ tài liệu?'"
+      [text]="'Tạo tài khoản bằng email, xác thực một lần, đăng tài liệu đầu tiên của bạn'"
+      [primary]="{ label: 'Tham gia ngay', link: '/auth/register' }"
+      [secondary]="{ label: 'Đăng nhập', link: '/auth/login' }"
+      height="clamp(440px, 100svh, 620px)"
+    />
+  </main>
+
+  <footer class="border-t border-[#0E2A32]/10" (click)="onFooterClick($event)">
+    <wordmark-footer
+      brand="Learning Hub"
+      tagline="Nền tảng chia sẻ tài liệu học tập giữa sinh viên một môn, một chỗ, mở đọc khi cần"
+      [logo]="footerLogo"
+      [columns]="footerColumns"
+      [copyright]="footerCopyright"
+      [social]="footerSocial"
+      [palette]="footerPalette"
+      [transparent]="true"
+    />
+    <ng-template #footerLogo>
+      <span class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-[#0E2A32] text-[10px] font-bold text-[#C8DCDE]" style="color: #12262e;" (click)="scrollToTop($event)">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="18" fill="currentColor"/>
+          <rect x="20" y="14" width="10" height="36" rx="5" fill="#e6eff1"/>
+          <rect x="20" y="40" width="26" height="10" rx="5" fill="#7fb3bd"/>
+          <circle cx="40" cy="22" r="5.5" fill="#7fb3bd"/>
+        </svg>
+      </span>
+    </ng-template>
+  </footer>
+</div>

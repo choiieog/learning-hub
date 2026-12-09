@@ -1,0 +1,101 @@
+<header class="settings-head">
+  <h1 class="page-title">Cấu hình hệ thống</h1>
+  <p class="page-subtitle">
+    Áp dụng ngay cho toàn bộ sinh viên, không cần khởi động lại hệ thống
+  </p>
+</header>
+
+@if (loading()) {
+  <div class="settings-grid settings-alert" aria-busy="true">
+    <div class="settings-card panel animate-pulse">
+      <div class="h-4 w-1/3 rounded bg-mist"></div>
+      <div class="mt-4 h-16 rounded-xl bg-foam"></div>
+      <div class="mt-4 h-9 w-32 rounded-full bg-foam"></div>
+    </div>
+    <div class="settings-card panel animate-pulse">
+      <div class="h-4 w-1/2 rounded bg-mist"></div>
+      <div class="mt-4 h-24 rounded-xl bg-foam"></div>
+    </div>
+  </div>
+} @else {
+  <div class="settings-grid">
+    <form class="settings-card settings-form panel" [formGroup]="form" (ngSubmit)="save()">
+      <header class="settings-card__head">
+        <div>
+          <p class="settings-eyebrow">Đăng tài liệu</p>
+          <h2 class="mt-1 text-base font-semibold text-ink">Quyền đăng bài của sinh viên</h2>
+        </div>
+        <span
+          class="settings-status"
+          [class.is-off]="currentEnabled() === false"
+          [class.is-pending]="currentEnabled() === null"
+        >
+          <span class="settings-status__dot" aria-hidden="true"></span>
+          {{ currentLabel() }}
+        </span>
+      </header>
+
+      <p class="settings-card__desc">
+        Tắt để tạm khoá: sinh viên không tạo được bài mới. Bài đã đăng vẫn hiển thị bình thường
+        và bật lại là đăng được ngay.
+      </p>
+
+      <label class="settings-row" for="uploadsEnabled">
+        <span class="min-w-0">
+          <span class="settings-row__title">Cho phép sinh viên đăng tài liệu</span>
+          <span class="settings-row__desc">
+            {{ formValue().uploadsEnabled ? 'Sinh viên đang đăng bài được' : 'Đang tạm khoá đăng bài trên toàn hệ thống' }}
+          </span>
+        </span>
+
+        <span class="settings-switch">
+          <input
+            id="uploadsEnabled"
+            type="checkbox"
+            class="settings-switch__input sr-only"
+            formControlName="uploadsEnabled"
+          />
+          <span class="settings-switch__track" aria-hidden="true">
+            <span class="settings-switch__knob"></span>
+          </span>
+        </span>
+      </label>
+
+      <footer class="settings-card__foot">
+        <p class="settings-card__note">
+          Lưu là áp dụng ngay. Bài đã duyệt không bị ảnh hưởng.
+        </p>
+        <button class="btn-primary w-auto" type="submit" [disabled]="saving() || !hasChanges()">
+          {{ saving() ? 'Đang lưu...' : 'Lưu cấu hình' }}
+        </button>
+      </footer>
+    </form>
+
+    <aside class="settings-aside">
+      <section class="settings-card settings-impact panel">
+        <p class="settings-eyebrow">Khi tạm khoá</p>
+        <ul class="settings-impact__list">
+          <li>Sinh viên mở form đăng bài mới thì backend trả lỗi kèm lời nhắn.</li>
+          <li>Tài liệu đã duyệt vẫn hiện trong thư viện và trang chi tiết bình thường.</li>
+          <li>Tài liệu đang chờ duyệt vẫn được admin xử lý như cũ.</li>
+        </ul>
+      </section>
+
+      <section class="settings-card settings-tip panel">
+        <span class="settings-tip__icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" class="h-[17px] w-[17px]">
+            <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10 6.6v4.2M10 13.4v.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div>
+          <p class="text-sm font-semibold text-ink">Dùng khi cần dọn hàng chờ</p>
+          <p class="mt-1 text-xs leading-relaxed text-muted">
+            Khoá tạm thời giúp admin xử lý hết bài tồn đọng trước khi mở lại. Nhớ bật lại sau khi
+            xong.
+          </p>
+        </div>
+      </section>
+    </aside>
+  </div>
+}

@@ -1,0 +1,39 @@
+@if (faqs().length) {
+  <section class="lml-sec" data-sec="faq" [attr.aria-labelledby]="headId">
+    <div class="lml-wrap lml-faq" style="padding-top: 30px;">
+      <div class="lml-faqhead" data-rv>
+        <!-- <p class="lml-kicker">{{ kicker() }}</p> -->
+        <h2 [id]="headId" class="lml-h2" style="margin-top: 0;">{{ title() }}</h2>
+        <p class="lml-lede">{{ body() }}</p>
+      </div>
+
+      <div data-rv>
+        @for (f of faqs(); track f.q; let i = $index) {
+          <div class="lml-qa">
+            <h3>
+              <button
+                type="button"
+                class="lml-q"
+                [attr.aria-expanded]="open() === i"
+                [attr.aria-controls]="panelId(i)"
+                (click)="toggle(i)"
+              >
+                {{ f.q }}
+                <span class="lml-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div
+              [id]="panelId(i)"
+              class="lml-a"
+              role="region"
+              [attr.data-open]="open() === i"
+              [attr.aria-hidden]="open() !== i"
+            >
+              <div><p>{{ f.a }}</p></div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+}

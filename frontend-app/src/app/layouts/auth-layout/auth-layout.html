@@ -1,0 +1,56 @@
+<div class="grid h-screen grid-cols-[1.25fr_0.75fr] overflow-hidden bg-white">
+  <aside class="auth-stage relative flex h-screen flex-col overflow-hidden px-12 py-10 text-white">
+    <div class="auth-glow pointer-events-none absolute -right-28 top-24 h-[32rem] w-[32rem] rounded-full" aria-hidden="true"></div>
+
+    <!-- Đốm sáng mờ phía sau logo để logo tối không bị chìm vào nền -->
+    <div class="auth-logo-glow pointer-events-none absolute" aria-hidden="true"></div>
+
+    <!-- Chòm sao: lúc đầu xếp thành logo + "LEARNING HUB" rồi tản ra -->
+    <app-constellation
+      class="absolute inset-0"
+      color="#8fc4c8"
+      text="LEARNING HUB"
+      [showMark]="true"
+      [formMs]="2500"
+      [holdMs]="1200"
+      [speed]="0.8"
+      [density]="1.1"
+      [length]="1.1"
+      [size]="0.9"
+      [strokeWidth]="1"
+    />
+
+    <a routerLink="/" class="relative z-10 flex w-fit items-center gap-2.5" aria-label="Learning Hub — trang chủ">
+      <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-marine text-[10px] font-semibold tracking-[0.02em] text-ink">
+        <svg class="rail-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="18" fill="currentColor"/>
+          <rect x="20" y="14" width="10" height="36" rx="5" fill="#e6eff1"/>
+          <rect x="20" y="40" width="26" height="10" rx="5" fill="#7fb3bd"/>
+          <circle cx="40" cy="22" r="5.5" fill="#7fb3bd"/>
+        </svg>
+      </span>
+      <span class="text-[15px] font-semibold tracking-[-0.02em] text-white">Learning Hub</span>
+    </a>
+  </aside>
+
+  <main class="app-scrollbar flex h-screen flex-col overflow-y-auto bg-white px-10 py-8">
+    <div class="flex justify-end">
+      <a routerLink="/" class="flex items-center gap-1.5 text-[11px] font-medium text-muted transition hover:text-ink">
+        <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+          <path d="M15.5 10h-11m0 0 4-4m-4 4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Về trang chủ
+      </a>
+    </div>
+
+    <div class="my-auto flex justify-center py-8">
+      <div class="w-full max-w-[420px]">
+        <router-outlet />
+      </div>
+    </div>
+
+    <p class="text-center text-[10px] text-muted/70">
+      © 2026 Learning Hub
+    </p>
+  </main>
+</div>

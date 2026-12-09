@@ -1,0 +1,79 @@
+<div #root class="sh-root" [class.sh-transparent]="transparent()" [class]="className()" [style]="styleMap()">
+  <section class="sh-hero">
+    <span class="sh-glow" aria-hidden="true"></span>
+    <span class="sh-grid" aria-hidden="true"></span>
+
+    @if (words().length || text() || primary() || secondary()) {
+      <div class="sh-wrap sh-head">
+        @if (words().length) {
+          <h1 class="sh-h1">
+            @for (w of words(); track $index) {
+              <span class="sh-mask"><span class="sh-word"><span [class.sh-gold]="w.mark">{{ w.word }}</span>{{ w.tail }}</span></span>
+              @if (w.br) {
+                <br />
+              } @else if (!w.glue && !$last) {
+                {{ " " }}
+              }
+            }
+          </h1>
+        }
+        @if (text()) {
+          <p class="sh-text sh-fade">{{ text() }}</p>
+        }
+        @if (secondary() || primary()) {
+          <div class="sh-ctas sh-fade">
+            @if (secondary(); as s) {
+              <a class="sh-btn sh-btn-soft" [href]="s.href ?? '#'" (click)="go(s.href, $event)">{{ s.label }}</a>
+            }
+            @if (primary(); as p) {
+              <a class="sh-btn sh-btn-dark" [href]="p.href ?? '#'" (click)="go(p.href, $event)">{{ p.label }}</a>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- static device frame: put your screenshot in [image] -->
+    <div class="sh-device-wrap">
+      <div class="sh-device">
+        <div class="sh-bezel">
+          @if (image(); as src) {
+            <img class="sh-screen" [src]="src" [alt]="imageAlt()" draggable="false" />
+          } @else {
+            <div class="sh-screen sh-placeholder" role="img" [attr.aria-label]="imageAlt() || 'Screen placeholder'"></div>
+          }
+        </div>
+      </div>
+
+      @if (floats(); as list) {
+        <div class="sh-floats" aria-hidden="true">
+          @for (f of list.slice(0, 2); track $index) {
+            <div class="sh-float" [class.sh-float-2]="$index === 1">
+              <div class="sh-float-in">
+                <div class="sh-flow">
+                  <div class="sh-flow-top">
+                    <span>{{ f.title }}</span>
+                    @if (f.value) {
+                      <b>{{ f.value }}</b>
+                    }
+                    @if (f.note) {
+                      <em>{{ f.note }}</em>
+                    }
+                  </div>
+                  <div class="sh-flow-row">
+                    <span class="sh-chip"><i></i>{{ f.from }}</span>
+                    <svg class="sh-arrow" width="44" height="10" viewBox="0 0 44 10">
+                      <path d="M1 5h38" />
+                      <path d="M35 1l4 4-4 4" />
+                    </svg>
+                    <span class="sh-chip sh-chip-b"><i></i>{{ f.to }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+</div>

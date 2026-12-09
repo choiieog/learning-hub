@@ -1,0 +1,207 @@
+<div class="mx-auto max-w-[1380px]">
+<header class="broadcast-head">
+  <h1 class="page-title">Thông báo hàng loạt</h1>
+  <p class="page-subtitle">
+    Gửi một thông báo chung tới tất cả sinh viên — hiện trong chuông và trang thông báo
+  </p>
+</header>
+
+<div class="broadcast-grid">
+  <form class="broadcast-composer panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <header class="broadcast-composer__head">
+      <p class="broadcast-eyebrow">Soạn thông báo</p>
+      <h2 class="mt-1 text-base font-semibold text-ink">Nội dung gửi tới mọi sinh viên</h2>
+      <p class="mt-1 text-xs text-muted">
+        Thông báo gửi đi không sửa được — kiểm tra kỹ trước khi gửi
+      </p>
+    </header>
+
+    <div class="broadcast-field">
+      <label class="field-label" for="title">Tiêu đề</label>
+      <input
+        id="title"
+        class="field-input"
+        type="text"
+        formControlName="title"
+        maxlength="120"
+        placeholder="VD: Bảo trì hệ thống tối nay"
+        [attr.aria-invalid]="showError('title')"
+      />
+      <p class="broadcast-counter">{{ titleLength() }}/120 ký tự</p>
+      <div class="broadcast-error" [class.is-open]="showError('title')">
+        <p class="field-error broadcast-error__text">Tiêu đề 5–120 ký tự</p>
+      </div>
+    </div>
+
+    <div class="broadcast-field">
+      <label class="field-label" for="message">Nội dung</label>
+      <textarea
+        id="message"
+        class="field-input min-h-32 resize-y"
+        rows="6"
+        formControlName="message"
+        maxlength="1000"
+        placeholder="VD: Hệ thống bảo trì từ 22:00 đến 23:00 ngày 10/11. Trong thời gian này bạn không đăng nhập được."
+        [attr.aria-invalid]="showError('message')"
+      ></textarea>
+      <p class="broadcast-counter">{{ messageLength() }}/1000 ký tự</p>
+      <div class="broadcast-error" [class.is-open]="showError('message')">
+        <p class="field-error broadcast-error__text">Nội dung 10–1000 ký tự</p>
+      </div>
+    </div>
+
+    <div class="broadcast-note">
+      Thông báo gửi đi không sửa được. Chỉ dùng cho thông tin chung, không dùng để nhắc riêng một
+      tài khoản (dùng “Quản lý tài khoản” → gửi cảnh báo).
+    </div>
+
+    <footer class="broadcast-composer__foot">
+      <p class="broadcast-composer__foot-note">Hiện cho tất cả sinh viên đang hoạt động</p>
+      <button class="btn-primary w-auto" style="cursor: pointer;" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Đang gửi...' : 'Gửi thông báo' }}
+      </button>
+    </footer>
+  </form>
+
+  <aside class="broadcast-aside">
+    <section class="broadcast-preview panel">
+      <header class="flex items-center justify-between gap-3">
+        <p class="broadcast-eyebrow">Xem trước</p>
+        <span class="broadcast-preview__chip">Trong chuông</span>
+      </header>
+
+      <div class="broadcast-bell">
+        <span class="broadcast-bell__icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" class="h-[17px] w-[17px]">
+            <path
+              d="M10 3.2a4.6 4.6 0 0 0-4.6 4.6v3.1L4 13.4h12l-1.4-2.5V7.8A4.6 4.6 0 0 0 10 3.2Z"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+            />
+            <path d="M8.4 15.6a1.8 1.8 0 0 0 3.2 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <p class="broadcast-bell__title">{{ previewTitle() }}</p>
+          <p class="broadcast-bell__message">{{ previewMessage() }}</p>
+          <p class="broadcast-bell__time">Vừa xong · gửi bởi quản trị viên</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="broadcast-sent panel">
+      <header class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="broadcast-eyebrow">Đã gửi gần đây</p>
+          <p class="mt-1 text-[11.5px] leading-snug text-muted">
+            Xóa tin gửi nhầm — tin biến mất khỏi chuông của mọi sinh viên
+          </p>
+        </div>
+      </header>
+
+      @if (loadingSent()) {
+        <div class="mt-3 grid gap-2" aria-busy="true">
+          @for (placeholder of [1, 2]; track placeholder) {
+            <div class="h-14 animate-pulse rounded-xl bg-foam"></div>
+          }
+        </div>
+      } @else if (sentItems().length === 0) {
+        <p class="mt-3 rounded-xl border border-dashed border-line bg-white px-4 py-7 text-center text-[12.5px] text-muted">
+          Chưa gửi thông báo chung nào
+        </p>
+      } @else {
+        <ul class="broadcast-sent__list">
+          @for (item of sentItems(); track item.id; let index = $index) {
+            <li
+              class="broadcast-sent__item flex items-start gap-2.5 rounded-xl border border-line-soft bg-white px-3 py-2.5 transition hover:border-mist" style="align-items: center;"
+              [style.animation-delay.ms]="index * 30"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <p class="min-w-0 truncate text-[12.5px] font-semibold text-ink" [title]="item.title">
+                    {{ item.title }}
+                  </p>
+                  <p class="text-[10.5px] text-muted">
+                    {{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </p>
+                </div>
+                <p class="mt-0.5 line-clamp-2 break-words text-[11.5px] leading-relaxed text-ink-soft">
+                  {{ item.message }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="broadcast-sent__revoke"
+                style="cursor: pointer;"
+                [attr.aria-label]="'Xóa thông báo: ' + item.title"
+                title="Xóa thông báo"
+                (click)="askRevoke(item)"
+              >
+                <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
+                  <path
+                    d="m5.5 5.5 9 9m0-9-9 9"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </button>
+            </li>
+          }
+        </ul>
+
+        <nav
+          class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2.5"
+          aria-label="Phân trang thông báo đã gửi"
+        >
+          @if (sentMeta().totalPages == 1) {
+            <p class="text-[11px] font-medium tabular-nums text-muted"></p>
+            <span class="text-[11px] font-medium tabular-nums text-muted">
+              Trang {{ sentMeta().page }} / {{ sentMeta().totalPages }}
+            </span>
+          } @else {
+            <span class="text-[11px] font-medium tabular-nums text-muted">
+              Trang {{ sentMeta().page }} / {{ sentMeta().totalPages }}
+            </span>
+          }
+          
+          @if (sentMeta().totalPages > 1) {
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                class="broadcast-page-btn grid h-[26px] w-[26px] place-items-center rounded-lg border border-line bg-white text-[11.5px] font-medium tabular-nums text-ink-soft transition hover:border-mist hover:bg-wash hover:text-ink disabled:cursor-not-allowed disabled:border-line-soft disabled:text-mist"
+                [disabled]="sentMeta().page <= 1"
+                aria-label="Trang trước"
+                (click)="goToSentPage(sentMeta().page - 1)"
+              >
+                ‹
+              </button>
+              @for (page of sentPages(); track page) {
+                <button
+                  type="button"
+                  class="broadcast-page-btn grid h-[26px] w-[26px] place-items-center rounded-lg border border-line bg-white text-[11.5px] font-medium tabular-nums text-ink-soft transition hover:border-mist hover:bg-wash hover:text-ink disabled:cursor-not-allowed disabled:border-line-soft disabled:text-mist"
+                  [class.is-active]="page === sentMeta().page"
+                  [attr.aria-current]="page === sentMeta().page ? 'page' : null"
+                  (click)="goToSentPage(page)"
+                >
+                  {{ page }}
+                </button>
+              }
+              <button
+                type="button"
+                class="broadcast-page-btn grid h-[26px] w-[26px] place-items-center rounded-lg border border-line bg-white text-[11.5px] font-medium tabular-nums text-ink-soft transition hover:border-mist hover:bg-wash hover:text-ink disabled:cursor-not-allowed disabled:border-line-soft disabled:text-mist"
+                [disabled]="sentMeta().page >= sentMeta().totalPages"
+                aria-label="Trang sau"
+                (click)="goToSentPage(sentMeta().page + 1)"
+              >
+                ›
+              </button>
+            </div>
+          }
+        </nav>
+      }
+    </section>
+  </aside>
+</div>
+</div>

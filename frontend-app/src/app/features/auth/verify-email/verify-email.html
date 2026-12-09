@@ -1,0 +1,58 @@
+@switch (status()) {
+  @case ('verifying') {
+    <app-auth-page
+      title="Đang xác thực email"
+      subtitle="Vui lòng chờ trong giây lát..."
+      badge="loading"
+    />
+  }
+
+  @case ('success') {
+    <app-auth-page title="Email đã được xác thực" [subtitle]="message()" badge="check">
+      <div class="af-form">
+        <a class="af-btn af-btn-primary af-in" style="--i: 3" routerLink="/auth/login">
+          <span>Đăng nhập ngay</span>
+        </a>
+      </div>
+    </app-auth-page>
+  }
+
+  @default {
+    <app-auth-page
+      title="Liên kết không hợp lệ"
+      subtitle="Nhập email đã đăng ký để nhận liên kết mới"
+      badge="alert"
+    >
+      <form class="af-form" [formGroup]="form" (ngSubmit)="resend()" novalidate>
+        <!-- Một khung duy nhất: lý do link lỗi, sau đó là kết quả gửi lại (thu khung cũ rồi mở khung mới) -->
+        <app-auth-alert [variant]="notice.variant()" [open]="notice.open()">
+          <p>{{ notice.text() }}</p>
+        </app-auth-alert>
+
+        <app-auth-field
+          label="Email đã đăng ký"
+          fieldId="email"
+          type="email"
+          icon="mail"
+          autocomplete="email"
+          placeholder="Nhập địa chỉ email của bạn"
+          error="Nhập địa chỉ email hợp lệ"
+          [index]="3"
+          formControlName="email"
+        />
+
+        <app-auth-submit
+          label="Gửi lại email xác thực"
+          loadingLabel="Đang gửi..."
+          [loading]="resending()"
+          [index]="4"
+        />
+      </form>
+
+      <p afFooter class="af-foot af-in" style="--i: 5">
+        Đã xác thực rồi?
+        <a class="af-link" routerLink="/auth/login">Đăng nhập</a>
+      </p>
+    </app-auth-page>
+  }
+}

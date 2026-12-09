@@ -1,0 +1,250 @@
+<header class="page-head">
+  <h1 class="page-title">Đăng tài liệu</h1>
+  <p class="page-subtitle">
+    Tài liệu sẽ được admin duyệt trước khi hiển thị với mọi người
+  </p>
+</header>
+
+<form class="upload-form mt-6 grid gap-6 grid-cols-3" (submit)="submit($event)">
+  <div class="upload-main space-y-6 col-span-2">
+    <section class="panel p-6">
+      <div>
+        <label class="mb-1.5 block text-sm font-medium text-ink-soft" for="title">
+          Tiêu đề <span class="text-danger">*</span>
+        </label>
+        <input
+          id="title"
+          type="text"
+          class="field-input"
+          maxlength="200"
+          placeholder="Ví dụ: Đề cương ôn tập Giải tích"
+          [value]="title()"
+          (input)="title.set(readValue($event))"
+        />
+        <p class="mt-1 text-xs text-muted">
+          {{ title().trim().length }}/200 ký tự — cần ít nhất {{ minTitleLength }} ký tự
+        </p>
+      </div>
+
+      <div class="mt-4">
+        <span class="mb-1.5 block text-sm font-medium text-ink-soft" id="subject-label">
+          Môn học <span class="text-danger">*</span>
+        </span>
+
+        <!-- Menu tự vẽ thay `<select>`: bỏ viền vuông và màu xanh mặc định của trình duyệt. -->
+        <div class="subject">
+          <button
+            type="button"
+            class="subject-trigger"
+            [class.is-open]="subjectsOpen()"
+            [class.is-empty]="!selectedSubject()"
+            aria-haspopup="listbox"
+            [attr.aria-expanded]="subjectsOpen()"
+            aria-labelledby="subject-label"
+            (click)="toggleSubjects(); $event.stopPropagation()"
+            (keydown.escape)="closeSubjects()"
+            (keydown.arrowdown.prevent)="openSubjects()"
+          >
+            @if (selectedSubject(); as subject) {
+              <span class="subject-trigger__code">{{ subject.code }}</span>
+              <span class="subject-trigger__name">{{ subject.name }}</span>
+            } @else {
+              <span class="subject-trigger__placeholder">— Chọn môn học —</span>
+            }
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              class="subject-trigger__chevron"
+              [class.is-open]="subjectsOpen()"
+              aria-hidden="true"
+            >
+              <path d="m6 8.5 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          @if (subjectsOpen()) {
+            <div
+              class="subject-menu"
+              role="listbox"
+              aria-labelledby="subject-label"
+              (click)="$event.stopPropagation()"
+            >
+              @for (subject of subjects(); track subject.id) {
+                <button
+                  type="button"
+                  role="option"
+                  class="subject-option"
+                  [class.is-selected]="subject.id === selectedSubjectId()"
+                  [attr.aria-selected]="subject.id === selectedSubjectId()"
+                  (click)="selectSubject(subject.id)"
+                >
+                  <span class="subject-option__code">{{ subject.code }}</span>
+                  <span class="subject-option__name">{{ subject.name }}</span>
+                  @if (subject.id === selectedSubjectId()) {
+                    <svg viewBox="0 0 20 20" fill="none" class="subject-option__check" aria-hidden="true">
+                      <path d="m5 10.5 3.4 3.4L15 6.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <label class="mb-1.5 block text-sm font-medium text-ink-soft" for="description">
+          Mô tả
+        </label>
+        <textarea
+          id="description"
+          rows="3"
+          class="field-input resize-y"
+          maxlength="1000"
+          placeholder="Tài liệu này gồm những gì? Sinh viên nên dùng khi nào?"
+          [value]="description()"
+          (input)="description.set(readValue($event))"
+        ></textarea>
+        <p class="mt-1 text-xs text-muted">{{ description().length }}/1000 ký tự</p>
+      </div>
+    </section>
+
+    <section class="panel p-6">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">
+          File đính kèm <span class="text-danger">*</span>
+        </h2>
+        <span class="text-xs text-muted">{{ files().length }}/{{ maxFiles }} file</span>
+      </div>
+
+      <label
+        for="document-files"
+        class="mt-3 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition"
+        [class]="
+          dragActive()
+            ? 'border-marine bg-foam'
+            : 'border-line bg-wash hover:border-marine hover:bg-foam/40'
+        "
+        (dragover)="onDragOver($event)"
+        (dragleave)="dragActive.set(false)"
+        (drop)="onDrop($event)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          class="h-8 w-8 text-muted"
+          aria-hidden="true"
+        >
+          <path
+            d="M12 3a.75.75 0 0 1 .53.22l3.5 3.5a.75.75 0 0 1-1.06 1.06L12.75 5.56v9.69a.75.75 0 0 1-1.5 0V5.56L9.03 7.78a.75.75 0 0 1-1.06-1.06l3.5-3.5A.75.75 0 0 1 12 3Z"
+          />
+          <path
+            d="M5 14.25a.75.75 0 0 1 .75.75v3.5c0 .414.336.75.75.75h11a.75.75 0 0 0 .75-.75V15a.75.75 0 0 1 1.5 0v3.5A2.25 2.25 0 0 1 17.5 20.75h-11A2.25 2.25 0 0 1 4.25 18.5V15a.75.75 0 0 1 .75-.75Z"
+          />
+        </svg>
+        <span class="mt-2 text-sm font-medium text-ink-soft">
+          Kéo thả file vào đây hoặc bấm để chọn
+        </span>
+        <span class="mt-1 text-xs text-muted">
+          PDF, DOCX, PPTX · tối đa {{ maxFiles }} file · mỗi file ≤ {{ maxFileMb }}MB
+        </span>
+      </label>
+      <input
+        id="document-files"
+        type="file"
+        class="sr-only"
+        multiple
+        accept=".pdf,.docx,.pptx"
+        (change)="onFilesSelected($event)"
+      />
+
+      @if (files().length > 0) {
+        <ul class="upload-files mt-4 divide-y divide-line-soft rounded-lg border border-line">
+          @for (file of files(); track $index) {
+            <li 
+              class="flex items-center justify-between gap-3 px-3 py-2.5"
+              [class.is-leaving]="leaving().has(file)"
+            >
+              <div class="flex min-w-0 items-center gap-3">
+                <span
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-foam text-[10px] font-bold text-muted"
+                >
+                  {{ badge(file) }}
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-medium text-ink">{{ file.name }}</p>
+                  <p class="text-xs text-muted">
+                    {{ size(file) }} · <span class="text-success">đã chọn</span>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-danger-soft hover:text-danger"
+                style="cursor: pointer;"
+                [disabled]="leaving().has(file)"
+                [attr.aria-label]="'Bỏ chọn ' + file.name"
+                (click)="removeFile(file)"
+              >
+                <svg
+                  class="h-3 w-3"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 6 6 18" />
+                  <path d="m6 6 12 12" />
+                </svg>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="mt-3 text-xs text-muted">Chưa chọn file nào</p>
+      }
+    </section>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="submit" class="btn-primary w-auto" [disabled]="!canSubmit()">
+        @if (submitting()) {
+          Đang gửi…
+        } @else {
+          Gửi để duyệt
+        }
+      </button>
+      <a routerLink="/documents" class="btn-secondary">Huỷ</a>
+      @if (progress()) {
+        <span class="text-sm text-muted">{{ progress() }}</span>
+      }
+    </div>
+  </div>
+
+  <aside class="upload-aside space-y-4">
+    <section class="rounded-xl border border-mist bg-foam/60 p-5">
+      <h2 class="text-sm font-semibold text-ink">Trước khi gửi</h2>
+      <ul class="mt-3 space-y-2 text-sm leading-relaxed text-ink/80">
+        <li>• Mỗi tài liệu thuộc đúng một môn học.</li>
+        <li>• Tối đa {{ maxFiles }} file, mỗi file không quá {{ maxFileMb }}MB.</li>
+        <li>• Chỉ nhận PDF, DOCX, PPTX.</li>
+        <li>
+          • Tài liệu vào trạng thái <strong>chờ duyệt</strong>; chỉ bạn và admin thấy cho tới
+          khi được duyệt.
+        </li>
+      </ul>
+    </section>
+
+    <section class="panel p-5">
+      <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">Tiêu chí để được duyệt</h2>
+      <ol class="mt-3 space-y-2 text-sm text-ink-soft">
+        <li>1. Tiêu đề rõ ràng — đúng nội dung.</li>
+        <li>2. Tên file gọn gàng — không dùng ký tự.</li>
+        <li>3. Đúng môn học — phân loại chuẩn.</li>
+        <li>4. Nội dung chất lượng — không lỗi phông.</li>
+      </ol>
+    </section>
+  </aside>
+</form>

@@ -1,0 +1,57 @@
+:host {
+  display: block;
+}
+
+.auth-stage {
+  background:
+    radial-gradient(40rem 28rem at 92% 12%, rgb(143 196 200 / 0.2), transparent 70%),
+    radial-gradient(30rem 22rem at 6% 92%, rgb(200 220 222 / 0.14), transparent 72%),
+    linear-gradient(160deg, #0e2a32 0%, #12343d 58%, #0e2a32 100%);
+}
+
+.auth-glow {
+  background: radial-gradient(circle, rgb(143 196 200 / 0.3), transparent 66%);
+  filter: blur(28px);
+  animation: auth-drift 18s ease-in-out infinite alternate;
+}
+
+/* Đốm sáng quanh logo (tâm ≈ giữa logo + chữ "Learning Hub") */
+.auth-logo-glow {
+  left: -4rem;
+  top: -1rem;
+  width: 22rem;
+  height: 9rem;
+  background: radial-gradient(
+    closest-side,
+    rgb(170 214 218 / 0.46) 0%,
+    rgb(143 196 200 / 0.2) 48%,
+    transparent 100%
+  );
+  filter: blur(8px);
+  animation: auth-logo-breathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes auth-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-14px, 10px, 0) scale(1.04);
+  }
+}
+
+@keyframes auth-logo-breathe {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-glow,
+  .auth-logo-glow {
+    animation: none;
+  }
+}

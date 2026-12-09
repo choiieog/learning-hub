@@ -1,0 +1,209 @@
+<section class="panel p-6">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-muted">Đánh giá</h2>
+    @if (summary(); as s) {
+      <p class="text-xs text-muted">{{ s.ratingCount }} lượt đánh giá</p>
+    }
+  </div>
+
+  @if (loading() && summary() === null) {
+    <div class="mt-4 animate-pulse space-y-3" aria-busy="true">
+      <div class="h-10 w-40 rounded bg-foam"></div>
+      <div class="h-3 w-full rounded bg-foam"></div>
+      <div class="h-3 w-2/3 rounded bg-foam"></div>
+    </div>
+  } @else if (summary(); as s) {
+    <div class="mt-4 grid gap-6 grid-cols-2">
+      <div class="flex items-center gap-4">
+        <p class="text-4xl font-semibold text-ink">{{ ratingLabel(s.ratingAvg) }}</p>
+        <div>
+          <div class="flex items-center gap-0.5 text-lg" aria-hidden="true">
+            @for (star of stars; track star) {
+              <span [class]="star <= roundedAvg(s.ratingAvg) ? 'text-amber-500' : 'text-mist'">
+                ★
+              </span>
+            }
+          </div>
+          <p class="mt-1 text-xs text-muted">
+            {{ s.ratingCount }} lượt · thang điểm 1–5
+          </p>
+        </div>
+      </div>
+
+      <ul class="space-y-1.5">
+        @for (star of starsDesc; track star) {
+          <li class="flex items-center gap-2 text-xs text-muted">
+            <span class="w-6 shrink-0 text-right">{{ star }}★</span>
+            <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-foam">
+              <span
+                class="block h-full rounded-full bg-amber-400 transition-all"
+                [style.width.%]="percent(star)"
+              ></span>
+            </span>
+            <span class="w-8 shrink-0 text-right tabular-nums">
+              {{ s.distribution[starKey(star)] }}
+            </span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    @if (canRate()) {
+      <div class="mt-6 rounded-lg border border-line bg-wash p-4">
+        <p class="text-sm font-semibold text-ink">
+          {{ myRating() ? 'Đánh giá của bạn' : 'Bạn thấy tài liệu này thế nào?' }}
+        </p>
+
+        <div class="mt-2 flex flex-wrap items-center gap-1" role="radiogroup" aria-label="Chọn số sao">
+          @for (star of stars; track star) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="selectedStars() === star"
+              [attr.aria-label]="star + ' sao'"
+              [class]="
+                star <= selectedStars()
+                  ? 'text-2xl leading-none text-amber-500 transition hover:scale-110'
+                  : 'text-2xl leading-none text-mist transition hover:text-amber-400'
+              "
+              (click)="selectedStars.set(star)"
+            >
+              ★
+            </button>
+          }
+          <span class="ml-2 text-sm text-muted">{{ selectedStars() }}/5</span>
+        </div>
+
+        <label class="mt-4 block text-sm font-medium text-ink-soft" for="rating-comment">
+          Nhận xét (không bắt buộc)
+        </label>
+        <textarea
+          id="rating-comment"
+          class="field-input mt-1 min-h-20"
+          rows="3"
+          maxlength="1000"
+          [value]="comment()"
+          (input)="onCommentInput($event)"
+          placeholder="Điều bạn thấy hữu ích, hoặc phần cần cải thiện..."
+        ></textarea>
+
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-muted">{{ comment().length }}/1000 ký tự</p>
+          <button
+            type="button"
+            class="btn-primary w-auto"
+            [disabled]="submitting() || !hasChanges()"
+            (click)="submit()"
+          >
+            {{ submitting() ? 'Đang gửi...' : myRating() ? 'Cập nhật đánh giá' : 'Gửi đánh giá' }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <p class="mt-6 rounded-lg bg-wash p-4 text-sm text-muted">
+        Đây là tài liệu của bạn nên bạn không thể tự đánh giá
+      </p>
+    }
+
+    <div class="rating-slot" [class.is-open]="items().length === 0">
+      <div class="rating-slot__inner">
+        <p class="rating-empty text-sm text-muted">
+          Chưa có đánh giá nào. Hãy là người đầu tiên!
+        </p>
+      </div>
+    </div>
+
+    <div class="rating-slot" [class.is-open]="items().length > 0">
+      <div class="rating-slot__inner">
+        <ul class="rating-list divide-y divide-line-soft">
+          @for (rating of items(); track rating.id) {
+            <li class="py-4">
+              <div class="flex items-start gap-3">
+                <app-avatar
+                  [avatarUrl]="rating.user.avatarUrl ?? null"
+                  [frameUrl]="rating.user.avatarFrameUrl ?? null"
+                  [name]="rating.user.fullName"
+                  [size]="36"
+                />
+
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p class="text-sm font-semibold text-ink">
+                      {{ rating.user.fullName }}
+                    </p>
+                    @if (rating.user.id === currentUser()?.id) {
+                      <span class="rounded bg-foam px-1.5 py-0.5 text-[10px] font-bold text-tide">
+                        Bạn
+                      </span>
+                    }
+                    <span class="text-xs text-amber-500" [attr.aria-label]="rating.stars + ' sao'">
+                      {{ starText(rating.stars) }}
+                    </span>
+                    <span class="text-xs text-muted">
+                      {{ rating.updatedAt | date: 'dd/MM/yyyy' }}
+                    </span>
+                  </div>
+                  @if (rating.comment) {
+                    <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink-soft">
+                      {{ rating.comment }}
+                    </p>
+                  }
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+
+        @if (meta(); as m) {
+          @if (m.total > 0) {
+            <nav class="rating-pagination" aria-label="Phân trang đánh giá">
+              @if (m.totalPages == 1) {
+                <p class="rating-pagination__summary"></p>
+              } @else {
+                <span class="rating-pagination__page">Trang {{ m.page }} / {{ m.totalPages }}</span>
+              }
+              <div class="rating-pagination__controls">
+                @if (m.totalPages == 1) {
+                  <span class="rating-pagination__page">Trang {{ m.page }} / {{ m.totalPages }}</span>
+                }
+                @if (m.totalPages > 1) {
+                  <button
+                    type="button"
+                    class="rating-page-btn"
+                    [disabled]="m.page <= 1"
+                    aria-label="Trang trước"
+                    (click)="goToPage(m.page - 1)"
+                  >
+                    ‹
+                  </button>
+
+                  @for (page of pages(); track page) {
+                    <button
+                      type="button"
+                      class="rating-page-btn"
+                      [class.is-active]="page === m.page"
+                      [attr.aria-current]="page === m.page ? 'page' : null"
+                      (click)="goToPage(page)"
+                    >
+                      {{ page }}
+                    </button>
+                  }
+
+                  <button
+                    type="button"
+                    class="rating-page-btn"
+                    [disabled]="m.page >= m.totalPages"
+                    aria-label="Trang sau"
+                    (click)="goToPage(m.page + 1)"
+                  >
+                    ›
+                  </button>
+                }
+              </div>
+            </nav>
+          }
+        }
+      </div>
+    </div>
+  }
+</section>

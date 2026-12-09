@@ -1,0 +1,150 @@
+/*
+ * Hai khe "trống" và "danh sách" luôn nằm trong DOM, chỉ giãn track grid: khi đánh giá
+ * đầu tiên về, khe trống thu lại đúng lúc khe danh sách giãn ra nên chiều cao khối chạy
+ * liền mạch thay vì nhảy một nhịp.
+ */
+.rating-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding-top 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 300ms;
+}
+
+/* Khe mở thì hiện ngay khi bắt đầu giãn, chỉ lúc thu mới giữ lại 300ms. */
+.rating-slot.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  padding-top: 24px;
+  transition-delay: 0s;
+}
+
+.rating-slot__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Khe trống thu lại thì dòng chữ mờ đi theo, không bị cắt ngang khi bị ép cao. */
+.rating-empty {
+  transition: opacity 160ms ease;
+}
+
+.rating-slot:not(.is-open) .rating-empty {
+  opacity: 0;
+}
+
+/* Mỗi nhận xét vào lần lượt, trễ hơn nhận xét trước 40ms để mắt theo kịp thứ tự. */
+.rating-list > li {
+  animation: rating-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rating-list > li:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.rating-list > li:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.rating-list > li:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.rating-list > li:nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+
+@keyframes rating-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Phân trang đánh giá dùng cùng nhịp với phân trang thư viện và dashboard. */
+.rating-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 20px;
+  border-top: 1px solid var(--color-line-soft);
+  padding-top: 14px;
+}
+
+.rating-pagination__summary,
+.rating-pagination__page {
+  color: var(--color-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.rating-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rating-pagination__page {
+  margin-right: 7px;
+}
+
+.rating-page-btn {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--color-ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.rating-page-btn:hover:not(:disabled) {
+  border-color: var(--color-mist);
+  background: var(--color-wash);
+  color: var(--color-ink);
+}
+
+.rating-page-btn.is-active {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
+  font-weight: 600;
+}
+
+.rating-page-btn:disabled {
+  cursor: not-allowed;
+  border-color: var(--color-line-soft);
+  color: var(--color-mist);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rating-page-btn {
+    transition: none;
+  }
+
+  .rating-list > li {
+    animation: none;
+  }
+
+  .rating-slot,
+  .rating-empty {
+    transition: none;
+  }
+}

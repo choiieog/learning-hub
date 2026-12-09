@@ -1,0 +1,306 @@
+<button
+  #fab
+  type="button"
+  class="ai-fab"
+  [class.ai-fab--hidden]="open()"
+  [style.left.px]="fabPos()?.x"
+  [style.top.px]="fabPos()?.y"
+  [style.right]="fabPos() ? 'auto' : null"
+  [style.bottom]="fabPos() ? 'auto' : null"
+  [attr.aria-expanded]="open()"
+  aria-controls="ai-chat-panel"
+  aria-label="Trợ lý AI — kéo để di chuyển, bấm để mở"
+  title="Bấm để mở chat · Kéo để di chuyển"
+  (click)="toggle()"
+  (pointerdown)="startFabDrag($event)"
+  (pointermove)="dragFab($event)"
+  (pointerup)="endFabDrag($event)"
+  (pointercancel)="endFabDrag($event)"
+>
+  <!-- Bot Lottie luôn gắn sẵn (không bị @if tháo khỏi DOM) để kéo không làm nó chớp lại. -->
+  <span #bot class="ai-fab__bot" aria-hidden="true"></span>
+
+  @if (!botReady()) {
+    <!-- Fallback trong lúc tải Lottie (hoặc khi thiếu public/chatbot.json). -->
+    <svg viewBox="0 0 20 20" fill="none" class="h-[19px] w-[19px]" aria-hidden="true">
+      <path
+        d="M10 3.5l1.4 3.4 3.4 1.4-3.4 1.4L10 13.1 8.6 9.7 5.2 8.3l3.4-1.4L10 3.5Z"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linejoin="round"
+      />
+      <path d="M15.2 13.1l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7.7-1.7Z" fill="currentColor" />
+    </svg>
+  }
+</button>
+
+@if (open()) {
+  <section
+    #panel
+    id="ai-chat-panel"
+    class="ai-panel"
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="ai-chat-title"
+    [style.right]="placement() ? 'auto' : null"
+    [style.bottom]="placement() ? 'auto' : null"
+    [style.left.px]="placement()?.left"
+    [style.top.px]="placement()?.top"
+    [style.max-height.px]="placement()?.maxHeight"
+    [style.height.px]="customHeight()"
+  >
+    <!-- Mép kéo dãn chiều cao (bấm đúp để đặt lại). Không dùng `title`: tooltip che tin nhắn. -->
+    <div
+      class="ai-resize ai-resize--top"
+      aria-hidden="true"
+      (pointerdown)="startResize($event, 'top')"
+      (pointermove)="resizeTo($event)"
+      (pointerup)="endResize($event)"
+      (pointercancel)="endResize($event)"
+      (dblclick)="resetHeight()"
+    ></div>
+
+    <!-- Không dùng `title` ở đây: tooltip hệ thống che lên tin nhắn. Tay cầm + con trỏ đã đủ gợi ý kéo. -->
+    <header
+      class="ai-panel__head"
+      (pointerdown)="startDrag($event)"
+      (pointermove)="dragTo($event)"
+      (pointerup)="endDrag($event)"
+      (pointercancel)="endDrag($event)"
+    >
+      <span class="ai-grip" aria-hidden="true"></span>
+
+      <span class="ai-mark" aria-hidden="true">
+        <img src="AI.png" alt="" />
+        <i class="ai-mark__dot" [class.ai-mark__dot--busy]="sending()"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <p id="ai-chat-title" class="ai-head__title">
+          {{ isAdmin() ? 'Trợ lý kiểm duyệt' : 'Trợ lý học tập' }}
+        </p>
+        <p class="ai-head__sub">
+          @if (sending()) {
+            Đang soạn câu trả lời…
+          } @else {
+            {{ isAdmin() ? 'Tài liệu đã duyệt và đang chờ duyệt' : 'Trả lời từ tài liệu đã duyệt' }}
+          }
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="ai-icon-btn"
+        [class.ai-icon-btn--active]="confirmClear()"
+        aria-label="Xoá hội thoại"
+        title="Xoá hội thoại"
+        (click)="clearHistory()"
+      >
+        <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+          <path d="M4.5 6.5h11M8 6.5V4.8h4v1.7M6.3 6.5l.6 8.2h6.2l.6-8.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <button type="button" class="ai-icon-btn" aria-label="Đóng trợ lý AI" title="Đóng" (click)="close()">
+        <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+          <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+    </header>
+
+    @if (confirmClear()) {
+      <div class="ai-notice ai-notice--danger ai-notice--top" role="alertdialog" aria-label="Xác nhận xoá hội thoại">
+        <span class="ai-notice__icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M4.5 6.5h11M8 6.5V4.8h4v1.7M6.3 6.5l.6 8.2h6.2l.6-8.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
+        <div class="ai-notice__body">
+          <p class="ai-notice__title">Xoá toàn bộ hội thoại?</p>
+          <p class="ai-notice__text">Không thể khôi phục sau khi xoá</p>
+        </div>
+        <div class="ai-notice__actions">
+          <button type="button" class="ai-btn ai-btn--ghost" (click)="confirmClear.set(false)">Huỷ</button>
+          <button type="button" class="ai-btn ai-btn--danger" (click)="clearHistory()">Xoá</button>
+        </div>
+      </div>
+    }
+
+    <div #scroller class="ai-scroll">
+      @if (loadingHistory()) {
+        <div class="ai-loading" aria-live="polite">
+          <span class="ai-thinking" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Đang tải hội thoại…</span>
+        </div>
+      } @else if (messages().length === 0) {
+        <div class="ai-empty">
+          <p class="ai-empty__title">
+            {{ isAdmin() ? 'Hỏi về tài liệu cần kiểm duyệt' : 'Hỏi về tài liệu trong kho' }}
+          </p>
+          <p class="ai-empty__text">
+            @if (isAdmin()) {
+              Mình đọc cả tài liệu đang chờ duyệt và đã duyệt, tóm tắt và chỉ ra chỗ thiếu — quyết định
+              duyệt vẫn thuộc về bạn
+            } @else {
+              Mình tìm theo ngữ nghĩa trong tài liệu đã duyệt và luôn trích dẫn nguồn để bạn mở lại
+            }
+          </p>
+          <ul class="ai-empty__list">
+            @for (suggestion of suggestions(); track suggestion) {
+              <li>
+                <button type="button" class="ai-chip" (click)="useSuggestion(suggestion)">
+                  <span>{{ suggestion }}</span>
+                  <svg viewBox="0 0 20 20" fill="none" class="ai-chip__arrow" aria-hidden="true">
+                    <path d="M7.5 5.5 12 10l-4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      } @else {
+        @for (message of messages(); track message.id) {
+          <div class="ai-row" [class.ai-row--user]="message.role === 'user'">
+            @if (message.status && !message.content) {
+              <!-- Không có chữ nào: nhãn trạng thái gọn thay cho một bubble rỗng. -->
+              <p class="ai-status" [class.ai-status--failed]="message.status === 'failed'">
+                @if (message.status === 'failed') {
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.5" /><path d="M10 6.8v3.6M10 13.1v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+                  Không nhận được câu trả lời
+                } @else {
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.5" /><rect x="7.8" y="7.8" width="4.4" height="4.4" rx=".8" fill="currentColor" /></svg>
+                  Đã dừng trả lời
+                }
+              </p>
+            } @else {
+              <div class="ai-bubble" [class.ai-bubble--user]="message.role === 'user'">
+                @if (message.streaming && !message.content) {
+                  <span class="ai-thinking" aria-label="Đang trả lời">
+                    <i></i><i></i><i></i>
+                  </span>
+                } @else {
+                  <p class="ai-text">{{ display(message.content) }}@if (message.streaming) {<span class="ai-caret" aria-hidden="true"></span>}</p>
+                }
+
+                @if (message.status && message.content) {
+                  <p class="ai-bubble__note">
+                    {{ message.status === 'failed' ? 'Câu trả lời bị gián đoạn' : 'Đã dừng giữa chừng' }}
+                  </p>
+                }
+
+                @if (message.documents.length > 0) {
+                  <div class="ai-cites">
+                    <p class="ai-cites__label">Tài liệu liên quan</p>
+                    @for (document of message.documents; track document.id) {
+                      <a
+                        class="ai-cite"
+                        [routerLink]="citePath(document)"
+                        [queryParams]="citeQuery(document)"
+                        (click)="close()"
+                      >
+                        <span class="ai-cite__title">{{ document.title }}</span>
+                        <span class="ai-cite__meta">
+                          {{ document.subjectName }}
+                          @if (document.ratingAvg) {
+                            · {{ document.ratingAvg | number: '1.1-1' }}★
+                          }
+                        </span>
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    @if (error()) {
+      <div class="ai-notice ai-notice--danger" role="alert">
+        <span class="ai-notice__icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 3.6 17 16H3l7-12.4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="M10 8.2v3.4M10 13.9v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" /></svg>
+        </span>
+        <div class="ai-notice__body">
+          <p class="ai-notice__title">Chưa trả lời được</p>
+          <p class="ai-notice__text">{{ error() }}</p>
+        </div>
+        <div class="ai-notice__actions">
+          @if (lastQuestion() && !sending()) {
+            <button type="button" class="ai-btn ai-btn--danger" (click)="retry()">Thử lại</button>
+          }
+          <button type="button" class="ai-notice__close" aria-label="Bỏ qua lỗi" (click)="error.set(null)">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m6 6 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (quotaExhausted()) {
+      <div class="ai-notice ai-notice--warning" role="status">
+        <span class="ai-notice__icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.5" /><path d="M10 6.5V10l2.3 1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
+        <div class="ai-notice__body">
+          <p class="ai-notice__title">Hết lượt hỏi hôm nay</p>
+          <p class="ai-notice__text">Hạn mức làm mới lúc 00:00 (giờ Việt Nam)</p>
+        </div>
+      </div>
+    }
+
+    <footer class="ai-composer">
+      <div class="ai-compose-box" [class.ai-compose-box--disabled]="quotaExhausted()">
+        <textarea
+          #composer
+          rows="1"
+          class="ai-input"
+          [value]="draft()"
+          [disabled]="quotaExhausted()"
+          [placeholder]="
+            quotaExhausted()
+              ? 'Quay lại sau 00:00 để hỏi tiếp'
+              : isAdmin()
+                ? 'Hỏi về bài đang chờ duyệt…'
+                : 'Hỏi về tài liệu, môn học…'
+          "
+          aria-label="Câu hỏi cho trợ lý AI"
+          (input)="onDraft($event)"
+          (keydown)="onKeydown($event)"
+          (scroll)="onComposerScroll($event)"
+        ></textarea>
+
+        @if (sending()) {
+          <button type="button" class="ai-send ai-send--stop" aria-label="Dừng trả lời" title="Dừng" (click)="stop()">
+            <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+              <rect x="6.5" y="6.5" width="7" height="7" rx="1.4" fill="currentColor" />
+            </svg>
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="ai-send"
+            [disabled]="!canSend()"
+            aria-label="Gửi câu hỏi"
+            title="Gửi (Enter)"
+            (click)="send()"
+          >
+            <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+              <path d="M10 15.5v-11m-4.5 4.5L10 4.5 14.5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        }
+      </div>
+
+      <p class="ai-footnote">AI có thể sai. Kiểm tra lại tài liệu gốc trước khi dùng.</p>
+    </footer>
+
+    <div
+      class="ai-resize ai-resize--bottom"
+      aria-hidden="true"
+      (pointerdown)="startResize($event, 'bottom')"
+      (pointermove)="resizeTo($event)"
+      (pointerup)="endResize($event)"
+      (pointercancel)="endResize($event)"
+      (dblclick)="resetHeight()"
+    ></div>
+  </section>
+}
