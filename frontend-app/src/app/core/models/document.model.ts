@@ -1,3 +1,4 @@
+import { PaginationMeta } from './api.model';
 import { Subject } from './subject.model';
 
 export type DocumentStatus = 'PENDING' | 'APPROVED';
@@ -32,6 +33,8 @@ export interface DocumentSummary {
   ratingCount: number;
   createdAt: string;
   publishedAt?: string;
+  /** true khi tôi đã báo lỗi tài liệu này và admin chưa xử lý. */
+  reportedByMe?: boolean;
 }
 
 export interface DocumentDetail extends DocumentSummary {
@@ -67,4 +70,30 @@ export interface MyDocumentsQuery extends DocumentListQuery {
 /** Query cho hàng chờ duyệt của admin */
 export interface ModerationQuery extends DocumentListQuery {
   status?: DocumentStatus;
+}
+
+/** Một lượt báo lỗi của sinh viên. */
+export interface DocumentReportReason {
+  id: string;
+  reason: string;
+  createdAt: string;
+  reporter: {
+    id: string;
+    fullName: string;
+    avatarUrl?: string | null;
+    avatarFrameUrl?: string | null;
+  };
+}
+
+/** Tài liệu bị báo lỗi, gộp mọi lượt báo của tài liệu đó. */
+export interface ReportedDocument {
+  document: DocumentSummary;
+  reportCount: number;
+  lastReportedAt: string;
+  reports: DocumentReportReason[];
+}
+
+export interface PaginatedReports {
+  items: ReportedDocument[];
+  meta: PaginationMeta;
 }

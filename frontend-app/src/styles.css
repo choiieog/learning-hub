@@ -1185,6 +1185,10 @@
     color: var(--color-warning);
   }
 
+  .dash-stat--danger .dash-stat__value {
+    color: var(--color-danger);
+  }
+
   .dash-stat--hero .dash-stat__label,
   .dash-stat--hero .dash-stat__hint {
     color: rgba(244, 251, 251, 0.7);

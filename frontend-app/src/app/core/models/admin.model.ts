@@ -5,6 +5,8 @@ export interface AdminOverview {
   users: { total: number; newIn7Days: number; warned: number; banned: number };
   documents: { total: number; pending: number; approved: number };
   views: { total: number; in7Days: number };
+  /** reports.documents: số tài liệu đang bị báo lỗi; reports.total: số lượt báo. */
+  reports: { documents: number; total: number };
   topDocuments: {
     id: string;
     title: string;

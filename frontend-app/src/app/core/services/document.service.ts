@@ -49,6 +49,13 @@ export class DocumentService {
       .pipe(map((res) => res.data));
   }
 
+  /** Báo lỗi tài liệu (file hỏng, nội dung sai...); mỗi người báo một lần. */
+  report(id: string, reason: string): Observable<{ id: string }> {
+    return this.http
+      .post<ApiResponse<{ id: string }>>(`${this.baseUrl}/${id}/reports`, { reason })
+      .pipe(map((res) => res.data));
+  }
+
   remove(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }

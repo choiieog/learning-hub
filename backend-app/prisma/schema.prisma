@@ -70,6 +70,7 @@ model User {
   avatarFrame   AvatarFrame?   @relation(fields: [avatarFrameId], references: [id])
   documents     Document[]
   ratings       Rating[]
+  reports       DocumentReport[]
   warnings      UserWarning[]  @relation("WarningTarget")
   givenWarnings UserWarning[]  @relation("WarningAdmin")
     notifications   Notification[]
@@ -145,6 +146,7 @@ model Document {
   files         DocumentFile[]
   views         DocumentView[]
   ratings       Rating[]
+  reports       DocumentReport[]
   uploadedFiles UploadedFile[]
   chunks        DocumentChunk[]
 
@@ -196,6 +198,24 @@ model UploadedFile {
 }
 
 /// Log lượt xem — chống spam: 1 người / tài liệu / ngày
+///
+/// Báo lỗi tài liệu do sinh viên gửi từ trang thư viện: file hỏng, sai nội dung...
+/// Một người chỉ báo một lần cho mỗi tài liệu; admin xem và xoá tài liệu hoặc bỏ qua.
+/// Xoá tài liệu thì báo lỗi của bài đó bị dọn theo cascade.
+model DocumentReport {
+  id         String   @id @default(uuid())
+  reason     String   @db.Text
+  documentId String
+  reporterId String
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  reporter User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, reporterId])
+  @@index([documentId, createdAt])
+}
+
 model DocumentView {
   id         String   @id @default(uuid())
   documentId String

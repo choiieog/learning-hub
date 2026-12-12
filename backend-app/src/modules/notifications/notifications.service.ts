@@ -71,7 +71,7 @@ export class NotificationsService {
       data: {
         type: NotificationType.DOCUMENT_APPROVED,
         title: 'Tài liệu đã được duyệt',
-        message: `“${document.title}” đã được duyệt và hiển thị công khai với mọi sinh viên`,
+        message: `“${document.title}” đã được duyệt`,
         userId: document.authorId,
       },
     });
@@ -89,8 +89,8 @@ export class NotificationsService {
     await (tx ?? this.prisma).notification.create({
       data: {
         type: NotificationType.DOCUMENT_REJECTED,
-        title: 'Tài liệu bị từ chối',
-        message: `“${document.title}” đã bị từ chối và xoá khỏi hệ thống.${suffix}`,
+        title: 'Từ chối duyệt tài liệu',
+        message: `“${document.title}” đã bị xóa.${suffix}`,
         userId: document.authorId,
       },
     });
@@ -99,13 +99,17 @@ export class NotificationsService {
   /** Tác giả nhận tin bài bị admin xoá vì vi phạm; bài đã biến mất nên không kèm link. */
   async notifyDeleted(
     document: ReviewedDocument,
+    reason: string | null,
     tx?: Prisma.TransactionClient,
   ): Promise<void> {
+    const trimmed = reason?.trim();
+    const suffix = trimmed ? ` Lý do: ${trimmed}` : '';
+
     await (tx ?? this.prisma).notification.create({
       data: {
         type: NotificationType.DOCUMENT_DELETED,
         title: 'Tài liệu đã bị xoá',
-        message: `“${document.title}” đã bị quản trị viên xoá vì vi phạm quy định chia sẻ tài liệu.`,
+        message: `“${document.title}” đã bị xóa.${suffix}`,
         userId: document.authorId,
       },
     });

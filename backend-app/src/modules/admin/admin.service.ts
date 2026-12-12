@@ -24,12 +24,15 @@ interface AdminOverviewCounts {
   documentsApproved: number;
   totalViews: number;
   viewsIn7Days: number;
+  reportsDocuments: number;
+  reportsTotal: number;
 }
 
 export interface AdminOverview {
   users: { total: number; newIn7Days: number; warned: number; banned: number };
   documents: { total: number; pending: number; approved: number };
   views: { total: number; in7Days: number };
+  reports: { documents: number; total: number };
   topDocuments: {
     id: string;
     title: string;
@@ -85,11 +88,18 @@ export class AdminService {
             SELECT count(*)::int AS "viewsIn7Days"
             FROM "DocumentView"
             WHERE "createdAt" >= ${since7Days}
+          ),
+          report_counts AS (
+            SELECT
+              count(DISTINCT "documentId")::int AS "reportsDocuments",
+              count(*)::int AS "reportsTotal"
+            FROM "DocumentReport"
           )
           SELECT *
           FROM user_counts
           CROSS JOIN document_counts
           CROSS JOIN view_counts
+          CROSS JOIN report_counts
         `,
         this.prisma.document.findMany({
           where: { status: DocumentStatus.APPROVED },
@@ -161,6 +171,10 @@ export class AdminService {
       views: {
         total: counts.totalViews,
         in7Days: counts.viewsIn7Days,
+      },
+      reports: {
+        documents: counts.reportsDocuments,
+        total: counts.reportsTotal,
       },
       topDocuments,
       recentActivity,

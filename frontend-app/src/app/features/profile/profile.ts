@@ -29,7 +29,7 @@ const BIO_MAX = 500;
 /**
  * Hồ sơ cá nhân.
  *
- * - Sửa họ tên / mã sinh viên / giới thiệu → PATCH /api/users/me (server trả hồ sơ mới,
+ * - Sửa họ tên / giới thiệu → PATCH /api/users/me (server trả hồ sơ mới,
  *   UserService cập nhật luôn AuthService.currentUser để header đổi theo).
  * - Đổi avatar: upload ảnh (folder "avatars") → PATCH /api/users/me/avatar với url server trả.
  * - Khung avatar mở khoá theo cấp: GET /api/avatar-frames + PATCH /api/users/me/avatar-frame.

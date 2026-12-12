@@ -18,9 +18,12 @@ import {
   PaginationMeta,
   Subject as SubjectModel,
 } from '../../../core/models';
+import { AuthService } from '../../../core/services/auth.service';
 import { DocumentService } from '../../../core/services/document.service';
 import { SubjectService } from '../../../core/services/subject.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { getApiErrorMessages } from '../../../core/utils/api-error.util';
+import { DeleteDialogService } from '../../../shared/ui/delete-dialog/delete-dialog.service';
 import { fileExtension } from '../../../core/utils/format.util';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 
@@ -47,8 +50,12 @@ function toggleValue(list: string[], value: string): string[] {
 })
 export class DocumentList implements OnInit {
   private readonly documentsApi = inject(DocumentService);
+  /** Người đang đăng nhập — dùng để ẩn nút báo lỗi trên tài liệu của chính họ. */
+  protected readonly currentUser = inject(AuthService).currentUser;
   private readonly subjectsApi = inject(SubjectService);
   private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
+  private readonly deleteDialog = inject(DeleteDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -77,6 +84,12 @@ export class DocumentList implements OnInit {
   protected readonly selectedFileTypes = signal<string[]>([]);
   protected readonly sort = signal<SortValue>(DEFAULT_SORT);
   protected readonly sortOpen = signal(false);
+  /**
+   * Tài liệu vừa báo lỗi trong phiên này. Ngoài set này, lá cờ còn dựa vào
+   * `reportedByMe` do backend trả, nên tải lại trang vẫn tắt đúng.
+   */
+  protected readonly reportedIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly reportingId = signal<string | null>(null);
 
   protected readonly fileTypes = [
     { value: 'pdf', label: 'PDF' },
@@ -258,6 +271,56 @@ export class DocumentList implements OnInit {
       queryParams: {},
       replaceUrl: true,
     });
+  }
+
+  /**
+   * Báo lỗi tài liệu: mở popup lý do dùng chung (`DeleteDialogService`), rồi gửi
+   * POST /api/documents/:id/reports. Chỉ trang thư viện có thao tác này.
+   */
+  /** Đã báo lỗi (trong phiên này hoặc từ lần trước) — lá cờ khoá lại. */
+  protected isReported(item: DocumentSummary): boolean {
+    return item.reportedByMe === true || this.reportedIds().has(item.id);
+  }
+
+  protected async openReport(item: DocumentSummary): Promise<void> {
+    if (this.reportingId() || this.isReported(item)) {
+      return;
+    }
+
+    const result = await this.deleteDialog.open({
+      title: 'Báo lỗi tài liệu',
+      itemName: item.title,
+      reasonLabel: 'Mô tả lỗi bạn gặp',
+      placeholder:
+        'Ví dụ: File PDF bị lỗi, không mở được. Hoặc nội dung không đúng với mô tả.',
+      confirmText: 'Gửi báo lỗi',
+      cancelText: 'Huỷ',
+      minLength: 10,
+      maxLength: 500,
+    });
+
+    if (!result) {
+      return;
+    }
+
+    this.reportingId.set(item.id);
+
+    this.documentsApi
+      .report(item.id, result.reason)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.reportingId.set(null);
+          this.reportedIds.update((ids) => new Set(ids).add(item.id));
+          this.toasts.success(
+            'Đã gửi báo lỗi',
+          );
+        },
+        error: (error: unknown) => {
+          this.reportingId.set(null);
+          this.toasts.errorFrom(getApiErrorMessages(error));
+        },
+      });
   }
 
   protected goToPage(page: number): void {

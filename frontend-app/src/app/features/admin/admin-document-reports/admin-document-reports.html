@@ -1,0 +1,198 @@
+<div class="mx-auto">
+  <header class="reports-head page-head">
+    <h1 class="page-title">Tài liệu bị báo lỗi</h1>
+    <p class="page-subtitle">
+      Phản hồi của sinh viên về file hỏng hoặc nội dung sai — kiểm tra rồi xoá hoặc bỏ qua
+    </p>
+  </header>
+
+  <div class="reports-toolbar page-toolbar">
+    <p class="reports-toolbar__note">{{ meta().total }} tài liệu bị báo lỗi</p>
+  </div>
+
+  @if (errors().length > 0) {
+    <div class="alert alert-error mt-6" role="alert">
+      @for (error of errors(); track error) {
+        <p>{{ error }}</p>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="reports-grid mt-6" aria-busy="true">
+      @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
+        <div class="reports-card panel animate-pulse">
+          <div class="h-4 w-1/4 rounded bg-mist"></div>
+          <div class="mt-3 h-4 w-4/5 rounded bg-mist"></div>
+          <div class="mt-2 h-3 w-3/5 rounded bg-foam"></div>
+          <div class="mt-5 h-12 w-full rounded bg-wash"></div>
+          <div class="mt-2 h-12 w-full rounded bg-wash"></div>
+        </div>
+      }
+    </div>
+  } @else if (items().length === 0) {
+    <div class="reports-empty mt-6">
+      <svg viewBox="0 0 24 24" fill="none" class="mx-auto h-10 w-10 text-mist" aria-hidden="true">
+        <path d="M6 4v16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        <path
+          d="M6 5h10l-1.3 3.5L16 12H6"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <p class="mt-3 text-sm font-medium text-ink-soft">Không có tài liệu nào bị báo lỗi</p>
+      <p class="mt-1 text-sm text-muted">Báo lỗi mới từ trang thư viện sẽ xuất hiện ở đây</p>
+    </div>
+  } @else {
+    <div class="reports-grid mt-6">
+      @for (item of items(); track item.document.id; let index = $index) {
+        <article class="reports-card panel" [style.animation-delay.ms]="index * 40">
+          <header class="reports-card__top">
+            <span class="reports-count">{{ item.reportCount }} lượt báo lỗi</span>
+            <div class="reports-card__chips">
+              @for (type of fileTypes(item); track type) {
+                <span class="reports-file-chip">{{ type }}</span>
+              }
+            </div>
+          </header>
+
+          <h2 class="reports-card__title" [attr.title]="item.document.title">
+            {{ item.document.title }}
+          </h2>
+
+          <p class="reports-card__meta">
+            <span class="reports-code-chip">{{ item.document.subject.code }}</span>
+            <span class="reports-card__subject">{{ item.document.subject.name }}</span>
+          </p>
+
+          <div class="reports-reporters">
+            <div class="reports-avatars">
+              @for (report of item.reports.slice(0, 4); track report.id) {
+                <span class="reports-avatars__item">
+                  <app-avatar
+                    [avatarUrl]="report.reporter.avatarUrl ?? null"
+                    [frameUrl]="report.reporter.avatarFrameUrl ?? null"
+                    [name]="report.reporter.fullName"
+                    [size]="24"
+                  />
+                </span>
+              }
+              @if (item.reports.length > 4) {
+                <span class="reports-avatars__more">+{{ item.reports.length - 4 }}</span>
+              }
+            </div>
+            <p class="reports-reporters__text">{{ reporterSummary(item) }}</p>
+          </div>
+
+          <ul class="reports-reasons" [class.is-expanded]="isExpanded(item)">
+            @for (report of visibleReports(item); track report.id) {
+              <li class="reports-reason">
+                <p class="reports-reason__meta">
+                  <strong>{{ report.reporter.fullName }}</strong>
+                  · {{ report.createdAt | date: 'dd/MM HH:mm' }}
+                </p>
+                <p class="reports-reason__text" [attr.title]="report.reason">{{ report.reason }}</p>
+              </li>
+            }
+          </ul>
+
+          @if (hiddenCount(item) > 0) {
+            <button
+              type="button"
+              class="reports-toggle"
+              [attr.aria-expanded]="isExpanded(item)"
+              (click)="toggle(item)"
+            >
+              {{ isExpanded(item) ? 'Thu gọn' : 'Xem thêm ' + hiddenCount(item) + ' báo lỗi' }}
+              <svg
+                viewBox="0 0 12 12"
+                fill="none"
+                class="reports-toggle__icon"
+                [class.is-open]="isExpanded(item)"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 4.5 6 7.5 9 4.5"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+          }
+
+          <footer class="reports-actions">
+            <a
+              routerLink="/admin/documents"
+              [queryParams]="{ status: 'APPROVED', documentId: item.document.id }"
+              class="btn-secondary reports-action"
+              title="Xem tài liệu"
+            >
+              Xem
+            </a>
+            <button
+              type="button"
+              class="reports-action"
+              title="Bỏ qua báo lỗi"
+              [disabled]="busyId() === item.document.id"
+              (click)="dismiss(item)"
+            >
+              Bỏ qua
+            </button>
+            <button
+              type="button"
+              class="reports-action reports-action--danger"
+              title="Xoá tài liệu"
+              [disabled]="busyId() === item.document.id"
+              (click)="remove(item)"
+            >
+              Xoá
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+
+    @if (meta().totalPages > 1) {
+      <nav class="reports-pager" aria-label="Phân trang tài liệu bị báo lỗi">
+        <span class="reports-pager__page">Trang {{ meta().page }} / {{ meta().totalPages }}</span>
+
+        <div class="reports-pager__controls">
+          <button
+            type="button"
+            class="reports-page-btn"
+            [disabled]="meta().page <= 1"
+            aria-label="Trang trước"
+            (click)="goToPage(meta().page - 1)"
+          >
+            ‹
+          </button>
+
+          @for (page of pages(); track page) {
+            <button
+              type="button"
+              class="reports-page-btn"
+              [class.is-active]="page === meta().page"
+              [attr.aria-current]="page === meta().page ? 'page' : null"
+              (click)="goToPage(page)"
+            >
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            class="reports-page-btn"
+            [disabled]="meta().page >= meta().totalPages"
+            aria-label="Trang sau"
+            (click)="goToPage(meta().page + 1)"
+          >
+            ›
+          </button>
+        </div>
+      </nav>
+    }
+  }
+</div>

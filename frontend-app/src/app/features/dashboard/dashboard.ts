@@ -120,7 +120,7 @@ export class Dashboard implements OnInit {
         label: 'Lượt xem',
         value: stats?.totalViews ?? 0,
         hint: `${stats?.viewsLast7Days ?? 0} lượt trong 7 ngày`,
-        link: '/documents',
+        link: '/dashboard',
       },
     ];
   });

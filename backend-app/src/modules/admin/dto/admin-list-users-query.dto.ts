@@ -7,7 +7,7 @@ const toBoolean = ({ value }: { value: unknown }) => value === true || value ===
 
 /** Query của GET /api/admin/users */
 export class AdminListUsersQueryDto extends PaginationQueryDto {
-  /** Tìm theo email, họ tên, mã sinh viên */
+  /** Tìm theo email hoặc họ tên */
   @IsOptional()
   @IsString()
   @MaxLength(120)

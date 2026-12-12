@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -100,6 +101,8 @@ export interface DocumentSummary {
     size: number;
     mimeType: string;
   }[];
+  /** true khi người xem đã báo lỗi tài liệu này và admin chưa xử lý. */
+  reportedByMe?: boolean;
 }
 
 export interface DocumentDetail extends DocumentSummary {
@@ -109,6 +112,33 @@ export interface DocumentDetail extends DocumentSummary {
 
 export interface PaginatedDocuments {
   items: DocumentSummary[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
+/** Một lượt báo lỗi của sinh viên, kèm người gửi. */
+export interface DocumentReportReason {
+  id: string;
+  reason: string;
+  createdAt: Date;
+  reporter: {
+    id: string;
+    fullName: string;
+    avatarUrl: string | null;
+    /** Giá trị CSS `background` của khung avatar đang dùng (null = không khung). */
+    avatarFrameUrl: string | null;
+  };
+}
+
+/** Tài liệu bị báo lỗi, gộp mọi lượt báo của tài liệu đó. */
+export interface ReportedDocument {
+  document: DocumentSummary;
+  reportCount: number;
+  lastReportedAt: Date;
+  reports: DocumentReportReason[];
+}
+
+export interface PaginatedReports {
+  items: ReportedDocument[];
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
 
@@ -136,8 +166,8 @@ export class DocumentsService {
   ) {}
 
   /** GET /api/documents — chỉ tài liệu APPROVED. */
-  findAll(query: ListDocumentsQueryDto): Promise<PaginatedDocuments> {
-    return this.listDocuments({ ...query, status: DocumentStatus.APPROVED });
+  findAll(query: ListDocumentsQueryDto, viewerId?: string): Promise<PaginatedDocuments> {
+    return this.listDocuments({ ...query, status: DocumentStatus.APPROVED }, viewerId);
   }
 
   /** GET /api/documents/mine — mọi tài liệu của chính người dùng, không lọc theo trạng thái. */
@@ -322,6 +352,161 @@ export class DocumentsService {
     return { id: documentId };
   }
 
+  /**
+   * POST /api/documents/:id/reports — sinh viên báo lỗi tài liệu đã duyệt.
+   * Mỗi người chỉ báo một lần cho mỗi tài liệu (unique documentId + reporterId);
+   * tài liệu chưa duyệt hoặc của chính người gửi thì không nhận báo lỗi.
+   */
+  async report(
+    documentId: string,
+    reporterId: string,
+    reason: string,
+  ): Promise<{ id: string }> {
+    const document = await this.prisma.document.findFirst({
+      where: { id: documentId },
+      select: { id: true, status: true, authorId: true },
+    });
+
+    if (!document || document.status !== DocumentStatus.APPROVED) {
+      throw new NotFoundException('Không tìm thấy tài liệu');
+    }
+
+    if (document.authorId === reporterId) {
+      throw new BadRequestException(
+        'Bạn không thể báo lỗi tài liệu của chính mình.',
+      );
+    }
+
+    try {
+      const created = await this.prisma.documentReport.create({
+        data: { documentId, reporterId, reason: reason.trim() },
+        select: { id: true },
+      });
+
+      return created;
+    } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        throw new ConflictException('Bạn đã báo lỗi tài liệu này rồi.');
+      }
+
+      throw error;
+    }
+  }
+
+  /**
+   * GET /api/admin/reports — tài liệu bị báo lỗi, gộp theo tài liệu,
+   * mới báo gần nhất lên trước.
+   */
+  async findReports(query: ListDocumentsQueryDto): Promise<PaginatedReports> {
+    const page = Math.max(1, Number(query.page) || DEFAULT_PAGE);
+    const limit = Math.min(
+      MAX_PAGE_SIZE,
+      Math.max(1, Number(query.limit) || DEFAULT_PAGE_SIZE),
+    );
+
+    const [totals, groups] = await this.prisma.$transaction([
+      this.prisma.$queryRaw<{ total: number }[]>`
+        SELECT count(DISTINCT "documentId")::int AS total
+        FROM "DocumentReport"
+      `,
+      this.prisma.$queryRaw<
+        { documentId: string; reportCount: number; lastReportedAt: Date }[]
+      >`
+        SELECT
+          "documentId",
+          count(*)::int AS "reportCount",
+          max("createdAt") AS "lastReportedAt"
+        FROM "DocumentReport"
+        GROUP BY "documentId"
+        ORDER BY min("createdAt") ASC, "documentId" ASC
+        LIMIT ${limit} OFFSET ${(page - 1) * limit}
+      `,
+    ], TRANSACTION_OPTIONS);
+
+    const total = totals[0]?.total ?? 0;
+    const ids = groups.map((group) => group.documentId);
+
+    if (ids.length === 0) {
+      return {
+        items: [],
+        meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      };
+    }
+
+    const [documents, reports] = await this.prisma.$transaction([
+      this.prisma.document.findMany({
+        where: { id: { in: ids } },
+        select: DOCUMENT_SUMMARY_SELECT,
+      }),
+      this.prisma.documentReport.findMany({
+        where: { documentId: { in: ids } },
+        // Người báo trước nằm trước để admin đọc phản hồi theo thứ tự thời gian.
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          reason: true,
+          createdAt: true,
+          documentId: true,
+          reporter: {
+            select: {
+              id: true,
+              fullName: true,
+              avatarUrl: true,
+              avatarFrame: { select: { assetUrl: true } },
+            },
+          },
+        },
+      }),
+    ], TRANSACTION_OPTIONS);
+
+    const documentMap = new Map(
+      documents.map((document) => [document.id, toDocumentSummary(document)]),
+    );
+
+    const items: ReportedDocument[] = [];
+    for (const group of groups) {
+      const document = documentMap.get(group.documentId);
+      if (!document) {
+        continue;
+      }
+
+      items.push({
+        document,
+        reportCount: group.reportCount,
+        lastReportedAt: group.lastReportedAt,
+        reports: reports
+          .filter((report) => report.documentId === group.documentId)
+          .map((report) => {
+            const { avatarFrame, ...reporter } = report.reporter;
+
+            return {
+              id: report.id,
+              reason: report.reason,
+              createdAt: report.createdAt,
+              reporter: { ...reporter, avatarFrameUrl: avatarFrame?.assetUrl ?? null },
+            };
+          }),
+      });
+    }
+
+    return {
+      items,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  /**
+   * DELETE /api/admin/reports/:documentId — admin bỏ qua mọi báo lỗi của một tài liệu.
+   * Tài liệu vẫn giữ nguyên; xoá tài liệu vi phạm thì dùng DELETE /api/admin/documents/:id.
+   */
+  async dismissReports(documentId: string): Promise<{ deleted: number }> {
+    const { count } = await this.prisma.documentReport.deleteMany({
+      where: { documentId },
+    });
+
+    return { deleted: count };
+  }
+
   /** Hàng chờ duyệt của admin, lọc theo status. */
   findForModeration(query: ListDocumentsQueryDto): Promise<PaginatedDocuments> {
     return this.listDocuments({ ...query, status: query.status });
@@ -430,36 +615,38 @@ export class DocumentsService {
    * cho tác giả. Thông báo nằm cùng transaction nên bài không thể biến mất mà tác giả
    * không biết; thông báo không kèm link vì bài đã không còn để mở.
    */
-  async removeByAdmin(documentId: string): Promise<{ id: string }> {
-    const document = await this.prisma.document.findFirst({
-      where: { id: documentId },
-      select: {
-        id: true,
-        title: true,
-        authorId: true,
-        files: { select: { publicId: true } },
-      },
-    });
+  async removeByAdmin(
+  documentId: string,
+  reason: string | null = null,
+): Promise<{ id: string }> {
+  const document = await this.prisma.document.findFirst({
+    where: { id: documentId },
+    select: {
+      id: true,
+      title: true,
+      authorId: true,
+      files: { select: { publicId: true } },
+    },
+  });
 
-    if (!document) {
-      throw new NotFoundException('Không tìm thấy tài liệu');
-    }
-
-    await this.prisma.$transaction(async (tx) => {
-      await tx.document.delete({ where: { id: documentId } });
-
-      // Tác giả cần biết bài của mình bị xoá, không chỉ biết là nó tự nhiên mất.
-      await this.notifications.notifyDeleted(
-        { id: document.id, title: document.title, authorId: document.authorId },
-        tx,
-      );
-    }, TRANSACTION_OPTIONS);
-
-    await this.deleteStoredFiles(document.files.map((file) => file.publicId));
-
-    return { id: documentId };
+  if (!document) {
+    throw new NotFoundException('Không tìm thấy tài liệu');
   }
 
+  await this.prisma.$transaction(async (tx) => {
+    await tx.document.delete({ where: { id: documentId } });
+
+    await this.notifications.notifyDeleted(
+      { id: document.id, title: document.title, authorId: document.authorId },
+      reason,
+      tx,
+    );
+  }, TRANSACTION_OPTIONS);
+
+  await this.deleteStoredFiles(document.files.map((file) => file.publicId));
+
+  return { id: documentId };
+}
   /**
    * Tạo index AI cho tài liệu vừa duyệt. Lỗi được nuốt (chỉ log) vì duyệt bài là
    * nghiệp vụ chính; tài liệu có thể index bù bằng `npm run ai:index`.
@@ -589,6 +776,7 @@ export class DocumentsService {
   /** Truy vấn dùng chung cho danh sách công khai và hàng chờ duyệt. */
   private async listDocuments(
     query: ListDocumentsQueryDto,
+    viewerId?: string,
   ): Promise<PaginatedDocuments> {
     const page = Math.max(1, Number(query.page) || DEFAULT_PAGE);
     const limit = Math.min(
@@ -646,8 +834,26 @@ export class DocumentsService {
       }),
     ], TRANSACTION_OPTIONS);
 
+    const summaries = items.map(toDocumentSummary);
+
+    // Đánh dấu tài liệu người xem đã báo lỗi để nút lá cờ tắt cả sau khi tải lại trang.
+    if (viewerId && summaries.length > 0) {
+      const reported = await this.prisma.documentReport.findMany({
+        where: {
+          reporterId: viewerId,
+          documentId: { in: summaries.map((item) => item.id) },
+        },
+        select: { documentId: true },
+      });
+      const reportedIds = new Set(reported.map((report) => report.documentId));
+
+      for (const summary of summaries) {
+        summary.reportedByMe = reportedIds.has(summary.id);
+      }
+    }
+
     return {
-      items: items.map(toDocumentSummary),
+      items: summaries,
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }

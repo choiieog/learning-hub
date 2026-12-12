@@ -8,6 +8,7 @@ import { UsersModule } from '../users/users.module';
 import { AdminDashboardController } from './admin-dashboard.controller';
 import { AdminDocumentsController } from './admin-documents.controller';
 import { AdminNotificationsController } from './admin-notifications.controller';
+import { AdminReportsController } from './admin-reports.controller';
 import { AdminService } from './admin.service';
 import { AdminSubjectsController } from './admin-subjects.controller';
 import { AdminUsersController } from './admin-users.controller';
@@ -30,6 +31,7 @@ import { AdminUsersController } from './admin-users.controller';
     AdminDashboardController,
     AdminDocumentsController,
     AdminNotificationsController,
+    AdminReportsController,
     AdminSubjectsController,
     AdminUsersController,
   ],

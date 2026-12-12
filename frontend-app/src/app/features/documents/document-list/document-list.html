@@ -220,10 +220,11 @@
 } @else {
   <div class="library-grid mt-6 grid gap-4 grid-cols-3">
     @for (item of items(); track item.id) {
+      <div class="library-card-wrap relative">
       <!-- Mở trang chi tiết trong cùng tab, giữ điều hướng SPA và nút Back của trình duyệt. -->
       <a
         [routerLink]="['/documents', item.id]"
-        class="library-card group flex flex-col panel p-5 transition hover:-translate-y-1 hover:border-mist"
+        class="library-card group flex h-full flex-col panel p-5 transition hover:border-mist"
       >
         <div class="flex items-start justify-between gap-2">
           <span class="flex flex-wrap items-center gap-1.5">
@@ -275,6 +276,27 @@
           <p class="mt-2 text-[11px] text-muted">{{ item.files.length }} file đính kèm</p>
         }
       </a>
+
+      <!-- Báo lỗi: nằm ngoài thẻ link để bấm không mở trang chi tiết.
+           Tài liệu của chính mình thì không có nút, vì backend không nhận báo lỗi bài của mình. -->
+      @if (item.author.id !== currentUser()?.id) {
+      <button
+        type="button"
+        class="report-flag"
+        [class.is-reported]="isReported(item)"
+        [class.is-busy]="reportingId() === item.id"
+        [disabled]="reportingId() === item.id || isReported(item)"
+        [attr.aria-label]="isReported(item) ? 'Bạn đã báo lỗi tài liệu này' : 'Báo lỗi tài liệu ' + item.title"
+        [attr.title]="isReported(item) ? 'Bạn đã báo lỗi tài liệu này' : 'Báo lỗi tài liệu'"
+        (click)="openReport(item)"
+      >
+        <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+          <path d="M5.2 3.5v13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M5.2 4.3h7.9l-1 2.6 1 2.6H5.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+        </svg>
+      </button>
+      }
+      </div>
     }
   </div>
 }

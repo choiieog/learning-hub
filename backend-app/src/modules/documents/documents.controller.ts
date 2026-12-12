@@ -5,6 +5,7 @@ import { RateLimit } from '../../common/decorators/rate-limit.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { CreateDocumentDto } from './dto/create-document.dto';
+import { ReportDocumentDto } from './dto/report-document.dto';
 import { ListDocumentsQueryDto } from './dto/list-documents-query.dto';
 import { DocumentsService } from './documents.service';
 
@@ -21,8 +22,11 @@ export class DocumentsController {
 
   /** GET /api/documents — chỉ tài liệu APPROVED, hỗ trợ tìm kiếm + lọc nhiều lựa chọn */
   @Get()
-  findAll(@Query() query: ListDocumentsQueryDto) {
-    return this.documentsService.findAll(query);
+  findAll(
+    @Query() query: ListDocumentsQueryDto,
+    @CurrentUser('id') viewerId: string,
+  ) {
+    return this.documentsService.findAll(query, viewerId);
   }
 
   /**
@@ -52,6 +56,24 @@ export class DocumentsController {
   })
   create(@CurrentUser('id') authorId: string, @Body() dto: CreateDocumentDto) {
     return this.documentsService.create(authorId, dto);
+  }
+
+  /**
+   * POST /api/documents/:id/reports — sinh viên báo lỗi tài liệu (file hỏng,
+   * nội dung sai...). Admin xem danh sách tại GET /api/admin/reports.
+   */
+  @Post(':id/reports')
+  @RateLimit({
+    limit: rateLimit.documentCreate.limit,
+    windowMs: rateLimit.documentCreate.windowMs,
+    message: 'Bạn gửi báo lỗi quá nhanh. Vui lòng thử lại sau ít phút.',
+  })
+  report(
+    @Param('id') id: string,
+    @CurrentUser('id') reporterId: string,
+    @Body() dto: ReportDocumentDto,
+  ) {
+    return this.documentsService.report(id, reporterId, dto.reason);
   }
 
   /** DELETE /api/documents/:id — sinh viên tự xoá hẳn tài liệu của mình */

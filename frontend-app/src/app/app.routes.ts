@@ -237,6 +237,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reports',
+        title: 'Tài liệu bị báo lỗi · Learning Hub',
+        data: { breadcrumb: { label: 'Tài liệu bị báo lỗi' } },
+        loadComponent: () =>
+          import('./features/admin/admin-document-reports/admin-document-reports').then(
+            (m) => m.AdminDocumentReports,
+          ),
+      },
+      {
         path: 'viewer',
         title: 'Xem tệp · Quản trị Learning Hub',
         data: {

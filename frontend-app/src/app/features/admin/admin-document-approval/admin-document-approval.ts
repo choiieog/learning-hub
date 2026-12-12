@@ -25,6 +25,7 @@ import { apiErrorMessage, getApiErrorMessages } from '../../../core/utils/api-er
 import { DOCUMENT_STATUS_LABEL } from '../../../core/utils/document-status.util';
 import { fileExtension, formatFileSize, initials } from '../../../core/utils/format.util';
 import { Avatar } from '../../../shared/components/avatar/avatar';
+import { Observable } from 'rxjs';
 
 const PAGE_SIZE = 6;
 const MIN_REJECT_REASON = 10;
@@ -256,24 +257,27 @@ export class AdminDocumentApproval implements OnInit {
   }
 
   private remove(target: DocumentSummary, reason: string): void {
-    this.busyId.set(target.id);
+  this.busyId.set(target.id);
 
-    this.adminApi
-      .rejectDocument(target.id, reason)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.busyId.set(null);
-          this.toasts.success(`Đã xoá "${target.title}"`);
-          this.selected.set(null);
-          this.fetch(this.meta().page);
-        },
-        error: (error: unknown) => {
-          this.busyId.set(null);
-          this.toasts.errorFrom(getApiErrorMessages(error));
-        },
-      });
-  }
+  // Bài đã duyệt bị gỡ → xoá (thông báo "đã bị xoá"); bài chờ duyệt → từ chối.
+  const request$: Observable<unknown> =
+    target.status === 'APPROVED'
+      ? this.adminApi.removeDocument(target.id, reason)
+      : this.adminApi.rejectDocument(target.id, reason);
+
+  request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    next: () => {
+      this.busyId.set(null);
+      this.toasts.success(`Đã xoá "${target.title}"`);
+      this.selected.set(null);
+      this.fetch(this.meta().page);
+    },
+    error: (error: unknown) => {
+      this.busyId.set(null);
+      this.toasts.errorFrom(getApiErrorMessages(error));
+    },
+  });
+}
 
   /**
    * Hàng chờ duyệt xếp theo thứ tự đăng (cũ nhất trước) để admin xử lý đúng lượt;

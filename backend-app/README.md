@@ -38,7 +38,7 @@ npm run test:e2e        # tự tạo/reset database `<DATABASE_URL>_test` (hoặ
 | `uploads` | ✅ `POST /api/uploads` — validate rồi ghi qua `StorageService`, PDF/DOCX/PPTX, ≤ 20MB |
 | `infra/storage` | 🟢 `StorageService` + driver `local`, `cloudinary`; `s3` chưa viết |
 | `subjects` | ✅ đọc công khai + thêm/xoá hẳn (chặn khi môn còn tài liệu) |
-| `users` | ✅ hồ sơ (xem/sửa), avatar, hồ sơ công khai, danh sách cho admin, cảnh báo (tự khoá ở lần 3) |
+| `users` | ✅ hồ sơ cá nhân, avatar, khung avatar, danh sách cho admin, cảnh báo (tự khoá ở lần 3); còn API `GET /api/users/:id` nhưng chưa có route/page frontend gọi API này |
 | `admin` | ✅ duyệt/từ chối/xoá bài, overview, môn học, tài khoản + cảnh báo |
 | `infra/mail` | ✅ `console` + `smtp` (nodemailer) gửi email xác thực |
 | `notifications` | ✅ duyệt/từ chối/xoá/cảnh báo, đọc tin, xoá tin cá nhân; admin gửi & thu hồi thông báo chung — xem `src/modules/notifications/README.md` |

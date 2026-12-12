@@ -19,7 +19,7 @@ interface DashboardStat {
   value: number;
   hint: string;
   link: string;
-  tone?: 'warning';
+  tone?: 'warning' | 'danger';
 }
 
 interface DocumentHealth {
@@ -81,10 +81,14 @@ export class AdminDashboard implements OnInit {
         tone: 'warning',
       },
       {
-        label: 'Lượt xem',
-        value: data.views.total,
-        hint: `${data.views.in7Days} lượt trong 7 ngày`,
-        link: '/admin/dashboard',
+        label: 'Báo lỗi',
+        value: data.reports.documents,
+        hint:
+          data.reports.total > 0
+            ? `Cần xử lý để ổn định hệ thống`
+            : 'Không có báo lỗi',
+        link: '/admin/reports',
+        tone: 'danger',
       },
     ];
   });

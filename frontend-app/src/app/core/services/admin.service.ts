@@ -17,6 +17,7 @@ import {
   DocumentSummary,
   ModerationQuery,
   Paginated,
+  PaginatedReports,
   SystemSettings,
 } from '../models';
 import { toHttpParams } from '../utils/http-params.util';
@@ -63,8 +64,26 @@ export class AdminService {
       .pipe(map((res) => res.data));
   }
 
-  removeDocument(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/documents/${id}`);
+  removeDocument(id: string, reason: string): Observable<void> {
+  return this.http.delete<void>(`${this.baseUrl}/documents/${id}`, { body: { reason } });
+  }
+
+  // --- Tài liệu bị báo lỗi ---
+
+  /** Tài liệu bị sinh viên báo lỗi, gộp theo tài liệu, mới nhất trước. */
+  reports(page = 1, limit = 8): Observable<PaginatedReports> {
+    return this.http
+      .get<ApiResponse<PaginatedReports>>(`${this.baseUrl}/reports`, {
+        params: toHttpParams({ page, limit }),
+      })
+      .pipe(map((res) => res.data));
+  }
+
+  /** Bỏ qua mọi báo lỗi của một tài liệu (tài liệu vẫn giữ nguyên). */
+  dismissDocumentReports(documentId: string): Observable<{ deleted: number }> {
+    return this.http
+      .delete<ApiResponse<{ deleted: number }>>(`${this.baseUrl}/reports/${documentId}`)
+      .pipe(map((res) => res.data));
   }
 
   // --- Danh mục môn học ---

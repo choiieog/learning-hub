@@ -23,40 +23,113 @@
   animation: library-card-in 460ms cubic-bezier(0.22, 1, 0.36, 1) 140ms backwards;
 }
 
-.library-grid > .library-card:nth-child(2) {
+.library-grid > .library-card-wrap:nth-child(2) .library-card {
   animation-delay: 170ms;
 }
 
-.library-grid > .library-card:nth-child(3) {
+.library-grid > .library-card-wrap:nth-child(3) .library-card {
   animation-delay: 200ms;
 }
 
-.library-grid > .library-card:nth-child(4) {
+.library-grid > .library-card-wrap:nth-child(4) .library-card {
   animation-delay: 230ms;
 }
 
-.library-grid > .library-card:nth-child(5) {
+.library-grid > .library-card-wrap:nth-child(5) .library-card {
   animation-delay: 260ms;
 }
 
-.library-grid > .library-card:nth-child(6) {
+.library-grid > .library-card-wrap:nth-child(6) .library-card {
   animation-delay: 290ms;
 }
 
-.library-grid > .library-card:nth-child(7) {
+.library-grid > .library-card-wrap:nth-child(7) .library-card {
   animation-delay: 320ms;
 }
 
-.library-grid > .library-card:nth-child(8) {
+.library-grid > .library-card-wrap:nth-child(8) .library-card {
   animation-delay: 350ms;
 }
 
-.library-grid > .library-card:nth-child(9) {
+.library-grid > .library-card-wrap:nth-child(9) .library-card {
   animation-delay: 380ms;
 }
 
-.library-grid > .library-card:nth-child(n + 10) {
+.library-grid > .library-card-wrap:nth-child(n + 10) .library-card {
   animation-delay: 410ms;
+}
+
+/* Thẻ nhấc lên khi hover ở cấp wrapper để lá cờ (nằm ngoài link) nhấc cùng thẻ, không bị lệch. */
+.library-card-wrap {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.library-card-wrap:hover {
+  transform: translateY(-4px);
+}
+
+/* Nút báo lỗi ở góc phải dưới của thẻ: tách khỏi link chi tiết để bấm không mở bài.
+   right = padding của thẻ (20px) nên thẳng hàng với số lượt xem; bottom căn giữa dòng "file đính kèm". */
+.report-flag {
+  position: absolute;
+  right: 20px;
+  bottom: 15px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid var(--color-foam);
+  border-radius: 8px;
+  background: var(--color-foam);
+  color: var(--color-tide);
+  cursor: pointer;
+  animation: report-flag-in 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 420ms backwards;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 200ms ease,
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.report-flag svg {
+  transform-origin: 28% 90%;
+}
+
+.report-flag:hover:not(:disabled) {
+  border-color: var(--color-tide);
+  background: var(--color-tide);
+  color: #fff;
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--color-tide) 70%, transparent);
+  transform: scale(1.1);
+}
+
+/* Lá cờ phất nhẹ khi hover. Mặc định xanh; báo lỗi xong chuyển đỏ. */
+.report-flag:hover:not(:disabled) svg {
+  animation: report-flag-wave 720ms ease-in-out;
+}
+
+.report-flag:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.report-flag:focus-visible {
+  outline: 2px solid var(--color-marine);
+  outline-offset: 2px;
+}
+
+.report-flag:disabled {
+  cursor: default;
+}
+
+.report-flag.is-reported {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.report-flag.is-busy {
+  animation: report-flag-busy 900ms ease-in-out infinite;
 }
 
 .library-pagination {
@@ -266,19 +339,60 @@
   }
 }
 
+@keyframes report-flag-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes report-flag-wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+  75% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes report-flag-busy {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .library-head,
   .library-toolbar,
   .library-filters,
   .library-card,
   .library-pagination,
-  .sort-menu {
-    animation: none;
+  .sort-menu,
+  .report-flag,
+  .report-flag svg {
+    animation: none !important;
   }
 
   .library-card,
+  .library-card-wrap,
   .library-page-btn,
-  .sort-menu__option {
+  .sort-menu__option,
+  .report-flag {
     transition: none;
   }
 }
