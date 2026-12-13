@@ -16,7 +16,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { Role } from '../../common/enums/role.enum';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
-import { AiReviewService } from '../ai/ai-review.service';
+import { AiReviewService } from '../ai/review/ai-review.service';
 import { DocumentsService } from '../documents/documents.service';
 import { ListDocumentsQueryDto } from '../documents/dto/list-documents-query.dto';
 import { RejectDocumentDto } from './dto/reject-document.dto';

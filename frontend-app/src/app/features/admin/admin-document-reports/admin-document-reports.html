@@ -10,6 +10,28 @@
     <p class="reports-toolbar__note">{{ meta().total }} tài liệu bị báo lỗi</p>
   </div>
 
+  @if (focusId()) {
+    <div class="reports-focus mt-4" role="status">
+      <span class="reports-focus__icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4">
+          <path d="M5.2 3.5v13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          <path
+            d="M5.2 4.3h7.9l-1 2.6 1 2.6H5.2"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
+      <p class="reports-focus__text">
+        Đang mở đúng tài liệu trợ lý vừa nhắc. Kiểm tra rồi xoá hoặc bỏ qua báo lỗi ngay trên thẻ.
+      </p>
+      <button type="button" class="btn-secondary reports-focus__btn" (click)="clearFocus()">
+        Xem tất cả tài liệu bị báo
+      </button>
+    </div>
+  }
+
   @if (errors().length > 0) {
     <div class="alert alert-error mt-6" role="alert">
       @for (error of errors(); track error) {

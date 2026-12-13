@@ -362,6 +362,10 @@ model ChatMessage {
   role        String
   content     String   @db.Text
   documentIds String[]
+  /// Card của tin assistant dẫn tới đâu: 'report' (sinh viên báo lỗi) | 'admin-report'. null = không có card báo lỗi.
+  intent       String?
+  /// Lý do ngắn đã nhận ra từ câu hỏi, điền sẵn vào form báo lỗi của card.
+  reportReason String?
   /// Đặt khi người dùng xoá hội thoại: tin bị ẩn khỏi lịch sử nhưng vẫn đếm vào hạn mức ngày.
   clearedAt   DateTime?
   createdAt   DateTime @default(now())

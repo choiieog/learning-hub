@@ -71,10 +71,10 @@ export class AdminService {
   // --- Tài liệu bị báo lỗi ---
 
   /** Tài liệu bị sinh viên báo lỗi, gộp theo tài liệu, mới nhất trước. */
-  reports(page = 1, limit = 8): Observable<PaginatedReports> {
+  reports(page = 1, limit = 8, documentId?: string): Observable<PaginatedReports> {
     return this.http
       .get<ApiResponse<PaginatedReports>>(`${this.baseUrl}/reports`, {
-        params: toHttpParams({ page, limit }),
+        params: toHttpParams({ page, limit, documentId }),
       })
       .pipe(map((res) => res.data));
   }

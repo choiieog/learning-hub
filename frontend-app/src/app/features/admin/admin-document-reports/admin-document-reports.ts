@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PaginationMeta, ReportedDocument } from '../../../core/models';
 import { AdminService } from '../../../core/services/admin.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -43,8 +43,15 @@ export class AdminDocumentReports implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toasts = inject(ToastService);
   private readonly deleteDialog = inject(DeleteDialogService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly items = signal<ReportedDocument[]>([]);
+  /**
+   * Tài liệu được mở từ card chat của admin: trang chỉ hiện đúng thẻ đó,
+   * để bấm "Xoá" hoặc "Bỏ qua" ngay thay vì dò trong danh sách.
+   */
+  protected readonly focusId = signal<string | null>(null);
   protected readonly meta = signal<PaginationMeta>({
     page: 1,
     limit: PAGE_SIZE,
@@ -67,7 +74,24 @@ export class AdminDocumentReports implements OnInit {
   });
 
   ngOnInit(): void {
-    this.fetch(1);
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const focus = params.get('focus');
+        this.focusId.set(focus);
+        this.fetch(1);
+      });
+  }
+
+  /** Bỏ chế độ "chỉ xem một tài liệu" — quay lại toàn bộ danh sách bị báo lỗi. */
+  protected clearFocus(): void {
+    this.focusId.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      replaceUrl: true,
+      queryParamsHandling: 'merge',
+      queryParams: { focus: null },
+    });
   }
 
   protected fileTypes(item: ReportedDocument): string[] {
@@ -200,7 +224,7 @@ export class AdminDocumentReports implements OnInit {
     this.errors.set([]);
 
     this.adminApi
-      .reports(page, PAGE_SIZE)
+      .reports(page, PAGE_SIZE, this.focusId() ?? undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {

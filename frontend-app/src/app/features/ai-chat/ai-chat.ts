@@ -15,7 +15,12 @@ import type { AnimationItem } from 'lottie-web';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { AiCitation, AiCitationCard, AiHistoryMessage } from '../../core/models';
+import {
+  AiCitation,
+  AiCitationCard,
+  AiHistoryMessage,
+  ReportCardState,
+} from '../../core/models';
 import { AiChatError, AiService } from '../../core/services/ai.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -32,6 +37,15 @@ interface ChatMessageVm {
   role: 'user' | 'assistant';
   content: string;
   documents: AiCitationCard[];
+  /**
+   * Câu trả lời về báo lỗi: `user` mở trang thư viện (bấm lá cờ),
+   * `admin` mở đúng thẻ ở trang Tài liệu bị báo lỗi.
+   */
+  report?: 'user' | 'admin';
+  /** Sinh viên đã nêu lý do lỗi trong chat: form báo lỗi điền sẵn câu này. */
+  reportReason?: string;
+  /** Nút lá cờ còn bấm được không — card đổi lời nhắc theo trạng thái này. */
+  reportState?: ReportCardState;
   streaming?: boolean;
   /** Câu trả lời kết thúc bất thường: người dùng bấm dừng, hoặc lỗi giữa chừng. */
   status?: 'stopped' | 'failed';
@@ -557,13 +571,43 @@ export class AiChat {
   /**
    * Admin luôn mở trích dẫn trong trang duyệt bài: `/documents/:id` nằm sau `studentGuard`
    * nên admin bị đá về `/admin/dashboard`. Sinh viên mở trang chi tiết tài liệu.
+   *
+   * Câu trả lời báo lỗi tài liệu thì mở trang thư viện (chỉ trang đó có nút lá cờ);
+   * admin hỏi về báo lỗi thì mở trang Tài liệu bị báo lỗi.
    */
-  protected citePath(document: AiCitationCard): string {
+  protected citePath(document: AiCitationCard, message: ChatMessageVm): string {
+    if (message.report === 'user') {
+      return '/documents';
+    }
+
+    if (message.report === 'admin') {
+      return '/admin/reports';
+    }
+
     return this.isAdmin() ? '/admin/documents' : `/documents/${document.id}`;
   }
 
-  /** Query mở đúng tab + chọn sẵn tài liệu trong trang duyệt bài; sinh viên không cần. */
-  protected citeQuery(document: AiCitationCard): Record<string, string> | null {
+  /**
+   * Query mở đúng tab + chọn sẵn tài liệu trong trang duyệt bài; sinh viên không cần.
+   * Báo lỗi: `focus` lọc đúng tài liệu đó trong danh sách; sinh viên mở luôn popup lý do.
+   */
+  protected citeQuery(
+    document: AiCitationCard,
+    message: ChatMessageVm,
+  ): Record<string, string> | null {
+    if (message.report === 'user') {
+      // `reason`: lý do sinh viên đã nói trong chat, form báo lỗi điền sẵn để họ bổ sung.
+      return {
+        focus: document.id,
+        report: '1',
+        ...(message.reportReason ? { reason: message.reportReason } : {}),
+      };
+    }
+
+    if (message.report === 'admin') {
+      return { focus: document.id };
+    }
+
     if (!this.isAdmin()) {
       return null;
     }
@@ -619,7 +663,8 @@ export class AiChat {
         message,
         {
           onDelta: (chunk) => this.appendToAnswer(chunk),
-          onDone: (citations, messageId) => this.finishAnswer(citations, messageId),
+          onDone: (citations, messageId, intent, reportReason, reportState) =>
+            this.finishAnswer(citations, messageId, intent, reportReason, reportState),
           onError: (reason) => this.fail(reason),
         },
         controller.signal,
@@ -667,6 +712,8 @@ export class AiChat {
       .replace(/\s*\[\d+\]/g, '')
       // Model đôi khi gắn nhãn nguồn cho số liệu cá nhân — không có nghĩa với người đọc.
       .replace(/\s*\[\s*(profile|admin)\s*\]/gi, '')
+      // Số mục quy tắc nội bộ ([2.1]) còn sót trong tin cũ đã lưu; backend đã lọc tin mới.
+      .replace(/\s*\[\s*(mục\s*)?\d+(\.\d+)+\s*\]/gi, '')
       .replace(/<\/?\s*(profile|admin)\s*>/gi, '')
       .replace(/\s*\/documents\/[0-9a-f-]{36}/gi, '')
       .replace(/[ \t]{2,}/g, ' ')
@@ -906,7 +953,7 @@ export class AiChat {
 
     this.ai.history(20).subscribe({
       next: (history) => {
-        this.messages.set(history.map(toViewModel));
+        this.messages.set(toViewModels(history));
         this.historyLoaded = true;
         this.loadingHistory.set(false);
         this.scrollToBottom();
@@ -932,7 +979,13 @@ export class AiChat {
     this.scrollToBottom();
   }
 
-  private finishAnswer(citations: AiCitation[], messageId: string): void {
+  private finishAnswer(
+    citations: AiCitation[],
+    messageId: string,
+    intent?: 'report' | 'admin-report',
+    reportReason?: string,
+    reportState?: ReportCardState,
+  ): void {
     this.messages.update((list) => {
       const last = list.at(-1);
 
@@ -946,6 +999,10 @@ export class AiChat {
           ...last,
           id: messageId,
           streaming: false,
+          report:
+            intent === 'admin-report' ? 'admin' : intent === 'report' ? 'user' : undefined,
+          reportReason: intent === 'report' ? reportReason : undefined,
+          reportState: intent === 'report' ? reportState : undefined,
           documents: citations.map(toCitationCard),
         },
       ];
@@ -998,11 +1055,43 @@ export class AiChat {
   }
 }
 
-function toViewModel(message: AiHistoryMessage): ChatMessageVm {
+/**
+ * Lịch sử → tin nhắn hiển thị.
+ *
+ * Card dẫn tới đâu do backend nhận diện (`historyReportCard` trong `ai-chat.service.ts`, dùng
+ * chung `ai-intent.ts` với câu trả lời thật). Frontend không đoán lại bằng regex riêng.
+ */
+function toViewModels(history: AiHistoryMessage[]): ChatMessageVm[] {
+  return history.map((message) => {
+    const report =
+      message.intent === 'admin-report'
+        ? ('admin' as const)
+        : message.intent === 'report'
+          ? ('user' as const)
+          : undefined;
+    const view = {
+      ...toViewModel(message, report),
+      reportState: message.reportState,
+      // Lý do lưu theo từng tin: tải lại lịch sử, card vẫn điền sẵn đúng lý do.
+      reportReason: report === 'user' ? message.reportReason : undefined,
+    };
+
+    // Hỏi đúng một lượt báo gần nhất thì chỉ có một thẻ, kể cả khi bản ghi cũ lưu ba id.
+    return message.reportLatest
+      ? { ...view, documents: view.documents.slice(0, 1) }
+      : view;
+  });
+}
+
+function toViewModel(
+  message: AiHistoryMessage,
+  report: 'user' | 'admin' | undefined,
+): ChatMessageVm {
   return {
     id: message.id,
     role: message.role,
     content: message.content,
+    report,
     documents: message.documents.map((document) => ({
       id: document.id,
       title: document.title,

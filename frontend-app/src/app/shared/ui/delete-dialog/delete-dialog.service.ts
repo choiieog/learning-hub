@@ -12,9 +12,12 @@ export interface DeleteDialogOptions {
   requireReason?: boolean;
   minLength?: number;
   maxLength?: number;
+  /** Chữ điền sẵn vào ô lý do (người dùng sửa hoặc bổ sung được). */
+  initialReason?: string;
 }
 
-export interface DeleteDialogState extends Required<Omit<DeleteDialogOptions, 'itemName'>> {
+export interface DeleteDialogState
+  extends Required<Omit<DeleteDialogOptions, 'itemName' | 'initialReason'>> {
   itemName: string;
 }
 
@@ -35,7 +38,8 @@ export class DeleteDialogService {
    */
   open(options: DeleteDialogOptions = {}): Promise<DeleteDialogResult | null> {
     this.resolver?.(null); // đóng popup cũ nếu còn mở
-    this.reason.set('');
+    const maxLength = options.maxLength ?? 500;
+    this.reason.set((options.initialReason ?? '').slice(0, maxLength).trim());
 
     this.state.set({
       itemName: options.itemName ?? '',
@@ -48,7 +52,7 @@ export class DeleteDialogService {
       cancelText: options.cancelText ?? 'Huỷ',
       requireReason: options.requireReason ?? true,
       minLength: options.minLength ?? 10,
-      maxLength: options.maxLength ?? 500,
+      maxLength,
     });
 
     return new Promise<DeleteDialogResult | null>((resolve) => (this.resolver = resolve));

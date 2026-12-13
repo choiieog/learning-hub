@@ -90,6 +90,16 @@ export class DocumentList implements OnInit {
    */
   protected readonly reportedIds = signal<ReadonlySet<string>>(new Set());
   protected readonly reportingId = signal<string | null>(null);
+  /**
+   * Tài liệu được mở từ card chat ("tài liệu X bị lỗi"): danh sách chỉ hiện đúng tài liệu
+   * này để người dùng bấm lá cờ ngay, vì chỉ trang thư viện có nút báo lỗi.
+   */
+  protected readonly focusId = signal<string | null>(null);
+  /** URL yêu cầu mở luôn popup lý do; xoá sau khi mở để tải lại trang không bật lại. */
+  private focusReport = false;
+  /** Lý do sinh viên đã nêu trong chat (`?reason=`), điền sẵn vào form báo lỗi. */
+  private focusReason = '';
+  private focusOpened = false;
 
   protected readonly fileTypes = [
     { value: 'pdf', label: 'PDF' },
@@ -154,6 +164,16 @@ export class DocumentList implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
         this.readFilters(params);
+
+        const focus = params.get('focus');
+
+        if (focus !== this.focusId()) {
+          this.focusOpened = false;
+        }
+
+        this.focusId.set(focus);
+        this.focusReport = params.get('report') === '1';
+        this.focusReason = params.get('reason') ?? '';
         this.fetch(params);
       });
   }
@@ -282,7 +302,10 @@ export class DocumentList implements OnInit {
     return item.reportedByMe === true || this.reportedIds().has(item.id);
   }
 
-  protected async openReport(item: DocumentSummary): Promise<void> {
+  protected async openReport(
+    item: DocumentSummary,
+    initialReason = '',
+  ): Promise<void> {
     if (this.reportingId() || this.isReported(item)) {
       return;
     }
@@ -290,6 +313,8 @@ export class DocumentList implements OnInit {
     const result = await this.deleteDialog.open({
       title: 'Báo lỗi tài liệu',
       itemName: item.title,
+      // Lý do sinh viên đã nói trong chat: điền sẵn, họ sửa hoặc bổ sung thêm.
+      initialReason,
       reasonLabel: 'Mô tả lỗi bạn gặp',
       placeholder:
         'Ví dụ: File PDF bị lỗi, không mở được. Hoặc nội dung không đúng với mô tả.',
@@ -321,6 +346,20 @@ export class DocumentList implements OnInit {
           this.toasts.errorFrom(getApiErrorMessages(error));
         },
       });
+  }
+
+  /** Bỏ chế độ "chỉ xem tài liệu từ chat" — quay lại toàn bộ thư viện. */
+  protected clearFocus(): void {
+    this.focusId.set(null);
+    this.focusReport = false;
+    this.focusReason = '';
+    this.focusOpened = false;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      replaceUrl: true,
+      queryParamsHandling: 'merge',
+      queryParams: { focus: null, report: null, reason: null },
+    });
   }
 
   protected goToPage(page: number): void {
@@ -365,6 +404,7 @@ export class DocumentList implements OnInit {
     void this.router.navigate([], {
       relativeTo: this.route,
       replaceUrl: true,
+      queryParamsHandling: 'merge',
       queryParams: {
         keyword: keyword.length > 0 ? keyword : null,
         subjectIds: subjectIds.length > 0 ? subjectIds : null,
@@ -385,6 +425,7 @@ export class DocumentList implements OnInit {
         keyword: this.keyword().trim() || undefined,
         subjectIds: this.selectedSubjects(),
         fileTypes: this.selectedFileTypes(),
+        ids: this.focusId() ? [this.focusId() as string] : undefined,
         sort: this.sort(),
         page,
         limit: PAGE_SIZE,
@@ -406,6 +447,7 @@ export class DocumentList implements OnInit {
           this.items.set(result.items);
           this.meta.set(result.meta);
           this.loading.set(false);
+          this.openFocusedReport();
         },
         error: (error: unknown) => {
           this.items.set([]);
@@ -414,6 +456,36 @@ export class DocumentList implements OnInit {
           this.loading.set(false);
         },
       });
+  }
+
+  /**
+   * Card chat mở trang này với `report=1`: tự mở popup lý do cho đúng tài liệu vừa focus.
+   * Chỉ mở một lần, rồi bỏ `report` khỏi URL để người dùng đóng popup là xong.
+   */
+  private openFocusedReport(): void {
+    const focus = this.focusId();
+
+    if (!focus || !this.focusReport || this.focusOpened) {
+      return;
+    }
+
+    const item = this.items().find((document) => document.id === focus);
+
+    if (!item) {
+      return;
+    }
+
+    this.focusReport = false;
+    this.focusOpened = true;
+    const reason = this.focusReason;
+    this.focusReason = '';
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      replaceUrl: true,
+      queryParamsHandling: 'merge',
+      queryParams: { report: null, reason: null },
+    });
+    void this.openReport(item, reason);
   }
 
   private scrollToTop(): void {

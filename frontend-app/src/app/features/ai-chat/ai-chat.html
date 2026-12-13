@@ -191,8 +191,9 @@
                     @for (document of message.documents; track document.id) {
                       <a
                         class="ai-cite"
-                        [routerLink]="citePath(document)"
-                        [queryParams]="citeQuery(document)"
+                        [class.ai-cite--report]="message.report"
+                        [routerLink]="citePath(document, message)"
+                        [queryParams]="citeQuery(document, message)"
                         (click)="close()"
                       >
                         <span class="ai-cite__title">{{ document.title }}</span>
@@ -202,6 +203,22 @@
                             · {{ document.ratingAvg | number: '1.1-1' }}★
                           }
                         </span>
+                        @if (message.report === 'user') {
+                          <!-- Nút lá cờ đã tắt khi đã báo rồi hoặc là bài của chính mình. -->
+                          <span class="ai-cite__hint">
+                            @if (message.reportState === 'own') {
+                              Bài của bạn — mở Đã chia sẻ để xoá và đăng lại
+                            } @else if (message.reportState === 'reported') {
+                              Bạn đã báo lỗi tài liệu này — admin đang xử lý
+                            } @else {
+                              Mở trang thư viện để bấm lá cờ và gửi lỗi
+                            }
+                          </span>
+                        } @else if (message.report === 'admin') {
+                          <span class="ai-cite__hint">
+                            Mở đúng thẻ trong trang Tài liệu bị báo lỗi
+                          </span>
+                        }
                       </a>
                     }
                   </div>

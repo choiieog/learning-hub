@@ -4,18 +4,18 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PrismaService } from '../../infra/prisma/prisma.service';
-import { AiSearchService } from './ai-search.service';
-import { chunkDocumentText } from './chunking';
-import { StorageService } from '../../infra/storage/storage.service';
-import { collectDocumentText, type TextSourceFile } from './document-text';
-import { GeminiClient } from './gemini.client';
+import { PrismaService } from '../../../infra/prisma/prisma.service';
+import { AiSearchService } from '../search/ai-search.service';
+import { chunkDocumentText } from '../search/chunking';
+import { StorageService } from '../../../infra/storage/storage.service';
+import { collectDocumentText, type TextSourceFile } from '../search/document-text';
+import { GeminiClient } from '../gemini.client';
 import {
   buildReviewPrompt,
   parseReviewResponse,
   REVIEW_SYSTEM_INSTRUCTION,
   type ReviewModelFields,
-} from './review-prompt';
+} from '../review-prompt';
 
 /**
  * AI kiểm tra tài liệu trước khi admin duyệt (chỉ chạy khi admin bấm).

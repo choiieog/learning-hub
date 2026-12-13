@@ -1,12 +1,12 @@
 import { jest } from '@jest/globals';
-import type { PrismaService } from '../../infra/prisma/prisma.service';
+import type { PrismaService } from '../../../infra/prisma/prisma.service';
 import {
   AiSearchService,
   contentOverlap,
   dedupeSearchHits,
   rankingIntent,
 } from './ai-search.service';
-import type { GeminiClient } from './gemini.client';
+import type { GeminiClient } from '../gemini.client';
 
 type Row = Parameters<typeof dedupeSearchHits>[0][number];
 
@@ -150,34 +150,65 @@ describe('rankingIntent', () => {
     expect(rankingIntent('tài liệu nào nhiều lượt xem nhất?')).toEqual({
       views: true,
       rating: false,
+      recent: false,
     });
-    expect(rankingIntent('tai lieu xem nhieu nhat')).toEqual({ views: true, rating: false });
+    expect(rankingIntent('tai lieu xem nhieu nhat')).toEqual({
+      views: true,
+      rating: false,
+      recent: false,
+    });
   });
 
   it('nhận câu hỏi về đánh giá và câu hỏi có cả hai', () => {
-    expect(rankingIntent('tài liệu được đánh giá cao')).toEqual({ views: false, rating: true });
+    expect(rankingIntent('tài liệu được đánh giá cao')).toEqual({
+      views: false,
+      rating: true,
+      recent: false,
+    });
     expect(rankingIntent('top tài liệu nhiều lượt xem và đánh giá tốt')).toEqual({
       views: true,
       rating: true,
+      recent: false,
     });
     expect(rankingIntent('tài liệu nào được đánh giá cao nhất?')).toEqual({
       views: false,
       rating: true,
+      recent: false,
     });
   });
 
+  it('nhận câu hỏi tài liệu mới chia sẻ', () => {
+    for (const question of [
+      'Tài liệu mới được cộng đồng chia sẻ',
+      'tài liệu mới nhất',
+      'có tài liệu nào mới đăng không',
+    ]) {
+      expect(rankingIntent(question).recent).toBe(true);
+    }
+  });
+
+  it('"mới" đơn lẻ không phải xin danh sách bài mới', () => {
+    expect(rankingIntent('cách mới để giải phương trình').recent).toBe(false);
+  });
+
   it('câu hỏi nội dung bình thường không bị coi là xếp hạng', () => {
-    expect(rankingIntent('đạo hàm riêng là gì?')).toEqual({ views: false, rating: false });
+    expect(rankingIntent('đạo hàm riêng là gì?')).toEqual({
+      views: false,
+      rating: false,
+      recent: false,
+    });
   });
 
   it('hỏi nội dung/đánh giá của một tài liệu cụ thể không phải xếp hạng', () => {
     expect(rankingIntent('đánh giá tài liệu này thế nào?')).toEqual({
       views: false,
       rating: false,
+      recent: false,
     });
     expect(rankingIntent('bài này có bao nhiêu lượt xem?')).toEqual({
       views: false,
       rating: false,
+      recent: false,
     });
   });
 });

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../infra/prisma/prisma.service';
-import type { AiSearchHit } from './ai.types';
-import { GeminiClient } from './gemini.client';
+import { PrismaService } from '../../../infra/prisma/prisma.service';
+import type { AiSearchHit } from '../ai.types';
+import { GeminiClient } from '../gemini.client';
 
 /**
  * Tìm tài liệu theo ngữ nghĩa: embed câu hỏi → top-k chunk gần nhất bằng pgvector.
@@ -77,6 +77,16 @@ const VIEW_PATTERNS = [
   /\bluot xem\b.*\b(nhat|cao nhat)\b/,
   /\btop\b.*\bluot xem\b/,
 ];
+/**
+ * "Tài liệu mới chia sẻ/đăng/tải lên", "mới nhất". Phải đi kèm động từ chia sẻ/đăng… hoặc
+ * "nhất": chữ "mới" đơn lẻ ("kiến thức mới", "cách mới") không phải xin danh sách bài mới.
+ */
+const RECENT_PATTERNS = [
+  /\bmoi nhat\b/,
+  /\btai lieu moi\b/,
+  /\bmoi\b.*\b(chia se|dang|tai len|them|cap nhat)\b/,
+  /\b(chia se|dang|tai len)\b.*\bgan day\b/,
+];
 const RATING_PATTERNS = [
   /\bdanh gia cao\b/,
   /\bdiem danh gia cao\b/,
@@ -99,7 +109,11 @@ function unaccent(text: string): string {
 }
 
 /** Câu hỏi đang hỏi về lượt xem, điểm đánh giá hay cả hai. */
-export function rankingIntent(question: string): { views: boolean; rating: boolean } {
+export function rankingIntent(question: string): {
+  views: boolean;
+  rating: boolean;
+  recent: boolean;
+} {
   const text = unaccent(question).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   // "Bao nhiêu lượt xem?" là hỏi số của một tài liệu cụ thể, không phải xin bảng xếp hạng.
   const asksCount = /\bbao nhieu\b/.test(text);
@@ -107,6 +121,7 @@ export function rankingIntent(question: string): { views: boolean; rating: boole
   return {
     views: !asksCount && VIEW_PATTERNS.some((pattern) => pattern.test(text)),
     rating: !asksCount && RATING_PATTERNS.some((pattern) => pattern.test(text)),
+    recent: !asksCount && RECENT_PATTERNS.some((pattern) => pattern.test(text)),
   };
 }
 
@@ -117,6 +132,8 @@ export interface PopularOptions {
   views?: number;
   /** Số tài liệu điểm đánh giá cao nhất cần lấy (0 = bỏ). */
   rated?: number;
+  /** Số tài liệu mới được chia sẻ gần nhất cần lấy (0 = bỏ). */
+  recent?: number;
 }
 
 /** Dòng tối thiểu để dựng card xếp hạng. */
@@ -127,6 +144,8 @@ interface PopularRow {
   ratingAvg: number | string;
   ratingCount: number;
   status: string;
+  publishedAt?: Date | null;
+  createdAt?: Date;
   subject: { id: string; code: string; name: string };
 }
 
@@ -156,13 +175,19 @@ export class AiSearchService {
       ratingAvg: true,
       ratingCount: true,
       status: true,
+      publishedAt: true,
+      createdAt: true,
       subject: { select: { id: true, code: true, name: true } },
     };
     const limitOf = (value: number | undefined): number =>
       Math.max(0, Math.floor(Number(value) || 0));
-    const [viewLimit, ratingLimit] = [limitOf(options.views), limitOf(options.rated)];
+    const [viewLimit, ratingLimit, recentLimit] = [
+      limitOf(options.views),
+      limitOf(options.rated),
+      limitOf(options.recent),
+    ];
 
-    const [mostViewed, bestRated] = await Promise.all([
+    const [mostViewed, bestRated, newest] = await Promise.all([
       viewLimit > 0
         ? this.prisma.document.findMany({
             where: { ...where, viewCount: { gt: 0 } },
@@ -179,18 +204,27 @@ export class AiSearchService {
             select,
           })
         : Promise.resolve([] as PopularRow[]),
+      recentLimit > 0
+        ? this.prisma.document.findMany({
+            where,
+            orderBy: [{ publishedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+            take: recentLimit,
+            select,
+          })
+        : Promise.resolve([] as PopularRow[]),
     ]);
+    const recentIds = new Set(newest.map((row) => row.id));
 
     const hits: AiSearchHit[] = [];
     const seen = new Set<string>();
 
-    for (const row of [...mostViewed, ...bestRated]) {
+    for (const row of [...mostViewed, ...bestRated, ...newest]) {
       if (seen.has(row.id)) {
         continue;
       }
 
       seen.add(row.id);
-      hits.push(popularHit(row));
+      hits.push(popularHit(row, recentIds.has(row.id)));
     }
 
     return hits;
@@ -411,8 +445,21 @@ function statsLine(row: PopularRow): string {
 }
 
 /** Hit cho câu hỏi xếp hạng: không có đoạn trích, chỉ có số liệu của tài liệu. */
-function popularHit(row: PopularRow): AiSearchHit {
+function popularHit(row: PopularRow, recent = false): AiSearchHit {
   const stats = statsLine(row);
+  const shared = (row.publishedAt ?? row.createdAt)?.toISOString().slice(0, 10);
+
+  if (recent && shared) {
+    return {
+      documentId: row.id,
+      title: row.title,
+      subject: row.subject,
+      score: 0,
+      documentStatus: row.status === 'PENDING' ? 'PENDING' : 'APPROVED',
+      snippet: `Mới được chia sẻ ngày ${shared}.`,
+      context: `Tài liệu mới được chia sẻ ngày ${shared} (${stats}). Đây là thông tin thời gian, không phải nội dung trích từ tệp.`,
+    };
+  }
 
   return {
     documentId: row.id,

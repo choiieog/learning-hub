@@ -3,7 +3,7 @@ import type {
   AiSearchHit,
   AiStudentProfile,
   AiSubjectSummary,
-} from './ai.types';
+} from '../ai.types';
 import {
   ADMIN_CHAR_LIMIT,
   ADMIN_SYSTEM_INSTRUCTION,
@@ -69,7 +69,22 @@ function adminOverview(overrides: Partial<AiAdminOverview> = {}): AiAdminOvervie
         recent: [{ title: 'Đề cương Giải tích 2', status: 'PENDING', at: '03/12/2026' }],
       },
     ],
-    studentsListMore: 11,
+    reports: {
+    documents: 1,
+    total: 2,
+    items: [
+      {
+        title: 'Đề cương Giải tích 2',
+        subject: 'Giải tích 2 (INT2204)',
+        reportCount: 2,
+        lastReportedAt: '04/12/2026 08:30',
+        reasons: [
+          { reporter: 'Trần B', at: '03/12/2026 20:00', reason: 'File PDF bị lỗi' },
+        ],
+      },
+    ],
+  },
+  studentsListMore: 11,
     ...overrides,
   };
 }

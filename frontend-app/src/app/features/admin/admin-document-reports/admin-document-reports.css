@@ -15,6 +15,43 @@
   font-weight: 500;
 }
 
+/* Dải nhắc khi trang mở đúng một tài liệu từ card chat của admin. */
+.reports-focus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--color-danger);
+  border-radius: 12px;
+  background: var(--color-danger-soft);
+  padding: 10px 14px;
+  animation: reports-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reports-focus__icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.reports-focus__text {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: var(--color-ink-soft);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.reports-focus__btn {
+  width: auto;
+  font-size: 12px;
+}
+
 /* Lưới: 3 cột ở màn rộng, 2 cột ở laptop nhỏ, 1 cột ở mobile. */
 .reports-grid {
   display: grid;

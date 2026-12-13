@@ -47,6 +47,8 @@ export interface DocumentListQuery {
   keyword?: string;
   subjectIds?: string[];
   authorIds?: string[];
+  /** Lọc đúng danh sách id — trang thư viện dùng để mở đúng tài liệu từ card chat. */
+  ids?: string[];
   fileTypes?: string[];
   minRating?: number;
   page?: number;

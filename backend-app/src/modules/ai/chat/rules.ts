@@ -46,3 +46,25 @@ export async function loadAssistantRules(): Promise<string> {
 
   return '';
 }
+
+/**
+ * Quy tắc theo người hỏi. Sinh viên không được thấy mục dành cho admin (mục 3) và câu mẫu của
+ * admin: nếu có trong prompt, model dễ bắt chước ("Đại ca mở Duyệt tài liệu…") ngay cả khi
+ * người hỏi là sinh viên. Admin nhận nguyên bản.
+ */
+export function audienceRules(rules: string, audience: 'ADMIN' | 'USER'): string {
+  if (audience === 'ADMIN') {
+    return rules;
+  }
+
+  return rules
+    // Bỏ cả mục 3 (dành cho admin), giữ từ mục 4 trở đi.
+    .replace(/^## 3\.[\s\S]*?(?=^## 4\.)/m, '')
+    // Câu mẫu dạng "sinh viên / admin": chỉ giữ vế sinh viên.
+    .replace(/ \/ (?:Dạ |Em )[\s\S]*?(?=\n- |\n*$)/g, '')
+    // Dòng nói về xưng hô admin.
+    .split('\n')
+    .filter((line) => !/^- Có khối `<admin>` ⇒|^- Admin hỏi ⇒/.test(line))
+    .join('\n')
+    .replace('- Không có `<admin>` ⇒ người hỏi là **sinh viên**', '- Người hỏi là **sinh viên**');
+}

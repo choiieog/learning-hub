@@ -54,6 +54,13 @@ export class ListDocumentsQueryDto extends PaginationQueryDto {
   @IsString({ each: true })
   authorIds?: string[];
 
+  /** Lọc đúng danh sách id — trang thư viện dùng để mở đúng một tài liệu từ card chat. */
+  @IsOptional()
+  @Transform(toStringArray)
+  @IsArray()
+  @IsString({ each: true })
+  ids?: string[];
+
   /** pdf | docx | pptx */
   @IsOptional()
   @Transform(toFileTypes)
@@ -65,6 +72,15 @@ export class ListDocumentsQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(DocumentStatus, { message: 'status không hợp lệ' })
   status?: DocumentStatus;
+
+  /**
+   * Chỉ trang "Tài liệu bị báo lỗi" dùng: lấy đúng thẻ của một tài liệu, để card chat
+   * mở thẳng thẻ đó thay vì phải tự tìm trong danh sách phân trang.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  documentId?: string;
 
   /** Điểm sao tối thiểu — lọc theo `Document.ratingAvg` */
   @IsOptional()

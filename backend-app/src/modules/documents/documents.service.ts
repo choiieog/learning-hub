@@ -19,7 +19,7 @@ import { vietnamDayKey } from '../../common/utils/day-key.util';
 import { ExpReason, Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { StorageService } from '../../infra/storage/storage.service';
-import { AiIndexService } from '../ai/ai-index.service';
+import { AiIndexService } from '../ai/search/ai-index.service';
 import { EXP_RULES } from '../gamification/gamification.constants';
 import { GamificationService } from '../gamification/gamification.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -403,6 +403,64 @@ export class DocumentsService {
       MAX_PAGE_SIZE,
       Math.max(1, Number(query.limit) || DEFAULT_PAGE_SIZE),
     );
+
+    // Card chat của admin trỏ thẳng một tài liệu: trả đúng thẻ đó, khỏi phải dò trang.
+    if (query.documentId) {
+      const [document, reports] = await this.prisma.$transaction(
+        [
+          this.prisma.document.findFirst({
+            where: { id: query.documentId },
+            select: DOCUMENT_SUMMARY_SELECT,
+          }),
+          this.prisma.documentReport.findMany({
+            where: { documentId: query.documentId },
+            orderBy: { createdAt: 'asc' },
+            select: {
+              id: true,
+              reason: true,
+              createdAt: true,
+              reporter: {
+                select: {
+                  id: true,
+                  fullName: true,
+                  avatarUrl: true,
+                  avatarFrame: { select: { assetUrl: true } },
+                },
+              },
+            },
+          }),
+        ],
+        TRANSACTION_OPTIONS,
+      );
+
+      if (!document || reports.length === 0) {
+        return {
+          items: [],
+          meta: { page: 1, limit, total: 0, totalPages: 0 },
+        };
+      }
+
+      return {
+        items: [
+          {
+            document: toDocumentSummary(document),
+            reportCount: reports.length,
+            lastReportedAt: reports[reports.length - 1].createdAt,
+            reports: reports.map((report) => {
+              const { avatarFrame, ...reporter } = report.reporter;
+
+              return {
+                id: report.id,
+                reason: report.reason,
+                createdAt: report.createdAt,
+                reporter: { ...reporter, avatarFrameUrl: avatarFrame?.assetUrl ?? null },
+              };
+            }),
+          },
+        ],
+        meta: { page: 1, limit, total: 1, totalPages: 1 },
+      };
+    }
 
     const [totals, groups] = await this.prisma.$transaction([
       this.prisma.$queryRaw<{ total: number }[]>`
@@ -804,6 +862,10 @@ export class DocumentsService {
 
     if (query.authorIds?.length) {
       where.authorId = { in: query.authorIds };
+    }
+
+    if (query.ids?.length) {
+      where.id = { in: query.ids };
     }
 
     if (query.fileTypes?.length) {

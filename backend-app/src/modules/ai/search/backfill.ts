@@ -1,7 +1,7 @@
-import '../../config/load-env';
-import { PrismaService } from '../../infra/prisma/prisma.service';
+import '../../../config/load-env';
+import { PrismaService } from '../../../infra/prisma/prisma.service';
 import { AiIndexService } from './ai-index.service';
-import { GeminiClient } from './gemini.client';
+import { GeminiClient } from '../gemini.client';
 
 /**
  * Backfill index cho trợ lý AI.

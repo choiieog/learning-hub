@@ -40,6 +40,17 @@ export interface AiHistoryMessage {
   content: string;
   documentIds: string[];
   createdAt: Date;
+  /**
+   * Card của tin này dẫn tới đâu — backend nhận diện từ câu hỏi trước đó (`historyReportCard`).
+   * Frontend chỉ dùng lại, không đoán lại bằng regex riêng.
+   */
+  intent?: 'report' | 'admin-report';
+  /** Lý do ngắn đã nhận ra từ câu hỏi, để điền sẵn vào form báo lỗi của card. */
+  reportReason?: string;
+  /** Câu hỏi là lượt báo gần nhất: chỉ hiện một card. */
+  reportLatest?: boolean;
+  /** Trạng thái nút lá cờ của card (chưa báo / đã báo / bài của chính mình). */
+  reportState?: 'new' | 'reported' | 'own';
   /** Tài liệu đã trích dẫn, kèm đủ dữ liệu để dựng card link `/documents/:id`. */
   documents: {
     id: string;
@@ -162,6 +173,22 @@ export interface AiAdminOverview {
   }[];
   /** Số sinh viên không nằm trong `studentsList` (danh sách bị rút gọn). */
   studentsListMore: number;
+  /** Tài liệu đang bị sinh viên báo lỗi (chưa xử lý) — trang **Tài liệu bị báo lỗi**. */
+  reports: {
+    /** Số tài liệu đang bị báo. */
+    documents: number;
+    /** Tổng số lượt báo của các tài liệu đó. */
+    total: number;
+    items: {
+      title: string;
+      subject: string;
+      reportCount: number;
+      /** `dd/mm/yyyy HH:mm` — lượt báo gần nhất. */
+      lastReportedAt: string;
+      /** Lý do mới nhất, cũ → mới, tối đa vài dòng. */
+      reasons: { reporter: string; at: string; reason: string }[];
+    }[];
+  };
 }
 
 /** Phần nội dung gửi cho model — tách khỏi `AiSearchHit` để prompt test được không cần DB. */
@@ -175,4 +202,29 @@ export interface PreparedChat {
   systemInstruction: string;
   contents: ChatTurn[];
   citations: AiSearchHit[];
+  /**
+   * Đang hỏi về báo lỗi tài liệu:
+   * - `user`: sinh viên báo một tài liệu bị lỗi ⇒ card mở trang thư viện để bấm lá cờ;
+   * - `admin`: admin hỏi số liệu/tài liệu bị báo ⇒ card mở đúng thẻ ở trang Tài liệu bị báo lỗi.
+   */
+  report?: 'user' | 'admin';
+  /** Lý do sinh viên đã nêu trong chat, để điền sẵn vào form báo lỗi của card. */
+  reportReason?: string | null;
+  /**
+   * Câu trả lời do backend viết sẵn (luồng báo lỗi của sinh viên, từ chối số liệu báo lỗi).
+   * Có giá trị này thì controller gửi thẳng, không gọi model.
+   */
+  fixedAnswer?: string;
+  /**
+   * Bot vừa gợi ý đúng một tài liệu gần giống và chờ người hỏi xác nhận ("đúng"): lưu id lại
+   * (không hiện card) để lượt sau biết đang nói về tài liệu nào.
+   */
+  confirmDocumentId?: string;
+  /**
+   * Trạng thái nút lá cờ của tài liệu trên card:
+   * - `new`: chưa báo — bấm lá cờ để gửi;
+   * - `reported`: chính người hỏi đã báo rồi — nút đã tắt;
+   * - `own`: bài của chính người hỏi — không có nút, phải xoá và đăng lại.
+   */
+  reportState?: 'new' | 'reported' | 'own';
 }

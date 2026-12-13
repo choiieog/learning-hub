@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { TRANSACTION_OPTIONS } from '../../common/constants/transaction.constants';
-import { Role } from '../../common/enums/role.enum';
-import { vietnamDayKey } from '../../common/utils/day-key.util';
-import { PrismaService } from '../../infra/prisma/prisma.service';
-import { StorageService } from '../../infra/storage/storage.service';
-import type { AiAdminOverview, AiSubmissionCounts } from './ai.types';
-import { collectDocumentText, type TextSourceFile } from './document-text';
+import { TRANSACTION_OPTIONS } from '../../../common/constants/transaction.constants';
+import { Role } from '../../../common/enums/role.enum';
+import { vietnamDayKey } from '../../../common/utils/day-key.util';
+import { PrismaService } from '../../../infra/prisma/prisma.service';
+import { StorageService } from '../../../infra/storage/storage.service';
+import type { AiAdminOverview, AiSubmissionCounts } from '../ai.types';
+import { collectDocumentText, type TextSourceFile } from '../search/document-text';
 
 /**
  * Số liệu toàn hệ thống đưa vào prompt của **admin** (khối `<admin>`).
@@ -34,6 +34,15 @@ const PENDING_ITEMS = 8;
 
 /** Số bài chờ duyệt trích nội dung file (đọc/parse file tốn thời gian). */
 const PENDING_EXCERPTS = 6;
+
+/** Số tài liệu bị báo lỗi liệt kê trong `<admin>`. */
+const REPORT_ITEMS = 8;
+
+/** Số lý do gần nhất hiển thị cho mỗi tài liệu bị báo. */
+const REPORT_REASONS = 2;
+
+/** Số ký tự lý do báo lỗi đưa vào prompt. */
+const REPORT_REASON_CHARS = 120;
 
 /** Số ký tự trích từ mỗi tệp chờ duyệt — đủ để model nhận xét, không phình prompt. */
 const EXCERPT_CHARS = 320;
@@ -335,6 +344,29 @@ export class AdminOverviewService {
       })),
     );
 
+    // ---- tài liệu bị báo lỗi: số lượt thật + lý do mới nhất ----
+    const reportGroups = await this.prisma.documentReport.groupBy({
+      by: ['documentId'],
+      _count: { _all: true },
+      _max: { createdAt: true },
+    });
+    const reportTotals = reportGroups.reduce(
+      (sum, group) => sum + group._count._all,
+      0,
+    );
+    const topReportGroups = [...reportGroups]
+      .sort(
+        (left, right) =>
+          (right._max.createdAt?.getTime() ?? 0) - (left._max.createdAt?.getTime() ?? 0),
+      )
+      .slice(0, REPORT_ITEMS);
+    const reportItems = await this.reportItemsFor(
+      topReportGroups.map((group) => group.documentId),
+    );
+    const reportById = new Map(
+      topReportGroups.map((group) => [group.documentId, group]),
+    );
+
     // ---- danh sách sinh viên: ưu tiên người mới đăng bài ----
     const sortedStudents = [...students].sort((left, right) => {
       const leftLatest = perAuthor.get(left.id)?.latest?.getTime() ?? 0;
@@ -417,7 +449,90 @@ export class AdminOverviewService {
         };
       }),
       studentsListMore: Math.max(0, studentTotal - listedStudents.length),
+      reports: {
+        documents: reportGroups.length,
+        total: reportTotals,
+        items: reportItems.flatMap((item) => {
+          const group = reportById.get(item.id);
+
+          if (!group) {
+            return [];
+          }
+
+          return [
+            {
+              title: shorten(item.title, TITLE_CHARS),
+              subject: `${item.subject.name} (${item.subject.code})`,
+              reportCount: group._count._all,
+              lastReportedAt: group._max.createdAt
+                ? displayDateTime(group._max.createdAt)
+                : '',
+              reasons: item.reports.map((report) => ({
+                reporter: report.reporter,
+                at: displayDateTime(report.createdAt),
+                reason: shorten(report.reason, REPORT_REASON_CHARS),
+              })),
+            },
+          ];
+        }),
+      },
     };
+  }
+
+  /**
+   * Tài liệu bị báo (tiêu đề, môn) và vài lý do mới nhất của mỗi tài liệu.
+   * Chỉ đọc tối đa `REPORT_ITEMS` tài liệu để prompt gọn.
+   */
+  private async reportItemsFor(documentIds: string[]): Promise<
+    {
+      id: string;
+      title: string;
+      subject: { code: string; name: string };
+      reports: { reporter: string; reason: string; createdAt: Date }[];
+    }[]
+  > {
+    if (documentIds.length === 0) {
+      return [];
+    }
+
+    const [documents, reports] = await this.prisma.$transaction(
+      [
+        this.prisma.document.findMany({
+          where: { id: { in: documentIds } },
+          select: {
+            id: true,
+            title: true,
+            subject: { select: { code: true, name: true } },
+          },
+        }),
+        this.prisma.documentReport.findMany({
+          where: { documentId: { in: documentIds } },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            documentId: true,
+            reason: true,
+            createdAt: true,
+            reporter: { select: { fullName: true } },
+          },
+        }),
+      ],
+      TRANSACTION_OPTIONS,
+    );
+
+    return documents.map((document) => ({
+      id: document.id,
+      title: document.title,
+      subject: document.subject,
+      reports: reports
+        .filter((report) => report.documentId === document.id)
+        .slice(0, REPORT_REASONS)
+        .reverse()
+        .map((report) => ({
+          reporter: report.reporter.fullName,
+          reason: report.reason,
+          createdAt: report.createdAt,
+        })),
+    }));
   }
 
   /**

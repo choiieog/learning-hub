@@ -1,9 +1,9 @@
 import { jest } from '@jest/globals';
 import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import type { PrismaService } from '../../infra/prisma/prisma.service';
+import type { PrismaService } from '../../../infra/prisma/prisma.service';
 import { AiReviewService, type ReviewableDocument } from './ai-review.service';
-import type { AiSearchService } from './ai-search.service';
-import type { GeminiClient } from './gemini.client';
+import type { AiSearchService } from '../search/ai-search.service';
+import type { GeminiClient } from '../gemini.client';
 
 function document(overrides: Partial<ReviewableDocument> = {}): ReviewableDocument {
   return {

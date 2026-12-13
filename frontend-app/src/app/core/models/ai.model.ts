@@ -1,3 +1,9 @@
+/**
+ * Trạng thái nút lá cờ của card báo lỗi — backend quyết định, frontend chỉ đổi lời nhắc:
+ * `new` chưa báo, `reported` đã báo rồi, `own` là bài của chính người hỏi.
+ */
+export type ReportCardState = 'new' | 'reported' | 'own';
+
 /** Một tài liệu tìm được theo ngữ nghĩa (GET /api/ai/search). */
 export interface AiSearchHit {
   documentId: string;
@@ -38,6 +44,14 @@ export interface AiHistoryMessage {
   content: string;
   documentIds: string[];
   createdAt: string;
+  /** Backend nhận diện card dẫn tới đâu — frontend chỉ dùng lại, không đoán lại. */
+  intent?: 'report' | 'admin-report';
+  /** Lý do ngắn backend đã nhận ra (vd. "Thiếu trang"): form báo lỗi của card điền sẵn. */
+  reportReason?: string;
+  /** Câu hỏi là lượt báo gần nhất: chỉ hiện một card. */
+  reportLatest?: boolean;
+  /** Trạng thái nút lá cờ của card (chưa báo / đã báo / bài của chính mình). */
+  reportState?: ReportCardState;
   documents: {
     id: string;
     title: string;
@@ -63,5 +77,18 @@ export interface AiDocumentReview {
 /** Event SSE do backend phát. */
 export type AiChatEvent =
   | { type: 'delta'; text: string }
-  | { type: 'done'; messageId: string; citations: AiCitation[] }
+  | {
+      type: 'done';
+      messageId: string;
+      citations: AiCitation[];
+      /**
+       * `report`: sinh viên báo lỗi tài liệu — card mở trang thư viện.
+       * `admin-report`: admin hỏi về báo lỗi — card mở đúng thẻ ở trang Tài liệu bị báo lỗi.
+       */
+      intent?: 'report' | 'admin-report';
+      /** Sinh viên đã nêu lý do lỗi trong chat: form báo lỗi điền sẵn câu này. */
+      reportReason?: string;
+      /** Trạng thái nút lá cờ của card: chưa báo / đã báo / bài của chính mình. */
+      reportState?: ReportCardState;
+    }
   | { type: 'error'; message: string };

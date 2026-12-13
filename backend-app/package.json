@@ -26,7 +26,7 @@
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
     "db:prune": "tsx scripts/prune-data.ts",
-    "ai:index": "tsx src/modules/ai/backfill.ts"
+    "ai:index": "tsx src/modules/ai/search/backfill.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

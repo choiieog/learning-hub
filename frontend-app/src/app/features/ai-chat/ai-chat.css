@@ -447,6 +447,25 @@
   font-size: 10px;
 }
 
+/* Card báo lỗi: viền đỏ nhạt để người dùng thấy đây là đường đi tiếp, không chỉ là nguồn. */
+.ai-cite--report {
+  border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-line));
+  background: var(--color-danger-soft);
+}
+
+.ai-cite--report:hover {
+  border-color: var(--color-danger);
+  background: color-mix(in srgb, var(--color-danger) 12%, #fff);
+}
+
+.ai-cite__hint {
+  color: var(--color-danger);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+
 /* ───────────────────────── Thông báo trong panel ─────────────────────────
    Một kiểu thẻ chung cho lỗi, hết lượt và xác nhận xoá: thẻ nổi bo góc có icon,
    tiêu đề, mô tả, nút — thay cho các dải màu kéo hết chiều ngang trước đây. */

@@ -1,16 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { TRANSACTION_OPTIONS } from '../../common/constants/transaction.constants';
-import { DocumentStatus } from '../../common/enums/document-status.enum';
-import { PrismaService } from '../../infra/prisma/prisma.service';
+import { TRANSACTION_OPTIONS } from '../../../common/constants/transaction.constants';
+import { DocumentStatus } from '../../../common/enums/document-status.enum';
+import { PrismaService } from '../../../infra/prisma/prisma.service';
 import {
   EMBEDDING_DIMENSIONS,
   MAX_CHUNKS_PER_DOCUMENT,
-} from './ai.constants';
+} from '../ai.constants';
 import { chunkDocumentText } from './chunking';
-import { StorageService } from '../../infra/storage/storage.service';
+import { StorageService } from '../../../infra/storage/storage.service';
 import { collectDocumentText, type TextSourceFile } from './document-text';
-import { GeminiClient } from './gemini.client';
+import { GeminiClient } from '../gemini.client';
 
 /**
  * Tạo index cho trợ lý AI: đọc tài liệu đã duyệt → trích text → cắt chunk → embed

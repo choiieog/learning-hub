@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { TRANSACTION_OPTIONS } from '../../common/constants/transaction.constants';
-import { Role } from '../../common/enums/role.enum';
-import { vietnamDayKey } from '../../common/utils/day-key.util';
-import { NotificationType, Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../../infra/prisma/prisma.service';
-import { levelProgress } from '../gamification/gamification.constants';
-import type { AiStudentProfile } from './ai.types';
+import { TRANSACTION_OPTIONS } from '../../../common/constants/transaction.constants';
+import { Role } from '../../../common/enums/role.enum';
+import { vietnamDayKey } from '../../../common/utils/day-key.util';
+import { NotificationType, Prisma } from '../../../generated/prisma/client';
+import { PrismaService } from '../../../infra/prisma/prisma.service';
+import { levelProgress } from '../../gamification/gamification.constants';
+import type { AiStudentProfile } from '../ai.types';
 
 /**
  * Dữ liệu cá nhân đưa vào prompt của trợ lý AI (khối `<profile>`).

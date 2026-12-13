@@ -9,6 +9,7 @@ import {
   AiSearchHit,
   AiSearchResult,
   ApiResponse,
+  ReportCardState,
 } from '../models';
 import { SseParser } from '../utils/sse.util';
 import { AuthService } from './auth.service';
@@ -27,7 +28,13 @@ export class AiChatError extends Error {
 
 export interface ChatHandlers {
   onDelta: (text: string) => void;
-  onDone: (citations: AiCitation[], messageId: string) => void;
+  onDone: (
+    citations: AiCitation[],
+    messageId: string,
+    intent?: 'report' | 'admin-report',
+    reportReason?: string,
+    reportState?: ReportCardState,
+  ) => void;
   /** Lỗi giữa stream do backend báo (SSE `error`). */
   onError: (message: string) => void;
 }
@@ -144,7 +151,13 @@ function dispatch(event: AiChatEvent, handlers: ChatHandlers): void {
       handlers.onDelta(event.text);
       break;
     case 'done':
-      handlers.onDone(event.citations ?? [], event.messageId);
+      handlers.onDone(
+        event.citations ?? [],
+        event.messageId,
+        event.intent,
+        event.reportReason,
+        event.reportState,
+      );
       break;
     case 'error':
       handlers.onError(event.message);

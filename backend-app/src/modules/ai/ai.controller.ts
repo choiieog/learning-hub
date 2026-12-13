@@ -17,8 +17,8 @@ import { RateLimit } from '../../common/decorators/rate-limit.decorator';
 import { Role } from '../../common/enums/role.enum';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
-import { AiChatService, citedHits } from './ai-chat.service';
-import { AiSearchService } from './ai-search.service';
+import { AiChatService, citedHits } from './chat/ai-chat.service';
+import { AiSearchService } from './search/ai-search.service';
 import { AiChatDto } from './dto/ai-chat.dto';
 import { AiHistoryQueryDto } from './dto/ai-history-query.dto';
 import { AiSearchQueryDto } from './dto/ai-search-query.dto';
@@ -95,9 +95,15 @@ export class AiController {
     let answer = '';
 
     try {
-      for await (const text of this.chat.streamAnswer(prepared)) {
-        answer += text;
-        sendEvent(res, 'delta', { text });
+      if (prepared.fixedAnswer) {
+        // Luồng báo lỗi của sinh viên: câu trả lời do backend viết, không gọi model.
+        answer = prepared.fixedAnswer;
+        sendEvent(res, 'delta', { text: answer });
+      } else {
+        for await (const text of this.chat.streamAnswer(prepared)) {
+          answer += text;
+          sendEvent(res, 'delta', { text });
+        }
       }
 
       if (!answer.trim()) {
@@ -107,16 +113,44 @@ export class AiController {
 
       // Card chỉ hiện tài liệu câu trả lời thực sự dẫn `[n]` — câu chào hỏi hay câu ngoài
       // chủ đề không kéo theo "tài liệu liên quan" nào.
-      const citations = citedHits(answer, prepared.citations);
+      // Báo lỗi tài liệu: luôn trả card, kể cả khi model quên dẫn `[n]`.
+      // Sinh viên: một card (mở trang thư viện). Admin: tối đa ba card (mở đúng thẻ báo lỗi).
+      const citations = prepared.report
+        ? prepared.citations.slice(0, prepared.report === 'admin' ? 3 : 1)
+        : citedHits(answer, prepared.citations);
       const { assistantMessageId } = await this.chat.saveExchange(
         user.id,
         dto.message,
         answer,
-        citations.map((citation) => citation.documentId),
+        prepared.confirmDocumentId
+          ? [prepared.confirmDocumentId]
+          : citations.map((citation) => citation.documentId),
+        {
+          intent: prepared.report
+            ? prepared.report === 'admin'
+              ? 'admin-report'
+              : 'report'
+            : prepared.confirmDocumentId
+              ? 'report-confirm'
+              : undefined,
+          reportReason: prepared.reportReason,
+        },
       );
 
       sendEvent(res, 'done', {
         messageId: assistantMessageId,
+        // Frontend đổi đích của card theo vai trò người hỏi.
+        ...(prepared.report
+          ? { intent: prepared.report === 'admin' ? 'admin-report' : 'report' }
+          : {}),
+        // Lý do sinh viên đã nêu trong chat: form báo lỗi của card điền sẵn câu này.
+        ...(prepared.reportReason
+          ? { reportReason: prepared.reportReason }
+          : {}),
+        // Nút lá cờ còn bấm được không: card đổi lời theo trạng thái này.
+        ...(prepared.reportState
+          ? { reportState: prepared.reportState }
+          : {}),
         // Cùng shape với card ở trang tìm kiếm; không đẩy `context` (≈2.000 ký tự/hit)
         // xuống client vì client không dùng.
         citations: citations.map(
@@ -144,10 +178,10 @@ export class AiController {
   /** GET /api/ai/messages?limit=20 — lịch sử của chính tôi, cũ → mới. */
   @Get('messages')
   findMessages(
-    @CurrentUser('id') userId: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Query() query: AiHistoryQueryDto,
   ) {
-    return this.chat.history(userId, query.limit ?? 20);
+    return this.chat.history(user, query.limit ?? 20);
   }
 
   /** DELETE /api/ai/messages — xoá hội thoại của chính tôi. */
