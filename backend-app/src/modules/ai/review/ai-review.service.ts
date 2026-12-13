@@ -15,7 +15,7 @@ import {
   parseReviewResponse,
   REVIEW_SYSTEM_INSTRUCTION,
   type ReviewModelFields,
-} from '../review-prompt';
+} from './review-prompt';
 
 /**
  * AI kiểm tra tài liệu trước khi admin duyệt (chỉ chạy khi admin bấm).
