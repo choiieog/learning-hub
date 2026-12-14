@@ -16,9 +16,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { renderAsync } from 'docx-preview';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { DocumentService } from '../../../core/services/document.service';
+import { apiErrorMessage, getApiErrorCode } from '../../../core/utils/api-error.util';
 import { fileExtension } from '../../../core/utils/format.util';
+import { DownloadModal } from '../../../shared/components/download-modal/download-modal';
 import { readDocxFlow } from './engine/docx-flow';
 import { matchWordLineHeights, paginateDocx } from './engine/docx-paginate';
 import { ElementPages, type PageRef, pageRefsForSection, wholePages } from './engine/element-pages';
@@ -30,6 +33,19 @@ type RenderableKind = Exclude<ViewerKind, 'other'>;
 interface PendingFile {
   kind: RenderableKind;
   buffer: ArrayBuffer;
+}
+
+/** Tay cầm tệp của File System Access API (Chromium); lib.dom chưa có nên khai báo phần cần dùng. */
+interface SaveFileHandle {
+  createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>;
+  remove?(): Promise<void>;
+}
+
+interface SaveFilePickerWindow {
+  showSaveFilePicker?: (options: {
+    suggestedName: string;
+    types?: { description: string; accept: Record<string, string[]> }[];
+  }) => Promise<SaveFileHandle>;
 }
 
 const MIN_ZOOM = 0.25;
@@ -61,7 +77,7 @@ const MIME_TYPES: Record<string, string> = {
 @Component({
   selector: 'app-document-viewer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, DownloadModal],
   templateUrl: './document-viewer.html',
   styleUrl: './document-viewer.css',
 })
@@ -71,6 +87,7 @@ export class DocumentViewerPage {
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly documents = inject(DocumentService);
 
   protected readonly isAdmin = this.auth.isAdmin;
   protected readonly fileName = signal('');
@@ -79,12 +96,44 @@ export class DocumentViewerPage {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly downloadUrl = signal<string | null>(null);
+  /** Đang chờ backend trừ lượt tải trước khi lưu tệp. */
+  protected readonly downloading = signal(false);
+  /** Hết lượt tải: mở popup hướng dẫn đăng tài liệu để có thêm lượt. */
+  protected readonly noCredits = signal(false);
+  protected readonly downloadError = signal<string | null>(null);
+  /** Popup xác nhận trước khi trừ lượt: chưa gọi backend cho tới khi người dùng đồng ý. */
+  protected readonly confirmingDownload = signal(false);
+  /** Lượt tải hiện có (null nếu không biết) và số lượt còn lại sau khi tải. */
+  protected readonly creditsLeft = computed(() => {
+    const value: unknown = this.auth.currentUser()?.downloadCredits;
+    return typeof value === 'number' ? value : null;
+  });
+  protected readonly creditsAfter = computed(() => {
+    const left = this.creditsLeft();
+    return left === null ? null : Math.max(0, left - 1);
+  });
+  /** Trình duyệt có hộp thoại "Lưu thành…" của trang (Chromium) → chọn nơi lưu xong mới trừ lượt. */
+  protected readonly savePickerSupported =
+    typeof window !== 'undefined' && typeof (window as unknown as SaveFilePickerWindow).showSaveFilePicker === 'function';
   /** Tài liệu đang đọc, do trang trước truyền vào (`?doc=`) để nút quay lại mở đúng tài liệu đó. */
   private readonly docId = signal<string | null>(null);
   /** Tab trạng thái của trang duyệt (admin) để quay lại đúng tab vừa xem. */
   private readonly docStatus = signal<string | null>(null);
   /** Mục đã mở tài liệu (`?from=my-documents`), để nút quay lại giữ đúng breadcrumb. */
   private readonly from = signal<string | null>(null);
+  /** Trang chi tiết truyền `?own=1` khi người xem chính là tác giả (mục "Đã chia sẻ" đã có `from`). */
+  private readonly own = signal(false);
+  /**
+   * Vì sao lần tải này không tốn lượt (khớp `registerDownload` ở backend): admin hoặc bài của chính mình.
+   * `null` = tài liệu của người khác → hỏi xác nhận trừ 1 lượt.
+   */
+  protected readonly freeReason = computed<'admin' | 'author' | null>(() => {
+    if (this.isAdmin()) {
+      return 'admin';
+    }
+
+    return this.own() || this.from() === 'my-documents' ? 'author' : null;
+  });
   protected readonly fileType = computed(() => fileExtension(this.fileName()) || 'định dạng này');
 
   /** Quay lại đúng chỗ vừa mở tệp: chi tiết tài liệu (sinh viên) hoặc tài liệu đang chọn (quản trị). */
@@ -141,6 +190,8 @@ export class DocumentViewerPage {
   private readonly pending = signal<PendingFile | null>(null);
   /** Blob URL đang dùng cho nút tải — phải revoke khi mở tệp khác/rời trang để không rò rỉ bộ nhớ. */
   private objectUrl: string | null = null;
+  /** Chính blob đó, dùng để ghi thẳng vào nơi người dùng chọn lưu. */
+  private fileBlob: Blob | null = null;
   private fileRequest?: Subscription;
 
   /** Buffer của tệp đang mở, giữ lại để dựng lại PPTX khi đổi mức thu phóng. */
@@ -160,6 +211,7 @@ export class DocumentViewerPage {
       this.docId.set(params.get('doc'));
       this.docStatus.set(params.get('status'));
       this.from.set(params.get('from'));
+      this.own.set(params.get('own') === '1');
       this.open(params.get('src'), params.get('name') ?? '');
     });
 
@@ -254,6 +306,16 @@ export class DocumentViewerPage {
 
   @HostListener('document:keydown', ['$event'])
   protected onKeydown(event: KeyboardEvent): void {
+    // Popup đang mở: Esc để đóng, các phím tắt của trình xem tạm ngưng.
+    if (this.noCredits() || this.confirmingDownload()) {
+      if (event.key === 'Escape') {
+        this.closeCredits();
+        this.cancelDownload();
+        event.preventDefault();
+      }
+      return;
+    }
+
     const target = event.target as HTMLElement | null;
     const typing =
       !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
@@ -330,6 +392,7 @@ export class DocumentViewerPage {
 
     this.pending.set(null);
     this.error.set(null);
+    this.downloadError.set(null);
     this.downloadUrl.set(null);
     this.fileName.set(label);
     this.kind.set(kind);
@@ -363,7 +426,9 @@ export class DocumentViewerPage {
           const typed = buffer as ArrayBuffer;
 
           this.buffer = typed;
-          this.objectUrl = URL.createObjectURL(new Blob([typed], { type: this.mimeType() }));
+          const blob = new Blob([typed], { type: this.mimeType() });
+          this.fileBlob = blob;
+          this.objectUrl = URL.createObjectURL(blob);
           this.downloadUrl.set(this.objectUrl);
 
           // Dựng sau khi template tạo khung đọc; định dạng khác hiển thị ngay lối tải về.
@@ -378,6 +443,147 @@ export class DocumentViewerPage {
           this.loading.set(false);
         },
       });
+  }
+
+  /**
+   * Bấm "Tải xuống": chỉ mở popup xác nhận, CHƯA trừ lượt. Trước đây lượt bị trừ ngay lúc bấm,
+   * trong khi hộp thoại lưu tệp của trình duyệt hiện sau đó và trang không biết người dùng
+   * bấm Lưu hay Huỷ, nên huỷ rồi vẫn mất lượt.
+   */
+  protected askDownload(): void {
+    const href = this.downloadUrl();
+
+    if (!href || this.downloading()) {
+      return;
+    }
+
+    // Không rõ tài liệu (mở trang bằng link lẻ): không có chỗ trừ lượt, tải như trước.
+    if (!this.docId()) {
+      this.saveFile(href);
+      return;
+    }
+
+    this.downloadError.set(null);
+
+    // Hết lượt và không thuộc diện miễn phí: mở thẳng popup hướng dẫn, khỏi hỏi xác nhận hay nơi lưu.
+    const unlimited = (this.auth.currentUser()?.level ?? 0) >= 10;
+
+    if (!this.freeReason() && !unlimited && this.creditsLeft() === 0) {
+      this.noCredits.set(true);
+      return;
+    }
+
+    this.confirmingDownload.set(true);
+  }
+
+  protected cancelDownload(): void {
+    this.confirmingDownload.set(false);
+  }
+
+  /**
+   * Người dùng đã đồng ý trong popup. Thứ tự: (1) Chromium hỏi nơi lưu tệp — Huỷ thì dừng, chưa mất
+   * lượt; (2) backend trừ lượt (hết lượt → popup hướng dẫn); (3) ghi tệp. Trình duyệt không có hộp
+   * thoại của trang thì dựa vào bước xác nhận ở popup rồi tải như bình thường.
+   */
+  protected async confirmDownload(): Promise<void> {
+    const href = this.downloadUrl();
+    const docId = this.docId();
+    this.confirmingDownload.set(false);
+
+    if (!href || !docId || this.downloading()) {
+      return;
+    }
+
+    this.downloading.set(true);
+    this.downloadError.set(null);
+
+    // Phải gọi trước mọi `await` để còn nằm trong lần bấm của người dùng (yêu cầu của trình duyệt).
+    let target: SaveFileHandle | null = null;
+
+    try {
+      target = await this.pickSaveTarget();
+    } catch (error: unknown) {
+      if (isAbortError(error)) {
+        this.downloading.set(false);
+        return;
+      }
+
+      // Hộp thoại không mở được (khung nhúng, thiếu quyền…): quay về cách tải thường.
+      target = null;
+    }
+
+    try {
+      const grant = await firstValueFrom(this.documents.requestDownload(docId));
+      this.syncCredits(grant.remaining);
+    } catch (error: unknown) {
+      this.downloading.set(false);
+      void discardEmptyFile(target);
+
+      if (getApiErrorCode(error) === 'NO_DOWNLOAD_CREDITS') {
+        this.syncCredits(0);
+        this.noCredits.set(true);
+        return;
+      }
+
+      this.downloadError.set(apiErrorMessage(error));
+      return;
+    }
+
+    try {
+      const blob = this.fileBlob;
+
+      if (target && blob) {
+        await writeBlob(target, blob);
+      } else {
+        this.saveFile(href);
+      }
+    } catch {
+      // Ghi vào nơi đã chọn bị lỗi (mất quyền, ổ đầy…): lượt đã trừ nên vẫn tải bằng cách thường.
+      this.saveFile(href);
+    } finally {
+      this.downloading.set(false);
+    }
+  }
+
+  /** Mở hộp thoại "Lưu thành…" của Chromium; trình duyệt khác trả về null. */
+  private pickSaveTarget(): Promise<SaveFileHandle | null> {
+    const win = window as unknown as SaveFilePickerWindow;
+
+    if (typeof win.showSaveFilePicker !== 'function') {
+      return Promise.resolve(null);
+    }
+
+    const name = this.fileName() || 'tai-lieu';
+    const extension = fileExtension(name);
+    const mime = MIME_TYPES[extension];
+
+    return win.showSaveFilePicker({
+      suggestedName: name,
+      types: mime ? [{ description: extension, accept: { [mime]: [`.${extension.toLowerCase()}`] } }] : undefined,
+    });
+  }
+
+  protected closeCredits(): void {
+    this.noCredits.set(false);
+  }
+
+  /** Lưu blob đang dùng cho bản xem trước — không gọi lại mạng, không đổi URL tệp. */
+  private saveFile(href: string): void {
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = this.fileName() || 'tai-lieu';
+    link.click();
+  }
+
+  /** Cập nhật số lượt trong phiên để trang hồ sơ hiển thị đúng mà không cần tải lại. */
+  private syncCredits(remaining: number | null): void {
+    const user = this.auth.currentUser();
+
+    if (!user || remaining === null) {
+      return;
+    }
+
+    this.auth.setCurrentUser({ ...user, downloadCredits: remaining });
   }
 
   /* ------------------------------------------ dựng ------------------------------------------ */
@@ -656,6 +862,8 @@ export class DocumentViewerPage {
   }
 
   private releaseObjectUrl(): void {
+    this.fileBlob = null;
+
     if (this.objectUrl) {
       URL.revokeObjectURL(this.objectUrl);
       this.objectUrl = null;
@@ -674,5 +882,24 @@ function internalFilePath(raw: string | null): string | null {
     return url.origin === window.location.origin ? url.pathname + url.search : null;
   } catch {
     return null;
+  }
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError';
+}
+
+async function writeBlob(handle: SaveFileHandle, blob: Blob): Promise<void> {
+  const writable = await handle.createWritable();
+  await writable.write(blob);
+  await writable.close();
+}
+
+/** Hộp thoại lưu đã tạo sẵn tệp rỗng; nếu sau đó không trừ được lượt thì dọn đi (không hỗ trợ thì bỏ qua). */
+async function discardEmptyFile(handle: SaveFileHandle | null): Promise<void> {
+  try {
+    await handle?.remove?.();
+  } catch {
+    // Không xoá được thì để nguyên.
   }
 }

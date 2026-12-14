@@ -20,7 +20,7 @@
     </h1>
   </header>
 
-  @if (downloadUrl(); as href) {
+  @if (downloadUrl()) {
     <div class="viewer-toolbar page-toolbar viewer-controls">
       @if (kind() !== 'other' && !error()) {
         <button
@@ -89,10 +89,14 @@
 
       <span class="viewer-spacer"></span>
 
-      <a [href]="href" [attr.download]="fileName()" class="btn-secondary">
-        Tải xuống
-      </a>
+      <button type="button" class="btn-secondary" [disabled]="downloading()" (click)="askDownload()">
+        {{ downloading() ? 'Đang tải…' : 'Tải xuống' }}
+      </button>
     </div>
+
+    @if (downloadError(); as message) {
+      <p class="text-right text-xs text-danger" role="alert">{{ message }}</p>
+    }
   }
 
   @if (invalid()) {
@@ -138,4 +142,18 @@
       </p>
     </div>
   }
+
+  <app-download-modal
+    [confirming]="confirmingDownload()"
+    [noCredits]="noCredits()"
+    [freeReason]="freeReason()"
+    [fileName]="fileName()"
+    [fileType]="fileType()"
+    [creditsLeft]="creditsLeft()"
+    [creditsAfter]="creditsAfter()"
+    [savePickerSupported]="savePickerSupported"
+    (confirmed)="confirmDownload()"
+    (cancelled)="cancelDownload()"
+    (creditsClosed)="closeCredits()"
+  />
 </article>

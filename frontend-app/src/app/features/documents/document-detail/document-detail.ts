@@ -82,12 +82,15 @@ export class DocumentDetailPage implements OnInit {
   protected viewerParams(file: DocumentFile): Record<string, string> {
     const id = this.documentId();
     const from = this.route.snapshot.queryParamMap.get('from');
+    // Tác giả mở từ đâu (kể cả thư viện) thì trang đọc cũng phải biết đây là bài của mình.
+    const own = this.item()?.author.id === this.currentUser()?.id;
 
     return {
       src: file.url,
       name: file.name,
       ...(id ? { doc: id } : {}),
       ...(from === 'my-documents' ? { from } : {}),
+      ...(own ? { own: '1' } : {}),
     };
   }
 

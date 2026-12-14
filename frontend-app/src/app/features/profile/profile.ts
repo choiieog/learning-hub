@@ -12,6 +12,10 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import {
+  isDownloadUnlimited,
+  UNLIMITED_DOWNLOAD_LABEL,
+} from '../../core/constants/download.constants';
 import { AvatarFrame, LeaderboardEntry, User } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { AvatarFrameService } from '../../core/services/avatar-frame.service';
@@ -29,7 +33,7 @@ const BIO_MAX = 500;
 /**
  * Hồ sơ cá nhân.
  *
- * - Sửa họ tên / giới thiệu → PATCH /api/users/me (server trả hồ sơ mới,
+ * - Sửa họ tên / mã sinh viên / giới thiệu → PATCH /api/users/me (server trả hồ sơ mới,
  *   UserService cập nhật luôn AuthService.currentUser để header đổi theo).
  * - Đổi avatar: upload ảnh (folder "avatars") → PATCH /api/users/me/avatar với url server trả.
  * - Khung avatar mở khoá theo cấp: GET /api/avatar-frames + PATCH /api/users/me/avatar-frame.
@@ -80,6 +84,12 @@ export class Profile implements OnInit {
   protected readonly remaining = computed(() => this.boardMe()?.remaining ?? 0);
   protected readonly progressPercent = computed(() => this.boardMe()?.progressPercent ?? 0);
   protected readonly rank = computed(() => this.boardMe()?.rank ?? null);
+  /** Lượt tải còn lại; cấp đã đạt mức không giới hạn thì không hiện số. */
+  protected readonly downloadLabel = computed(() =>
+    isDownloadUnlimited(this.level())
+      ? UNLIMITED_DOWNLOAD_LABEL
+      : String(this.user()?.downloadCredits ?? 0),
+  );
   protected readonly unlockedFrames = computed(
     () => this.frames().filter((frame) => frame.unlocked).length,
   );

@@ -10,8 +10,10 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { VERIFY_DOWNLOAD_CREDITS } from '../../common/constants/download.constants';
 import { TRANSACTION_OPTIONS } from '../../common/constants/transaction.constants';
 import configuration from '../../config/configuration';
+import { DownloadReason } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { MailService } from '../../infra/mail/mail.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -81,6 +83,9 @@ export class AuthService {
       throw new BadRequestException('Liên kết xác thực không hợp lệ hoặc đã hết hạn');
     }
 
+    // Xác thực lần đầu được 1 lượt tải; bấm lại link cũ không cộng thêm.
+    const firstVerification = !record.user.emailVerifiedAt;
+
     await this.prisma.$transaction([
       this.prisma.emailVerificationToken.update({
         where: { id: record.id },
@@ -88,8 +93,25 @@ export class AuthService {
       }),
       this.prisma.user.update({
         where: { id: record.userId },
-        data: { emailVerifiedAt: record.user.emailVerifiedAt ?? new Date() },
+        data: {
+          emailVerifiedAt: record.user.emailVerifiedAt ?? new Date(),
+          ...(firstVerification
+            ? { downloadCredits: { increment: VERIFY_DOWNLOAD_CREDITS } }
+            : {}),
+        },
       }),
+      // Lượt cộng khi xác thực cũng có dòng sổ để đối soát với `User.downloadCredits`.
+      ...(firstVerification
+        ? [
+            this.prisma.downloadLog.create({
+              data: {
+                userId: record.userId,
+                delta: VERIFY_DOWNLOAD_CREDITS,
+                reason: DownloadReason.VERIFY,
+              },
+            }),
+          ]
+        : []),
     ], TRANSACTION_OPTIONS);
 
     return { message: 'Xác thực email thành công' };
@@ -379,6 +401,7 @@ export class AuthService {
         warningCount: user.warningCount,
         level: user.level,
         exp: user.exp,
+        downloadCredits: user.downloadCredits,
         emailVerifiedAt: user.emailVerifiedAt,
         createdAt: user.createdAt,
       },

@@ -1,0 +1,562 @@
+:host {
+  display: contents;
+  --v-ink: var(--color-ink, #17313a);
+  --v-tide: var(--color-tide, #1f7a80);
+  --v-muted: var(--color-muted, #61757d);
+  --v-line: var(--color-line, #dce7ea);
+  --v-wash: var(--color-wash, #f5f9fa);
+  --v-surface: #ffffff;
+  --v-soft: color-mix(in srgb, var(--v-tide) 11%, white);
+  --v-deep-a: #1b3840;
+  --v-deep-b: #24505a;
+}
+
+/* ---------- popup tải xuống (xác nhận + hết lượt) ---------- */
+.dl-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 30, 36, 0.52);
+  backdrop-filter: blur(5px);
+  animation: dl-fade 200ms ease-out;
+}
+
+.dl-modal__card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100vh - 40px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-radius: 24px;
+  background: var(--v-surface);
+  box-shadow: 0 34px 70px -26px rgba(12, 30, 36, 0.7);
+  animation: dl-pop 400ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+/* Đầu popup: nền gradient teal đậm cùng tông với nút đang chọn ở thanh công cụ. Hai vòng tròn
+   trang trí đứng yên (không có ảnh động lặp). */
+.dl-modal__hero {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 28px 24px;
+  background: linear-gradient(135deg, var(--v-deep-a), var(--v-deep-b) 72%);
+  color: #fff;
+}
+
+.dl-modal__hero::before,
+.dl-modal__hero::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.dl-modal__hero::before {
+  top: -78px;
+  right: -48px;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle at 32% 32%, rgba(255, 255, 255, 0.2), transparent 70%);
+}
+
+.dl-modal__hero::after {
+  bottom: -64px;
+  left: -34px;
+  width: 130px;
+  height: 130px;
+  background: color-mix(in srgb, var(--v-tide) 38%, transparent);
+  filter: blur(2px);
+}
+
+.dl-modal__icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  animation: dl-icon 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms backwards;
+}
+
+.dl-modal__icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.dl-modal__title {
+  position: relative;
+  z-index: 1;
+  margin-top: 16px;
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  animation: dl-rise-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 150ms backwards;
+}
+
+.dl-modal__lead {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 13px;
+  animation: dl-rise-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 200ms backwards;
+}
+
+.dl-modal__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dl-modal__close:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: rotate(90deg);
+}
+
+.dl-modal__close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.dl-modal__close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.dl-modal__body {
+  padding: 22px 28px 26px;
+}
+
+.dl-modal__text {
+  color: var(--v-muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.dl-modal__label {
+  margin-top: 18px;
+  color: var(--v-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Bảng cấp → lượt cộng thêm: từng hàng trượt vào lần lượt, hàng cao nhất nổi bật. */
+.dl-tiers {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dl-tier {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+  background: var(--v-wash);
+  color: var(--v-ink);
+  font-size: 13px;
+  font-weight: 500;
+  animation: dl-row-in 440ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.dl-tier:nth-child(1) {
+  animation-delay: 180ms;
+}
+
+.dl-tier:nth-child(2) {
+  animation-delay: 230ms;
+}
+
+.dl-tier:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.dl-tier:nth-child(4) {
+  animation-delay: 330ms;
+}
+
+.dl-tier:hover {
+  transform: translateX(3px);
+  border-color: color-mix(in srgb, var(--v-tide) 40%, var(--v-line));
+  background: var(--v-soft);
+}
+
+.dl-tier__level {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dl-tier__level::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--v-tide);
+  opacity: 0.55;
+}
+
+.dl-tier__reward {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--v-soft);
+  color: var(--v-tide);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dl-tier.is-top,
+.dl-tier.is-top:hover {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--v-deep-a), var(--v-deep-b));
+  color: #fff;
+}
+
+.dl-tier.is-top .dl-tier__level::before {
+  background: #fff;
+  opacity: 0.85;
+}
+
+.dl-tier.is-top .dl-tier__reward {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+/* Tệp sắp tải + số lượt trước/sau (popup xác nhận). */
+.dl-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+  background: var(--v-wash);
+  animation: dl-row-in 440ms cubic-bezier(0.22, 1, 0.36, 1) 160ms backwards;
+}
+
+.dl-file__ext {
+  display: grid;
+  flex: none;
+  min-width: 42px;
+  height: 40px;
+  padding: 0;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--v-soft);
+  color: var(--v-tide);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.dl-file__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--v-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-balance {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  animation: dl-row-in 440ms cubic-bezier(0.22, 1, 0.36, 1) 220ms backwards;
+}
+
+.dl-balance__cell {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+  background: var(--v-surface);
+}
+
+.dl-balance__cell.is-after {
+  border-color: transparent;
+  background: var(--v-soft);
+}
+
+.dl-balance__label {
+  color: var(--v-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dl-balance__num {
+  color: var(--v-ink);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.dl-balance__cell.is-after .dl-balance__num {
+  color: var(--v-tide);
+}
+
+.dl-balance__arrow {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--v-tide);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: dl-nudge 1.6s ease-in-out infinite;
+}
+
+.dl-modal__hint {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--v-soft);
+  color: var(--v-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.dl-modal__hint svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--v-tide);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Khối báo "không tốn lượt" (tác giả / admin). */
+.dl-free {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--v-soft);
+  animation: dl-row-in 440ms cubic-bezier(0.22, 1, 0.36, 1) 220ms backwards;
+}
+
+.dl-free__ico {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--v-tide);
+  color: #fff;
+}
+
+.dl-free__ico svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dl-free__title {
+  color: var(--v-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.dl-free__text {
+  margin-top: 1px;
+  color: var(--v-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dl-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.dl-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 22px;
+  overflow: hidden;
+  border: 1px solid var(--v-line);
+  border-radius: 999px;
+  background: var(--v-surface);
+  color: var(--v-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 200ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.dl-btn:hover {
+  border-color: color-mix(in srgb, var(--v-tide) 45%, var(--v-line));
+  background: var(--v-wash);
+  transform: translateY(-1px);
+}
+
+.dl-btn:active {
+  transform: scale(0.97);
+}
+
+.dl-btn:focus-visible {
+  outline: 2px solid var(--v-tide);
+  outline-offset: 2px;
+}
+
+.dl-btn--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--v-deep-a), var(--v-deep-b));
+  color: #fff;
+  box-shadow: 0 10px 20px -10px rgba(27, 56, 64, 0.75);
+}
+
+.dl-btn--primary:hover {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--v-deep-a), var(--v-deep-b));
+  box-shadow: 0 14px 24px -10px rgba(27, 56, 64, 0.8);
+}
+
+/* Vệt sáng lướt ngang nút chính khi hover. */
+.dl-btn--primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.24) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.dl-btn--primary:hover::after {
+  transform: translateX(120%);
+  transition: transform 650ms ease;
+}
+
+@keyframes dl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dl-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+
+@keyframes dl-icon {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-12deg);
+  }
+}
+
+@keyframes dl-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes dl-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+@keyframes dl-nudge {
+  0%,
+  100% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-modal,
+  .dl-modal__card,
+  .dl-modal__icon,
+  .dl-modal__title,
+  .dl-modal__lead,
+  .dl-free,
+  .dl-tier,
+  .dl-file,
+  .dl-balance,
+  .dl-balance__arrow,
+  .dl-modal__close,
+  .dl-btn {
+    animation: none;
+    transition: none;
+  }
+
+  .dl-modal__close,
+  .dl-btn,
+  .dl-btn--primary::after {
+    transition: none;
+  }
+}

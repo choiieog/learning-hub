@@ -19,6 +19,8 @@ export interface User {
   /** (phase 2) dùng cho bảng xếp hạng */
   level: number;
   exp: number;
+  /** Số lượt tải tài liệu còn lại (cấp 10 trở lên tải không giới hạn). */
+  downloadCredits?: number;
   createdAt: string;
 }
 

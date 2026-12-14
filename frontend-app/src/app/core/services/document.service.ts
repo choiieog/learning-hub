@@ -8,6 +8,7 @@ import {
   DocumentDetail,
   DocumentListQuery,
   DocumentSummary,
+  DownloadQuota,
   MyDocumentsQuery,
   Paginated,
 } from '../models';
@@ -53,6 +54,16 @@ export class DocumentService {
   report(id: string, reason: string): Observable<{ id: string }> {
     return this.http
       .post<ApiResponse<{ id: string }>>(`${this.baseUrl}/${id}/reports`, { reason })
+      .pipe(map((res) => res.data));
+  }
+
+  /**
+   * Ghi nhận một lượt tải và trả số lượt còn lại. Hết lượt thì backend trả 403 kèm code
+   * `NO_DOWNLOAD_CREDITS` để trang xem tệp mở popup hướng dẫn đăng tài liệu.
+   */
+  requestDownload(id: string): Observable<DownloadQuota> {
+    return this.http
+      .post<ApiResponse<DownloadQuota>>(`${this.baseUrl}/${id}/download`, {})
       .pipe(map((res) => res.data));
   }
 

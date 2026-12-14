@@ -74,6 +74,8 @@ export interface AiStudentProfile {
   levelExp: number;
   levelStep: number;
   remaining: number;
+  /** Số lượt tải còn lại; `null` = cấp 10 trở lên nên không giới hạn. */
+  downloadCredits: number | null;
   warningCount: number;
   /** Tài khoản đang bị khoá (đủ cảnh báo) — chỉ đọc cờ, không đoán từ số cảnh báo. */
   accountLocked: boolean;

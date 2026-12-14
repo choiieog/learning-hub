@@ -33,6 +33,7 @@ const SELF_PROFILE_SELECT = {
   warningCount: true,
   level: true,
   exp: true,
+  downloadCredits: true,
   emailVerifiedAt: true,
   createdAt: true,
 } satisfies Prisma.UserSelect;
@@ -67,6 +68,8 @@ export interface SelfProfile {
   warningCount: number;
   level: number;
   exp: number;
+  /** Số lượt tải tài liệu còn lại. */
+  downloadCredits: number;
   emailVerifiedAt: Date | null;
   createdAt: Date;
 }

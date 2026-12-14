@@ -6,6 +6,10 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  downloadRewardForLevel,
+  isDownloadUnlimited,
+} from '../../common/constants/download.constants';
 import { TRANSACTION_OPTIONS } from '../../common/constants/transaction.constants';
 import {
   DEFAULT_PAGE,
@@ -16,7 +20,7 @@ import { DocumentStatus } from '../../common/enums/document-status.enum';
 import { Role } from '../../common/enums/role.enum';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface';
 import { vietnamDayKey } from '../../common/utils/day-key.util';
-import { ExpReason, Prisma } from '../../generated/prisma/client';
+import { DownloadReason, ExpReason, Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { StorageService } from '../../infra/storage/storage.service';
 import { AiIndexService } from '../ai/search/ai-index.service';
@@ -113,6 +117,11 @@ export interface DocumentDetail extends DocumentSummary {
 export interface PaginatedDocuments {
   items: DocumentSummary[];
   meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
+/** Số lượt tải còn lại sau một lượt tải; `null` = không giới hạn. */
+export interface DownloadQuota {
+  remaining: number | null;
 }
 
 /** Một lượt báo lỗi của sinh viên, kèm người gửi. */
@@ -394,6 +403,90 @@ export class DocumentsService {
   }
 
   /**
+   * POST /api/documents/:id/download — ghi nhận một lượt tải.
+   *
+   * Trừ 1 lượt cho mọi lần tải, kể cả tải lại đúng tệp vừa tải. Không trừ khi tải bài
+   * của chính mình, khi là admin, hoặc khi cấp đã đạt mức không giới hạn.
+   * Câu UPDATE có điều kiện `downloadCredits > 0` nên hai tab bấm cùng lúc không thể
+   * trừ âm: một tab nhận 403, tab kia được tính lượt.
+   */
+  async registerDownload(
+    documentId: string,
+    viewer: AuthenticatedUser,
+  ): Promise<DownloadQuota> {
+    const document = await this.prisma.document.findFirst({
+      where: { id: documentId },
+      select: { status: true, authorId: true },
+    });
+
+    if (!document) {
+      throw new NotFoundException('Không tìm thấy tài liệu');
+    }
+
+    const isOwner = document.authorId === viewer.id;
+    const isAdmin = viewer.role === Role.ADMIN;
+
+    if (document.status !== DocumentStatus.APPROVED && !isOwner && !isAdmin) {
+      throw new NotFoundException('Không tìm thấy tài liệu');
+    }
+
+    const user = await this.prisma.user.findFirst({
+      where: { id: viewer.id, deletedAt: null },
+      select: { level: true, downloadCredits: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Không tìm thấy tài khoản');
+    }
+
+    // Bài của mình, admin và cấp không giới hạn: tải tự do, không trừ lượt.
+    if (isOwner || isAdmin || isDownloadUnlimited(user.level)) {
+      const unlimited = isAdmin || isDownloadUnlimited(user.level);
+
+      return { remaining: unlimited ? null : user.downloadCredits };
+    }
+
+    // Số dư và dòng sổ nằm cùng một transaction: không thể trừ lượt mà thiếu log,
+    // hoặc có log trừ mà số dư không đổi.
+    const remaining = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: { id: viewer.id, downloadCredits: { gt: 0 } },
+        data: { downloadCredits: { decrement: 1 } },
+      });
+
+      if (count === 0) {
+        return null;
+      }
+
+      await tx.downloadLog.create({
+        data: {
+          userId: viewer.id,
+          delta: -1,
+          reason: DownloadReason.DOWNLOAD,
+          refId: documentId,
+        },
+      });
+
+      const after = await tx.user.findUnique({
+        where: { id: viewer.id },
+        select: { downloadCredits: true },
+      });
+
+      return after?.downloadCredits ?? 0;
+    }, TRANSACTION_OPTIONS);
+
+    if (remaining === null) {
+      throw new ForbiddenException({
+        message:
+          'Bạn đã hết lượt tải tài liệu. Đăng tài liệu và chờ admin duyệt để có thêm lượt.',
+        code: 'NO_DOWNLOAD_CREDITS',
+      });
+    }
+
+    return { remaining };
+  }
+
+  /**
    * GET /api/admin/reports — tài liệu bị báo lỗi, gộp theo tài liệu,
    * mới báo gần nhất lên trước.
    */
@@ -609,7 +702,7 @@ export class DocumentsService {
         tx,
       );
 
-      await this.gamification.award(
+      const award = await this.gamification.award(
         {
           userId: document.author.id,
           delta: EXP_RULES.DOCUMENT_APPROVED,
@@ -618,6 +711,27 @@ export class DocumentsService {
         },
         tx,
       );
+
+      // Thưởng lượt tải theo cấp của tác giả sau khi cộng EXP của bài vừa duyệt — cùng
+      // cấp mà trang hồ sơ đang hiện. Cấp không giới hạn (từ cấp 10) thì không cần cộng.
+      const reward = downloadRewardForLevel(award.level);
+
+      if (reward !== null) {
+        await tx.user.update({
+          where: { id: document.author.id },
+          data: { downloadCredits: { increment: reward } },
+        });
+
+        // Sổ lượt tải: một dòng cho mỗi lần cộng, kèm bài vừa được duyệt.
+        await tx.downloadLog.create({
+          data: {
+            userId: document.author.id,
+            delta: reward,
+            reason: DownloadReason.DOCUMENT_APPROVED,
+            refId: document.id,
+          },
+        });
+      }
 
       return document;
     }, TRANSACTION_OPTIONS);

@@ -46,6 +46,13 @@ enum ExpReason {
   ADMIN_ADJUST
 }
 
+/// Lý do một dòng `DownloadLog`: xác thực email, bài được duyệt, hoặc một lượt tải.
+enum DownloadReason {
+  VERIFY
+  DOCUMENT_APPROVED
+  DOWNLOAD
+}
+
 model User {
   id            String     @id @default(uuid())
   email         String     @unique
@@ -59,6 +66,8 @@ model User {
   warningCount  Int        @default(0)
   level         Int        @default(1)
   exp           Int        @default(0)
+  /// Số lượt tải tài liệu còn lại; cấp 10 trở lên tải không giới hạn (không trừ cột này).
+  downloadCredits Int      @default(0)
   /// null = chưa xác thực email → không được đăng nhập
   emailVerifiedAt DateTime?
   /// sha256 của refresh token đang hiệu lực (null = chưa/không còn phiên nào)
@@ -76,6 +85,7 @@ model User {
     notifications   Notification[]
   notificationReads NotificationRead[]
   expLogs         ExpLog[]
+  downloadLogs    DownloadLog[]
   uploadedFiles   UploadedFile[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
@@ -303,6 +313,25 @@ model ExpLog {
   createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+///
+/// Sổ lượt tải: mỗi lần cộng/trừ đều có một dòng để đối soát, giống `ExpLog`.
+/// `User.downloadCredits` là tổng luỹ kế; tổng `delta` của bảng này phải bằng số đó.
+///
+model DownloadLog {
+  id        String         @id @default(uuid())
+  userId    String
+  /// Số lượt thay đổi: dương là cộng, âm là trừ.
+  delta     Int
+  reason    DownloadReason
+  /// Tài liệu liên quan: bài vừa được duyệt hoặc tài liệu vừa tải.
+  refId     String?
+  createdAt DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }

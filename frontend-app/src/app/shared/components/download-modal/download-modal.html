@@ -1,0 +1,147 @@
+<!-- Xác nhận trước khi tải. Tài liệu của người khác: hỏi trừ 1 lượt. Tác giả/admin: không tốn lượt. -->
+@if (confirming()) {
+  <div class="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-confirm-title" (click)="cancelled.emit()">
+    <div class="dl-modal__card" (click)="$event.stopPropagation()">
+      @if (freeReason(); as reason) {
+        <div class="dl-modal__hero">
+          <button type="button" class="dl-modal__close" aria-label="Đóng" (click)="cancelled.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+          <div class="dl-modal__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+          <h2 id="dl-confirm-title" class="dl-modal__title">Tải tài liệu về máy?</h2>
+          <p class="dl-modal__lead">
+            @if (savePickerSupported()) {
+              Bạn sẽ chọn nơi lưu ở bước tiếp theo
+            } @else {
+              Tệp sẽ được lưu về máy của bạn
+            }
+          </p>
+        </div>
+
+        <div class="dl-modal__body">
+          <div class="dl-file">
+            <span class="dl-file__ext" aria-hidden="true">{{ fileType() }}</span>
+            <span class="dl-file__name" [title]="fileName()">{{ fileName() }}</span>
+          </div>
+
+          <div class="dl-free">
+            <span class="dl-free__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            </span>
+            <div>
+              <p class="dl-free__title">Không tốn lượt tải</p>
+              <p class="dl-free__text">
+                @if (reason === 'admin') {
+                  Tài khoản quản trị được tải không giới hạn
+                } @else {
+                  Tài liệu này do chính bạn đăng tải
+                }
+              </p>
+            </div>
+          </div>
+
+          <div class="dl-modal__actions">
+            <button type="button" class="dl-btn" (click)="cancelled.emit()">Huỷ</button>
+            <button type="button" class="dl-btn dl-btn--primary" (click)="confirmed.emit()">Tải xuống</button>
+          </div>
+        </div>
+      } @else {
+        <div class="dl-modal__hero">
+          <button type="button" class="dl-modal__close" aria-label="Đóng" (click)="cancelled.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+          <div class="dl-modal__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+          <h2 id="dl-confirm-title" class="dl-modal__title">Tải tài liệu về máy?</h2>
+          <p class="dl-modal__lead">Mỗi lần tải sẽ trừ 1 lượt tải của bạn</p>
+        </div>
+
+        <div class="dl-modal__body">
+          <div class="dl-file">
+            <span class="dl-file__ext" aria-hidden="true">{{ fileType() }}</span>
+            <span class="dl-file__name" [title]="fileName()">{{ fileName() }}</span>
+          </div>
+
+          @if (creditsLeft() !== null) {
+            <div class="dl-balance" aria-label="Số lượt tải trước và sau khi tải">
+              <div class="dl-balance__cell">
+                <span class="dl-balance__label">Hiện có</span>
+                <strong class="dl-balance__num">{{ creditsLeft() }}</strong>
+              </div>
+              <svg class="dl-balance__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
+              <div class="dl-balance__cell is-after">
+                <span class="dl-balance__label">Sau khi tải</span>
+                <strong class="dl-balance__num">{{ creditsAfter() }}</strong>
+              </div>
+            </div>
+          }
+
+          <p class="dl-modal__hint">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+            <span>
+              @if (savePickerSupported()) {
+                Bạn sẽ chọn nơi lưu ở bước tiếp theo. Tải lại cùng một tệp vẫn tốn 1 lượt.
+              } @else {
+                Lượt tải chỉ bị trừ sau khi bạn xác nhận ở đây. Tải lại cùng một tệp vẫn tốn 1 lượt.
+              }
+            </span>
+          </p>
+
+          <div class="dl-modal__actions">
+            <button type="button" class="dl-btn" (click)="cancelled.emit()">Huỷ</button>
+            <button type="button" class="dl-btn dl-btn--primary" (click)="confirmed.emit()">
+              Tải xuống
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Hết lượt tải: giải thích cách có thêm lượt và lối sang trang đăng tài liệu. -->
+@if (noCredits()) {
+  <div class="dl-modal" role="dialog" aria-modal="true" aria-labelledby="dl-modal-title" (click)="creditsClosed.emit()">
+    <div class="dl-modal__card" (click)="$event.stopPropagation()">
+      <div class="dl-modal__hero">
+        <button type="button" class="dl-modal__close" aria-label="Đóng" (click)="creditsClosed.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <div class="dl-modal__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+        <h2 id="dl-modal-title" class="dl-modal__title">Bạn đã hết lượt tải xuống</h2>
+        <p class="dl-modal__lead">Đăng tài liệu để nhận thêm lượt tải</p>
+      </div>
+
+      <div class="dl-modal__body">
+        <p class="dl-modal__text">
+          Mỗi lần tải một tài liệu tốn 1 lượt, kể cả khi tải lại cùng một tệp. Đăng tài liệu lên
+          Learning Hub và chờ admin duyệt để có thêm lượt tải.
+        </p>
+
+        <p class="dl-modal__label">Lượt cộng thêm theo cấp</p>
+        <div class="dl-tiers" role="table" aria-label="Số lượt tải cộng thêm theo cấp">
+          @for (tier of rewardTiers; track tier.levels; let last = $last) {
+            <div class="dl-tier" [class.is-top]="last" role="row">
+              <span class="dl-tier__level" role="cell">{{ tier.levels }}</span>
+              <strong class="dl-tier__reward" role="cell">{{ tier.reward }}</strong>
+            </div>
+          }
+        </div>
+
+        <p class="dl-modal__hint">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+          <span>
+            Mỗi lượt cộng thêm ứng với một tài liệu được admin duyệt. Tài khoản xác thực email xong
+            có sẵn 1 lượt tải.
+          </span>
+        </p>
+
+        <div class="dl-modal__actions">
+          <button type="button" class="dl-btn" (click)="creditsClosed.emit()">Để sau</button>
+          <a routerLink="/upload" class="dl-btn dl-btn--primary">
+            Đăng tài liệu
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+}

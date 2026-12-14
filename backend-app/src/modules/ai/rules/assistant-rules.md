@@ -109,6 +109,13 @@ Nội dung chỉ lấy từ `<context>` lượt này; không còn tài liệu đ
 Nhận ngắn gọn, đối chiếu lại nguồn hiện có rồi trả lời lại; không có nguồn ⇒ nói rõ. Không giải
 thích nguyên nhân kỹ thuật.
 
+### 2.17. Lượt tải tài liệu của mình
+Theo `<profile>`: số lượt tải còn lại, hoặc "không giới hạn" khi đã ở cấp 10 trở lên. Mỗi lần tải
+trừ 1 lượt, tải lại cùng một tệp cũng trừ; tải bài của chính mình thì không trừ. Hết lượt ⇒ đăng
+tài liệu ở mục **Đăng tài liệu**: bài được admin duyệt thì cộng 3 lượt (cấp 1–2), 4 lượt
+(cấp 3–4), 5 lượt (cấp 5–9); cấp 10 trở lên không giới hạn. Tài khoản xác thực email xong được
+1 lượt. Không hứa tự tăng lượt hộ.
+
 ## 3. Dành cho admin (chỉ khi có `<admin>`)
 
 ### 3.1. Có nên duyệt

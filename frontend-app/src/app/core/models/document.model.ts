@@ -37,6 +37,11 @@ export interface DocumentSummary {
   reportedByMe?: boolean;
 }
 
+/** Số lượt tải còn lại sau một lượt tải; `null` = không giới hạn. */
+export interface DownloadQuota {
+  remaining: number | null;
+}
+
 export interface DocumentDetail extends DocumentSummary {
   /** true khi lượt xem lần này được tính; false khi hôm nay đã tính rồi */
   viewCountedToday?: boolean;

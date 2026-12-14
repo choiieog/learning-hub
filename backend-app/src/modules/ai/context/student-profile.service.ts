@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TRANSACTION_OPTIONS } from '../../../common/constants/transaction.constants';
 import { Role } from '../../../common/enums/role.enum';
+import { isDownloadUnlimited } from '../../../common/constants/download.constants';
 import { vietnamDayKey } from '../../../common/utils/day-key.util';
 import { NotificationType, Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../infra/prisma/prisma.service';
@@ -66,6 +67,7 @@ export class StudentProfileService {
         fullName: true,
         level: true,
         exp: true,
+        downloadCredits: true,
         warningCount: true,
         status: true,
       },
@@ -165,6 +167,7 @@ export class StudentProfileService {
       levelExp: progress.levelExp,
       levelStep: progress.levelStep,
       remaining: progress.remaining,
+      downloadCredits: isDownloadUnlimited(progress.level) ? null : user.downloadCredits,
       warningCount: user.warningCount,
       // `WARNED` vẫn đăng nhập được (chỉ là đã từng bị cảnh báo); tài khoản khoá là `BANNED`.
       accountLocked: user.status === 'BANNED',

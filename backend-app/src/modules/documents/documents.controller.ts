@@ -76,6 +76,15 @@ export class DocumentsController {
     return this.documentsService.report(id, reporterId, dto.reason);
   }
 
+  /**
+   * POST /api/documents/:id/download — trừ 1 lượt tải rồi trả tệp cho client.
+   * Hết lượt thì trả 403 kèm code `NO_DOWNLOAD_CREDITS` để UI mở popup hướng dẫn.
+   */
+  @Post(':id/download')
+  download(@Param('id') id: string, @CurrentUser() viewer: AuthenticatedUser) {
+    return this.documentsService.registerDownload(id, viewer);
+  }
+
   /** DELETE /api/documents/:id — sinh viên tự xoá hẳn tài liệu của mình */
   @Delete(':id')
   remove(@Param('id') id: string, @CurrentUser('id') userId: string) {

@@ -17,6 +17,7 @@ const studentProfile: AiStudentProfile = {
   levelExp: 120,
   levelStep: 300,
   remaining: 180,
+  downloadCredits: 3,
   warningCount: 1,
   accountLocked: false,
   warnings: [{ reason: 'Đăng tài liệu sai môn', at: '12/11/2026' }],

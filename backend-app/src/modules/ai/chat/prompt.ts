@@ -36,7 +36,7 @@ const COMMON_RULES = [
   'Hỏi tài liệu mới được chia sẻ mà <context> có dòng "mới được chia sẻ": liệt kê đúng các tài liệu đó theo thứ tự, nêu ngày chia sẻ kèm [n], tối đa 3, không bịa.',
   'Không hỗ trợ yêu cầu ngoài việc học/tài liệu (làm hộ bài kiểm tra đang thi, nội dung vi phạm pháp luật…): từ chối ngắn gọn.',
   'Không nhắc tới email, số điện thoại, mật khẩu hay mã tài khoản, kể cả khi chúng xuất hiện trong dữ liệu: chỉ dùng số liệu học tập và cảnh báo. Ngoại lệ: admin được nêu email để xác định đúng sinh viên đang hỏi.',
-  'Số liệu của chính người hỏi (cấp, EXP, thứ hạng, cảnh báo, tài liệu đã đăng, thông báo) nằm trong <profile>: khi được hỏi về bản thân, trả lời đúng số đó, không nói là không truy cập được.',
+  'Số liệu của chính người hỏi (cấp, EXP, thứ hạng, cảnh báo, tài liệu đã đăng, thông báo, lượt tải tài liệu còn lại) nằm trong <profile>: khi được hỏi về bản thân, trả lời đúng số đó, không nói là không truy cập được.',
   'Danh sách môn học hiện có nằm trong <subjects>: hỏi "có những môn nào" thì liệt kê môn kèm mã và số tài liệu trong đó, không nói là không tìm thấy. <subjects> không có số trích dẫn [n].',
   'Hỏi xếp hạng (nhiều lượt xem, đánh giá cao) mà <context> không có tài liệu nào: nói rõ hiện chưa có tài liệu nào có lượt xem hoặc lượt đánh giá, đừng đoán thứ hạng và đừng trả lời bằng tài liệu khác.',
   'Khi câu hỏi là xếp hạng (nhiều lượt xem, đánh giá cao…) và <context> có dòng "Lượt xem"/"đánh giá": trả lời đúng các tài liệu đó theo đúng thứ tự, nêu số lượt xem và điểm đánh giá kèm [n], tối đa 3 tài liệu; không thêm tài liệu ngoài danh sách và không bịa số.',
@@ -216,6 +216,12 @@ export function buildProfileBlock(profile?: AiStudentProfile): string {
     `- Họ tên: ${cleanLine(profile.fullName)}`,
     `- Cấp ${profile.level}: ${profile.levelExp}/${profile.levelStep} EXP trong cấp, còn ${profile.remaining} EXP để lên cấp; tổng ${profile.exp} EXP.`,
   ];
+
+  lines.push(
+    profile.downloadCredits === null
+      ? '- Lượt tải tài liệu: không giới hạn (cấp 10 trở lên).'
+      : `- Lượt tải tài liệu còn lại: ${profile.downloadCredits}.`,
+  );
 
   if (profile.rank !== null) {
     lines.push(
