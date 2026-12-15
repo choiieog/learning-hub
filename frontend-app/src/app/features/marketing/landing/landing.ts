@@ -106,6 +106,8 @@ export class Landing {
   protected readonly headerHidden = signal(false);
   protected readonly parallax = signal(0);
   protected readonly activeScene = signal(0);
+  /** Menu mục lục dạng rút gọn trên điện thoại. */
+  protected readonly menuOpen = signal(false);
 
   private readonly scenePanels = viewChildren<ElementRef<HTMLElement>>('scenePanel');
   private readonly destroyRef = inject(DestroyRef);

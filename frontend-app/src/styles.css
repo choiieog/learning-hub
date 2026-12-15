@@ -2015,3 +2015,289 @@
     background: var(--color-mist);
   }
 }
+
+/* ----------------------------------------------------------------
+   Mobile & tablet — đặt ngoài @layer để thắng utility Tailwind.
+   - Dưới 1024px (tablet + điện thoại): rail thành ngăn kéo, topbar gọn lại,
+     nút trợ lý AI neo trong dải dưới cùng để không đè lên chữ khi cuộn.
+   - Dưới 640px (điện thoại): khoảng đệm, cỡ chữ và panel chat gọn hơn.
+   ---------------------------------------------------------------- */
+.rail-toggle,
+.rail-close,
+.rail-backdrop {
+  display: none;
+}
+
+app-breadcrumb {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1023px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    /* Dải dưới cùng cho nút trợ lý AI: nội dung cuộn kết thúc phía trên nút. */
+    padding: 10px 10px 122px;
+  }
+
+  .rail {
+    position: fixed;
+    top: 10px;
+    bottom: 10px;
+    left: 10px;
+    z-index: 70;
+    width: min(300px, calc(100vw - 20px));
+    border-radius: 22px;
+    box-shadow: 0 30px 70px -30px rgba(14, 42, 50, 0.55);
+    animation: none;
+    visibility: hidden;
+    transform: translateX(calc(-100% - 24px));
+    transition:
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 300ms;
+  }
+
+  .rail.is-open {
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
+  }
+
+  .rail-toggle {
+    display: grid;
+  }
+
+  .rail-close {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--color-ink-soft);
+  }
+
+  .rail-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    background: rgba(14, 42, 50, 0.42);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 240ms ease,
+      visibility 0s linear 240ms;
+  }
+
+  .rail-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity 240ms ease,
+      visibility 0s;
+  }
+
+  .topbar {
+    height: 62px;
+    gap: 12px;
+    border-radius: 20px;
+    padding: 8px 10px;
+  }
+
+  .topbar-popover {
+    right: -62px;
+    width: min(360px, calc(100vw - 24px));
+  }
+
+  .account-menu-panel {
+    width: min(272px, calc(100vw - 24px));
+  }
+
+  .app-main {
+    margin-top: 10px;
+    border-radius: 20px;
+    padding: 18px 16px 28px;
+  }
+
+  /* Nút trợ lý AI neo góc phải dưới, trong dải đã chừa sẵn. !important để thắng
+     style của component ai-chat (nạp sau styles.css) và vị trí người dùng đã kéo. */
+  .ai-fab {
+    top: auto !important;
+    right: 14px !important;
+    bottom: 12px !important;
+    left: auto !important;
+    width: 96px !important;
+    height: 96px !important;
+    cursor: default !important;
+  }
+
+  .ai-fab__bot {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .topbar {
+    height: 66px;
+    padding: 10px 14px;
+  }
+
+  .app-main {
+    padding: 22px 20px 34px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dash-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .dash-stat {
+    min-height: 132px;
+    border-radius: 16px;
+    padding: 14px;
+  }
+
+  .dash-stat__label {
+    font-size: 12.5px;
+  }
+
+  .dash-stat__arrow {
+    width: 30px;
+    height: 30px;
+  }
+
+  .dash-stat__value {
+    padding-top: 12px;
+    font-size: clamp(32px, 9vw, 40px);
+  }
+
+  .dash-stat__hint {
+    margin-top: 6px;
+    font-size: 11px;
+  }
+
+  .dash-grid {
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .dash-card {
+    border-radius: 18px;
+    padding: 16px;
+  }
+
+  .dash-bars {
+    min-height: 200px;
+  }
+
+  .dash-bar {
+    height: 170px;
+  }
+}
+
+@media (max-width: 639px) {
+  .app-shell {
+    padding-bottom: 100px;
+  }
+
+  .topbar {
+    gap: 8px;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .app-main .p-6 {
+    padding: 16px;
+  }
+
+  .app-main .p-8 {
+    padding: 20px;
+  }
+
+  .app-main .p-10 {
+    padding: 24px 16px;
+  }
+
+  .app-main .p-12 {
+    padding: 28px 16px;
+  }
+
+  .page-title,
+  .dash-head .page-title {
+    font-size: 1.7rem;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+  }
+
+  /* 16px để trình duyệt điện thoại không tự phóng to trang khi nhập. */
+  .field-input,
+  .af-field .af-input {
+    font-size: 16px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    min-height: 44px;
+  }
+
+  .panel-head {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 14px 16px;
+  }
+
+  /* Đường dẫn chỉ giữ mắt cuối (tên trang) để không bị cắt thành "Th… › Chi…". */
+  app-breadcrumb li:not(:last-child),
+  app-breadcrumb li:last-child > svg {
+    display: none;
+  }
+
+  /* Nút trợ lý AI nhỏ hơn; panel chat thành bảng trượt từ đáy màn hình. */
+  .ai-fab {
+    right: 12px !important;
+    bottom: 10px !important;
+    width: 80px !important;
+    height: 80px !important;
+  }
+
+  .ai-panel {
+    right: 8px !important;
+    bottom: calc(8px + var(--ai-toast-offset)) !important;
+    left: 8px !important;
+    top: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: min(78dvh, calc(100dvh - 16px - var(--ai-toast-offset))) !important;
+  }
+
+  .ai-resize {
+    display: none;
+  }
+
+  .ai-panel__head {
+    cursor: default !important;
+    touch-action: auto !important;
+  }
+
+  .ai-input {
+    font-size: 16px !important;
+  }
+}

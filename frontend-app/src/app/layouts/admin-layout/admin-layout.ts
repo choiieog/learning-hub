@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -21,6 +21,9 @@ export class AdminLayout {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Ngăn kéo điều hướng trên tablet và điện thoại (dưới 1024px). */
+  protected readonly railOpen = signal(false);
+
   /** URL hiện tại, cập nhật sau mỗi lần điều hướng để rail sáng đúng mục. */
   private readonly currentUrl = signal(this.router.url);
 
@@ -39,6 +42,31 @@ export class AdminLayout {
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => this.currentUrl.set(this.router.url));
+      .subscribe(() => {
+        this.currentUrl.set(this.router.url);
+        this.railOpen.set(false);
+      });
+  }
+
+  protected toggleRail(): void {
+    this.railOpen.update((open) => !open);
+  }
+
+  protected closeRail(): void {
+    this.railOpen.set(false);
+  }
+
+  /** Đóng ngăn kéo khi bấm Esc. */
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.railOpen.set(false);
+  }
+
+  /** Mở rộng về màn hình desktop thì đóng ngăn kéo để lần thu nhỏ sau không tự mở lại. */
+  @HostListener('window:resize')
+  protected onWindowResize(): void {
+    if (this.railOpen() && window.innerWidth >= 1024) {
+      this.railOpen.set(false);
+    }
   }
 }

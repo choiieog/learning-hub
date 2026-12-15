@@ -349,11 +349,18 @@ app-faq-accordion {
 
 .landing-folders {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   justify-items: center;
   align-items: end;
   gap: 40px 56px;
   max-width: 1180px;
   margin: 0 auto;
   padding: 30px 24px 64px 24px;
+}
+
+@media (max-width: 639px) {
+  .landing-folders {
+    gap: 28px;
+    padding: 24px 16px 48px;
+  }
 }

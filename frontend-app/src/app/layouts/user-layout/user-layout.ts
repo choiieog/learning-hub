@@ -46,6 +46,8 @@ export class UserLayout {
   private readonly panelRoot = viewChild<ElementRef<HTMLElement>>('panelRoot');
 
   protected readonly panelOpen = signal(false);
+  /** Ngăn kéo điều hướng trên tablet và điện thoại (dưới 1024px). */
+  protected readonly railOpen = signal(false);
   protected readonly notifications = signal<AppNotification[]>([]);
   /** Dùng chung với trang /notifications để badge đổi ngay khi đọc tin ở đó. */
   protected readonly unreadCount = this.notificationState.unreadCount;
@@ -82,7 +84,32 @@ export class UserLayout {
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => this.currentUrl.set(this.router.url));
+      .subscribe(() => {
+        this.currentUrl.set(this.router.url);
+        this.railOpen.set(false);
+      });
+  }
+
+  protected toggleRail(): void {
+    this.railOpen.update((open) => !open);
+  }
+
+  protected closeRail(): void {
+    this.railOpen.set(false);
+  }
+
+  /** Đóng ngăn kéo khi bấm Esc. */
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.railOpen.set(false);
+  }
+
+  /** Mở rộng về màn hình desktop thì đóng ngăn kéo để lần thu nhỏ sau không tự mở lại. */
+  @HostListener('window:resize')
+  protected onWindowResize(): void {
+    if (this.railOpen() && window.innerWidth >= 1024) {
+      this.railOpen.set(false);
+    }
   }
 
   protected togglePanel(): void {

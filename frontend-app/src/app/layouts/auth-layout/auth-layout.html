@@ -1,5 +1,5 @@
-<div class="grid h-screen grid-cols-[1.25fr_0.75fr] overflow-hidden bg-white">
-  <aside class="auth-stage relative flex h-screen flex-col overflow-hidden px-12 py-10 text-white">
+<div class="grid min-h-dvh grid-cols-1 overflow-x-clip bg-white lg:h-screen lg:grid-cols-[1.25fr_0.75fr] lg:overflow-hidden">
+  <aside class="auth-stage relative hidden h-screen flex-col overflow-hidden px-12 py-10 text-white lg:flex">
     <div class="auth-glow pointer-events-none absolute -right-28 top-24 h-[32rem] w-[32rem] rounded-full" aria-hidden="true"></div>
 
     <!-- Đốm sáng mờ phía sau logo để logo tối không bị chìm vào nền -->
@@ -33,9 +33,21 @@
     </a>
   </aside>
 
-  <main class="app-scrollbar flex h-screen flex-col overflow-y-auto bg-white px-10 py-8">
-    <div class="flex justify-end">
-      <a routerLink="/" class="flex items-center gap-1.5 text-[11px] font-medium text-muted transition hover:text-ink">
+  <main class="app-scrollbar flex min-h-dvh flex-col overflow-y-auto bg-white px-5 py-6 sm:px-8 lg:h-screen lg:px-10 lg:py-8">
+    <div class="flex items-center justify-between gap-3">
+      <!-- Điện thoại và tablet: không có cột trang trí bên trái nên logo nằm trên đầu form. -->
+      <a routerLink="/" class="flex items-center gap-2.5 lg:hidden" aria-label="Learning Hub — trang chủ">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0E2A32]">
+          <svg viewBox="0 0 64 64" class="h-9 w-9" aria-hidden="true">
+            <rect width="64" height="64" rx="18" fill="currentColor"/>
+            <rect x="20" y="14" width="10" height="36" rx="5" fill="#e6eff1"/>
+            <rect x="20" y="40" width="26" height="10" rx="5" fill="#7fb3bd"/>
+            <circle cx="40" cy="22" r="5.5" fill="#7fb3bd"/>
+          </svg>
+        </span>
+        <span class="text-[15px] font-semibold tracking-[-0.02em] text-ink">Learning Hub</span>
+      </a>
+      <a routerLink="/" class="ml-auto flex items-center gap-1.5 text-[11px] font-medium text-muted transition hover:text-ink">
         <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5" aria-hidden="true">
           <path d="M15.5 10h-11m0 0 4-4m-4 4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
@@ -43,7 +55,7 @@
       </a>
     </div>
 
-    <div class="my-auto flex justify-center py-8">
+    <div class="my-auto flex justify-center py-6 lg:py-8">
       <div class="w-full max-w-[420px]">
         <router-outlet />
       </div>

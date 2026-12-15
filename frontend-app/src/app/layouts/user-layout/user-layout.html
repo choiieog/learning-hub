@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-canvas text-ink">
   <div class="app-shell" style="background: radial-gradient(rgb(143 196 200 / 1), transparent 100%);">
-    <aside class="rail">
+    <aside class="rail" id="student-rail" [class.is-open]="railOpen()">
       <div class="rail-head">
         <a routerLink="/dashboard" class="flex min-w-0 items-center gap-2" aria-label="Learning Hub">
           <svg class="rail-mark" viewBox="0 0 64 64" aria-hidden="true">
@@ -11,6 +11,16 @@
           </svg>
           <span class="rail-wordmark truncate">Learning Hub</span>
         </a>
+        <button
+          type="button"
+          class="rail-close"
+          aria-label="Đóng menu điều hướng"
+          (click)="closeRail()"
+        >
+          <svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" aria-hidden="true">
+            <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
       </div>
 
       <nav class="rail-scroll" aria-label="Điều hướng sinh viên">
@@ -132,8 +142,28 @@
       </div>
     </aside>
 
+    <div
+      class="rail-backdrop"
+      [class.is-open]="railOpen()"
+      aria-hidden="true"
+      (click)="closeRail()"
+    ></div>
+
     <div class="app-workspace">
       <header class="topbar">
+        <button
+          type="button"
+          class="topbar-btn rail-toggle"
+          [attr.aria-expanded]="railOpen()"
+          aria-controls="student-rail"
+          aria-label="Mở menu điều hướng"
+          (click)="toggleRail()"
+        >
+          <svg viewBox="0 0 20 20" fill="none" class="h-[18px] w-[18px]" aria-hidden="true">
+            <path d="M3.5 6h13M3.5 10h13M3.5 14h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </button>
+
         <app-breadcrumb />
 
         <div class="topbar-actions">

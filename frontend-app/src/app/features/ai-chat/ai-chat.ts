@@ -158,6 +158,8 @@ export class AiChat {
 
   /** Animation Lottie đã vẽ xong chưa — chưa xong thì giữ icon tia sáng cũ. */
   protected readonly botReady = signal(false);
+  /** Dưới 1024px nút được neo cố định trong dải dưới cùng nên không kéo được. */
+  protected readonly fabDocked = signal(window.innerWidth < 1024);
 
   protected readonly open = signal(false);
   protected readonly messages = signal<ChatMessageVm[]>([]);
@@ -264,6 +266,11 @@ export class AiChat {
   /** Giữ chuột/ngón tay trên con bot để kéo nó đi bất kỳ đâu. */
   protected startFabDrag(event: PointerEvent): void {
     if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+
+    // Tablet/điện thoại: nút neo cố định trong dải dưới cùng, kéo sẽ không có tác dụng.
+    if (this.fabDocked()) {
       return;
     }
 
@@ -471,6 +478,8 @@ export class AiChat {
 
   /** Thu nhỏ cửa sổ không được đẩy panel ra ngoài màn hình. */
   protected onViewportResize(): void {
+    this.fabDocked.set(window.innerWidth < 1024);
+
     const position = this.fabPos();
 
     if (position) {

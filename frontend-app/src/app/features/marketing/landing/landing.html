@@ -2,7 +2,7 @@
   <header class="lh-header fixed inset-x-0 top-0 z-50" [class.is-solid]="scrolled()"
     [class.is-hidden]="headerHidden()"
   >
-    <div class="mx-auto flex h-[76px] max-w-[1240px] items-center gap-4 px-5 md:gap-10 md:px-6">
+    <div class="mx-auto flex h-16 max-w-[1240px] items-center gap-2 px-4 sm:h-[76px] sm:gap-4 sm:px-5 md:gap-10 md:px-6">
       <a routerLink="/" (click)="scrollToTop($event)" class="flex shrink-0 items-center gap-2.5" aria-label="Learning Hub — trang chủ">
         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0E2A32]">
           <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -23,6 +23,26 @@
         <a href="#bao-mat" class="transition-colors hover:text-[#0E2A32]">Bảo mật</a>
         <a href="#cau-hoi" class="transition-colors hover:text-[#0E2A32]">Câu hỏi</a>
       </nav>
+
+      <!-- Điện thoại: menu rút gọn cho 4 mục cuộn trang. Tablet trở lên đã có thanh mục lục. -->
+      <button
+        type="button"
+        class="grid h-10 w-10 flex-none place-items-center rounded-full text-[#0E2A32] transition-colors hover:bg-[#EAF4F4] md:hidden"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="lh-mobile-nav"
+        [attr.aria-label]="menuOpen() ? 'Đóng menu' : 'Mở menu'"
+        (click)="menuOpen.set(!menuOpen())"
+      >
+        @if (menuOpen()) {
+          <svg viewBox="0 0 20 20" fill="none" class="h-5 w-5" aria-hidden="true">
+            <path d="m5.5 5.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 20 20" fill="none" class="h-5 w-5" aria-hidden="true">
+            <path d="M3.5 6h13M3.5 10h13M3.5 14h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        }
+      </button>
 
       <div class="ml-auto flex items-center gap-1.5">
         @if (auth.isAuthenticated()) {
@@ -48,6 +68,43 @@
         }
       </div>
     </div>
+
+    @if (menuOpen()) {
+      <nav
+        id="lh-mobile-nav"
+        class="mx-4 mb-3 grid gap-1 rounded-2xl border border-[#0E2A32]/10 bg-white/95 p-2 shadow-[0_18px_40px_-22px_rgba(14,42,50,0.45)] backdrop-blur-md md:hidden"
+        aria-label="Mục lục trang"
+      >
+        <a
+          href="#tinh-nang"
+          class="rounded-xl px-4 py-3 text-sm font-medium text-[#3C5A61] transition-colors hover:bg-[#EAF4F4] hover:text-[#0E2A32]"
+          (click)="menuOpen.set(false)"
+        >
+          Tính năng
+        </a>
+        <a
+          href="#mon-hoc"
+          class="rounded-xl px-4 py-3 text-sm font-medium text-[#3C5A61] transition-colors hover:bg-[#EAF4F4] hover:text-[#0E2A32]"
+          (click)="menuOpen.set(false)"
+        >
+          Môn học
+        </a>
+        <a
+          href="#bao-mat"
+          class="rounded-xl px-4 py-3 text-sm font-medium text-[#3C5A61] transition-colors hover:bg-[#EAF4F4] hover:text-[#0E2A32]"
+          (click)="menuOpen.set(false)"
+        >
+          Bảo mật
+        </a>
+        <a
+          href="#cau-hoi"
+          class="rounded-xl px-4 py-3 text-sm font-medium text-[#3C5A61] transition-colors hover:bg-[#EAF4F4] hover:text-[#0E2A32]"
+          (click)="menuOpen.set(false)"
+        >
+          Câu hỏi
+        </a>
+      </nav>
+    }
   </header>
 
   <main>
@@ -58,7 +115,7 @@
 
       <!-- Hero dùng chung (showcase-hero) đặt trên 2 lớp nền hero-field / hero-grid ở trên -->
       <showcase-hero
-        class="relative block pb-24 pt-14"
+        class="relative block pb-16 pt-4 sm:pb-20 sm:pt-8 lg:pb-24 lg:pt-14"
         [transparent]="true"
         [palette]="heroPalette"
         [title]="heroTitle"

@@ -205,7 +205,7 @@
 }
 
 @if (loading()) {
-  <div class="mt-6 grid gap-4 grid-cols-3" aria-busy="true">
+  <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
     @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
       <div class="animate-pulse panel p-5">
         <div class="h-4 w-14 rounded bg-mist"></div>
@@ -244,7 +244,7 @@
     }
   </div>
 } @else {
-  <div class="library-grid mt-6 grid gap-4 grid-cols-3">
+  <div class="library-grid mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
     @for (item of items(); track item.id) {
       <div class="library-card-wrap relative">
       <!-- Mở trang chi tiết trong cùng tab, giữ điều hướng SPA và nút Back của trình duyệt. -->
