@@ -2040,7 +2040,7 @@ app-breadcrumb {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     /* Dải dưới cùng cho nút trợ lý AI: nội dung cuộn kết thúc phía trên nút. */
-    padding: 10px 10px 122px;
+    padding: 10px 10px 10px;
   }
 
   .rail {
@@ -2211,7 +2211,7 @@ app-breadcrumb {
 
 @media (max-width: 639px) {
   .app-shell {
-    padding-bottom: 100px;
+    padding-bottom: 10px;
   }
 
   .topbar {
